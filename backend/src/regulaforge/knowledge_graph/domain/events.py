@@ -4,7 +4,7 @@ Each event captures a meaningful state change in the graph,
 enabling event-driven communication with other bounded contexts.
 """
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.domain.events.base import DomainEvent
@@ -19,7 +19,7 @@ class NodeCreated(DomainEvent):
         node_type: str,
         labels: list[str],
         properties: dict[str, Any],
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
     ) -> None:
         super().__init__(
             event_type="knowledge_graph.node.created",
@@ -44,7 +44,7 @@ class NodeUpdated(DomainEvent):
         node_type: str,
         changed_properties: dict[str, Any],
         new_version: int,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
     ) -> None:
         super().__init__(
             event_type="knowledge_graph.node.updated",
@@ -67,7 +67,7 @@ class NodeArchived(DomainEvent):
         self,
         node_id: UUID,
         node_type: str,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
     ) -> None:
         super().__init__(
             event_type="knowledge_graph.node.archived",
@@ -90,8 +90,8 @@ class NodeTemporalVersionCreated(DomainEvent):
         node_type: str,
         version: int,
         valid_from: str,
-        valid_to: Optional[str],
-        correlation_id: Optional[str] = None,
+        valid_to: str | None,
+        correlation_id: str | None = None,
     ) -> None:
         super().__init__(
             event_type="knowledge_graph.node.temporal_version_created",
@@ -118,7 +118,7 @@ class RelationshipCreated(DomainEvent):
         target_id: UUID,
         rel_type: str,
         properties: dict[str, Any],
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
     ) -> None:
         super().__init__(
             event_type="knowledge_graph.relationship.created",
@@ -144,7 +144,7 @@ class RelationshipUpdated(DomainEvent):
         rel_type: str,
         changed_properties: dict[str, Any],
         new_version: int,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
     ) -> None:
         super().__init__(
             event_type="knowledge_graph.relationship.updated",
@@ -169,7 +169,7 @@ class RelationshipDeleted(DomainEvent):
         source_id: UUID,
         target_id: UUID,
         rel_type: str,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
     ) -> None:
         super().__init__(
             event_type="knowledge_graph.relationship.deleted",
@@ -193,7 +193,7 @@ class GraphMerged(DomainEvent):
         source_type: str,
         nodes_created: int,
         relationships_created: int,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
     ) -> None:
         super().__init__(
             event_type="knowledge_graph.graph.merged",

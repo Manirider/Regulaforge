@@ -6,7 +6,7 @@ infrastructure implementation.
 """
 
 from abc import ABC, abstractmethod
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.agents.domain.models import (
@@ -36,7 +36,7 @@ class AgentTaskRepository(ABC):
         ...
 
     @abstractmethod
-    async def get_by_id(self, task_id: UUID) -> Optional[AgentTask]:
+    async def get_by_id(self, task_id: UUID) -> AgentTask | None:
         """Retrieve a task by its unique identifier.
 
         Args:
@@ -50,7 +50,7 @@ class AgentTaskRepository(ABC):
     @abstractmethod
     async def search(
         self,
-        filters: Optional[dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
         page: int = 1,
         page_size: int = 20,
     ) -> tuple[list[AgentTask], int]:
@@ -102,9 +102,9 @@ class AgentTaskRepository(ABC):
         self,
         task_id: UUID,
         status: TaskStatus,
-        error: Optional[str] = None,
-        output_data: Optional[dict[str, Any]] = None,
-    ) -> Optional[AgentTask]:
+        error: str | None = None,
+        output_data: dict[str, Any] | None = None,
+    ) -> AgentTask | None:
         """Update the status and related fields of a task.
 
         Args:
@@ -150,7 +150,7 @@ class WorkflowExecutionRepository(ABC):
         ...
 
     @abstractmethod
-    async def get_by_id(self, execution_id: UUID) -> Optional[WorkflowExecution]:
+    async def get_by_id(self, execution_id: UUID) -> WorkflowExecution | None:
         """Retrieve a workflow execution by its unique identifier.
 
         Args:
@@ -164,7 +164,7 @@ class WorkflowExecutionRepository(ABC):
     @abstractmethod
     async def search(
         self,
-        filters: Optional[dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
         page: int = 1,
         page_size: int = 20,
     ) -> tuple[list[WorkflowExecution], int]:
@@ -192,7 +192,7 @@ class WorkflowExecutionRepository(ABC):
         execution_id: UUID,
         step: int,
         result: dict[str, Any],
-    ) -> Optional[WorkflowExecution]:
+    ) -> WorkflowExecution | None:
         """Update the current step and accumulated results of an execution.
 
         Args:

@@ -5,7 +5,6 @@ smooth token bucket semantics for API protection.
 """
 
 import time
-from typing import Optional
 
 import redis.asyncio as aioredis
 
@@ -75,10 +74,7 @@ class RateLimitResult:
         self.limit = limit
 
     def __repr__(self) -> str:
-        return (
-            f"<RateLimitResult allowed={self.allowed} "
-            f"remaining={self.remaining}/{self.limit}>"
-        )
+        return f"<RateLimitResult allowed={self.allowed} remaining={self.remaining}/{self.limit}>"
 
 
 class TokenBucketRateLimiter:
@@ -105,7 +101,7 @@ class TokenBucketRateLimiter:
         self._refill_rate = refill_rate
         self._refill_interval = refill_interval
         self._key_prefix = key_prefix
-        self._sha: Optional[str] = None
+        self._sha: str | None = None
 
     async def _load_script(self) -> str:
         """Load the Lua script into Redis and cache its SHA."""

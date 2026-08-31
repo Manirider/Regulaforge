@@ -7,7 +7,7 @@ to avoid coupling domain logic to persistence patterns.
 """
 
 from abc import ABC, abstractmethod
-from typing import Generic, Optional, TypeVar
+from typing import Generic, TypeVar
 from uuid import UUID
 
 from regulaforge.domain.entities.base import DomainEntity
@@ -37,7 +37,7 @@ class BaseRepository(ABC, Generic[T]):
         ...
 
     @abstractmethod
-    async def get_by_id(self, entity_id: UUID) -> Optional[T]:
+    async def get_by_id(self, entity_id: UUID) -> T | None:
         """Retrieve an entity by its unique identifier.
 
         Args:
@@ -79,8 +79,8 @@ class SearchableRepository(BaseRepository[T], ABC):
     @abstractmethod
     async def search(
         self,
-        filters: Optional[dict[str, object]] = None,
-        sort_by: Optional[str] = None,
+        filters: dict[str, object] | None = None,
+        sort_by: str | None = None,
         sort_order: str = "asc",
         page: int = 1,
         page_size: int = 20,
@@ -100,7 +100,7 @@ class SearchableRepository(BaseRepository[T], ABC):
         ...
 
     @abstractmethod
-    async def count(self, filters: Optional[dict[str, object]] = None) -> int:
+    async def count(self, filters: dict[str, object] | None = None) -> int:
         """Count entities matching the given filters.
 
         Args:
@@ -110,10 +110,3 @@ class SearchableRepository(BaseRepository[T], ABC):
             Total count of matching entities.
         """
         ...
-
-
-from regulaforge.common.exceptions import (
-    RepositoryError,
-    EntityNotFoundError,
-    DuplicateEntityError,
-)  # noqa: F401 - re-exported from common for backward compatibility

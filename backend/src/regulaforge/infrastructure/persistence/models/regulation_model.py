@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import date
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import (
     JSON,
@@ -45,18 +45,14 @@ class RegulationModel(Base, TimestampMixin, VersionMixin):
         default=uuid.uuid4,
         comment="Unique regulation identifier",
     )
-    title: Mapped[str] = mapped_column(
-        String(500), nullable=False, comment="Regulation title"
-    )
+    title: Mapped[str] = mapped_column(String(500), nullable=False, comment="Regulation title")
     code: Mapped[str] = mapped_column(
         String(50), nullable=False, comment="Unique regulation code (e.g., GDPR)"
     )
     description: Mapped[str] = mapped_column(
         Text, nullable=False, comment="Detailed regulation description"
     )
-    category: Mapped[str] = mapped_column(
-        String(50), nullable=False, comment="Regulation category"
-    )
+    category: Mapped[str] = mapped_column(String(50), nullable=False, comment="Regulation category")
     jurisdiction: Mapped[str] = mapped_column(
         String(50), nullable=False, comment="Applicable jurisdiction"
     )
@@ -75,13 +71,13 @@ class RegulationModel(Base, TimestampMixin, VersionMixin):
     tags: Mapped[list[str]] = mapped_column(
         JSON, nullable=False, default=list, comment="Searchable tags"
     )
-    parent_regulation_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    parent_regulation_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID,
         ForeignKey("regulations.id", ondelete="SET NULL"),
         nullable=True,
         comment="Parent regulation if this is an amendment",
     )
-    superseded_by_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    superseded_by_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID,
         ForeignKey("regulations.id", ondelete="SET NULL"),
         nullable=True,
@@ -90,10 +86,10 @@ class RegulationModel(Base, TimestampMixin, VersionMixin):
     extra_metadata: Mapped[dict[str, Any]] = mapped_column(
         JSON, nullable=False, default=dict, comment="Flexible metadata"
     )
-    created_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
         GUID, nullable=True, comment="User who created this record"
     )
-    updated_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(
         GUID, nullable=True, comment="User who last updated this record"
     )
 
@@ -134,13 +130,11 @@ class RegulationRequirementModel(Base, TimestampMixin):
     code: Mapped[str] = mapped_column(
         String(100), nullable=False, comment="Requirement code within regulation"
     )
-    title: Mapped[str] = mapped_column(
-        String(500), nullable=False, comment="Requirement title"
-    )
+    title: Mapped[str] = mapped_column(String(500), nullable=False, comment="Requirement title")
     description: Mapped[str] = mapped_column(
         Text, nullable=False, comment="Requirement description"
     )
-    parent_requirement_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    parent_requirement_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID,
         ForeignKey("regulation_requirements.id", ondelete="SET NULL"),
         nullable=True,
@@ -152,7 +146,7 @@ class RegulationRequirementModel(Base, TimestampMixin):
     risk_weight: Mapped[float] = mapped_column(
         Float, nullable=False, default=1.0, comment="Risk weight (0.0 to 1.0)"
     )
-    guidance: Mapped[Optional[str]] = mapped_column(
+    guidance: Mapped[str | None] = mapped_column(
         Text, nullable=True, comment="Implementation guidance"
     )
     references: Mapped[list[str]] = mapped_column(

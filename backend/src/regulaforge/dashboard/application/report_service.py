@@ -5,8 +5,8 @@ regulatory change reports, and multi-format export capabilities
 with scheduling support.
 """
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
 from regulaforge.config.logging import get_logger
@@ -25,7 +25,7 @@ class ReportService:
 
     def __init__(
         self,
-        dashboard_cache: Optional[DashboardCache] = None,
+        dashboard_cache: DashboardCache | None = None,
     ) -> None:
         """Initialize ReportService with optional cache dependency.
 
@@ -54,9 +54,10 @@ class ReportService:
         """
         logger.info(
             "Generating executive summary for tenant %s (%s)",
-            tenant_id, report_format,
+            tenant_id,
+            report_format,
         )
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         return {
             "report_type": "executive_summary",
@@ -130,8 +131,8 @@ class ReportService:
     async def generate_compliance_report(
         self,
         tenant_id: str,
-        entity_id: Optional[str] = None,
-        regulation_id: Optional[str] = None,
+        entity_id: str | None = None,
+        regulation_id: str | None = None,
         report_format: str = "json",
     ) -> dict[str, Any]:
         """Generate a detailed compliance report.
@@ -150,9 +151,12 @@ class ReportService:
         """
         logger.info(
             "Generating compliance report for tenant %s (entity=%s, reg=%s, fmt=%s)",
-            tenant_id, entity_id, regulation_id, report_format,
+            tenant_id,
+            entity_id,
+            regulation_id,
+            report_format,
         )
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         return {
             "report_type": "compliance_report",
@@ -206,7 +210,7 @@ class ReportService:
     async def generate_risk_report(
         self,
         tenant_id: str,
-        entity_id: Optional[str] = None,
+        entity_id: str | None = None,
         report_format: str = "json",
     ) -> dict[str, Any]:
         """Generate a risk-focused report.
@@ -224,9 +228,11 @@ class ReportService:
         """
         logger.info(
             "Generating risk report for tenant %s (entity=%s, fmt=%s)",
-            tenant_id, entity_id, report_format,
+            tenant_id,
+            entity_id,
+            report_format,
         )
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         return {
             "report_type": "risk_report",
@@ -294,7 +300,7 @@ class ReportService:
 
     async def generate_regulatory_change_report(
         self,
-        regulation_id: Optional[str] = None,
+        regulation_id: str | None = None,
         report_format: str = "json",
     ) -> dict[str, Any]:
         """Generate a regulatory change impact report.
@@ -311,9 +317,10 @@ class ReportService:
         """
         logger.info(
             "Generating regulatory change report (regulation=%s, fmt=%s)",
-            regulation_id, report_format,
+            regulation_id,
+            report_format,
         )
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         return {
             "report_type": "regulatory_change_report",
@@ -401,6 +408,7 @@ class ReportService:
 
         if export_format == "json":
             import json
+
             content = json.dumps(report_data, indent=2, default=str).encode("utf-8")
         elif export_format == "html":
             content = self._render_html(report_data).encode("utf-8")
@@ -415,9 +423,13 @@ class ReportService:
             doc = SimpleDocTemplate(buffer, pagesize=letter)
             styles = getSampleStyleSheet()
             story = []
-            story.append(Paragraph(f"Report: {report_data.get('report_type', 'Report')}", styles["Title"]))
+            story.append(
+                Paragraph(f"Report: {report_data.get('report_type', 'Report')}", styles["Title"])
+            )
             story.append(Spacer(1, 12))
-            story.append(Paragraph(f"Generated: {report_data.get('generated_at', 'N/A')}", styles["Normal"]))
+            story.append(
+                Paragraph(f"Generated: {report_data.get('generated_at', 'N/A')}", styles["Normal"])
+            )
             story.append(Spacer(1, 12))
 
             for key, value in report_data.items():
@@ -501,7 +513,9 @@ class ReportService:
         schedule_id = str(uuid4())
         logger.info(
             "Scheduled report %s with cron '%s': %s",
-            schedule_id, cron_expression, report_config,
+            schedule_id,
+            cron_expression,
+            report_config,
         )
 
         return schedule_id
@@ -515,6 +529,7 @@ class ReportService:
         Returns:
             HTML string representation of the report.
         """
+
         def _render_value(value: Any) -> str:
             if isinstance(value, dict):
                 rows = "".join(
@@ -524,9 +539,7 @@ class ReportService:
                 )
                 return f"<table style='border-collapse:collapse;width:100%'>{rows}</table>"
             if isinstance(value, list):
-                items = "".join(
-                    f"<li>{_render_value(item)}</li>" for item in value
-                )
+                items = "".join(f"<li>{_render_value(item)}</li>" for item in value)
                 return f"<ul style='margin:4px 0'>{items}</ul>"
             return str(value)
 

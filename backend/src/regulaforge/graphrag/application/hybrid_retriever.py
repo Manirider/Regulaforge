@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.graphrag.domain.enums import RetrievalStrategy
 from regulaforge.graphrag.domain.models import (
@@ -46,8 +46,8 @@ class HybridRetriever:
         self,
         query: str,
         strategy: RetrievalStrategy = RetrievalStrategy.HYBRID_FULL,
-        filter_conditions: Optional[dict[str, Any]] = None,
-        top_k: Optional[int] = None,
+        filter_conditions: dict[str, Any] | None = None,
+        top_k: int | None = None,
     ) -> RetrievedContext:
         start = time.monotonic()
         top_k = top_k or self.top_k_final
@@ -93,7 +93,7 @@ class HybridRetriever:
 
         results_list = list(all_results.values())
         results_list.sort(key=lambda x: x.score, reverse=True)
-        results_list = results_list[:self.top_k_initial]
+        results_list = results_list[: self.top_k_initial]
 
         reranked = await self.reranker.rerank(query, results_list)
         final_results = reranked[:top_k]
@@ -120,7 +120,7 @@ class HybridRetriever:
     async def _vector_search(
         self,
         query: str,
-        filter_conditions: Optional[dict[str, Any]] = None,
+        filter_conditions: dict[str, Any] | None = None,
     ) -> list[RetrievalResult]:
         query_vector = await self.embedder.embed_query(query)
         results = await self.qdrant.search(
@@ -154,9 +154,7 @@ class HybridRetriever:
             for r in results
         ]
 
-    async def _graph_search(
-        self, query: str
-    ) -> tuple[list[RetrievalResult], list[GraphPath]]:
+    async def _graph_search(self, query: str) -> tuple[list[RetrievalResult], list[GraphPath]]:
         import re
 
         entity_names = re.findall(r"[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*", query)
@@ -189,9 +187,7 @@ class HybridRetriever:
 
         return results, paths
 
-    def _build_citations(
-        self, results: list[RankedResult]
-    ) -> list[Citation]:
+    def _build_citations(self, results: list[RankedResult]) -> list[Citation]:
         citations: list[Citation] = []
         seen_docs: set[str] = set()
         for _i, rr in enumerate(results):

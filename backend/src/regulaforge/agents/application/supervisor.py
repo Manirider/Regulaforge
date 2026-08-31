@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.agents.application.base_agent import BaseAgent
 from regulaforge.agents.domain.enums import (
@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 class SupervisorAgent(BaseAgent):
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
+        llm_client: Any | None = None,
         llm_model: str = "gpt-4o",
     ) -> None:
         super().__init__(
@@ -38,7 +38,10 @@ class SupervisorAgent(BaseAgent):
             description="Route a task to the appropriate agent based on its type and content",
             parameters={
                 "task_description": {"type": "string", "description": "Description of the task"},
-                "task_type": {"type": "string", "description": "Type of task (risk, legal, clause, audit, graph, notification)"},  # noqa: E501
+                "task_type": {
+                    "type": "string",
+                    "description": "Type of task (risk, legal, clause, audit, graph, notification)",
+                },
             },
             function=self._route_task_logic,
         )
@@ -88,7 +91,7 @@ class SupervisorAgent(BaseAgent):
 Task: {task.title}
 Description: {task.description}
 Priority: {task.priority.value}
-Tags: {', '.join(task.tags)}
+Tags: {", ".join(task.tags)}
 
 Available agents:
 - knowledge_graph: Query and update the regulatory knowledge graph

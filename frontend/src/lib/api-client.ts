@@ -101,10 +101,15 @@ export function getErrorMessage(error: unknown): string {
     const data = error.response?.data;
     if (typeof data === "string") return data;
     if (data && typeof data === "object") {
-      const errData = data as { detail?: string | Array<{ msg?: string; message?: string }> };
+      const errData = data as {
+        detail?: string | Array<{ msg?: string; message?: string }>;
+      };
       if (errData.detail) {
         if (typeof errData.detail === "string") return errData.detail;
-        if (Array.isArray(errData.detail)) return errData.detail.map((d) => d.msg ?? d.message ?? String(d)).join("; ");
+        if (Array.isArray(errData.detail))
+          return errData.detail
+            .map((d) => d.msg ?? d.message ?? String(d))
+            .join("; ");
       }
     }
     return error.message;

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.agents.application.base_agent import BaseAgent
 from regulaforge.agents.domain.enums import AgentRole, AgentStatus, TaskStatus
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 class HumanApprovalAgent(BaseAgent):
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
+        llm_client: Any | None = None,
     ) -> None:
         super().__init__(
             role=AgentRole.HUMAN_APPROVAL,
@@ -83,14 +83,17 @@ class HumanApprovalAgent(BaseAgent):
             input_text=request_desc,
         )
 
-        approval_request = await self.call_tool("request_approval", {
-            "task_id": task.id,
-            "title": request_title,
-            "description": request_desc,
-            "options": options,
-            "context": task.input_data.get("context", {}),
-            "timeout_hours": timeout,
-        })
+        approval_request = await self.call_tool(
+            "request_approval",
+            {
+                "task_id": task.id,
+                "title": request_title,
+                "description": request_desc,
+                "options": options,
+                "context": task.input_data.get("context", {}),
+                "timeout_hours": timeout,
+            },
+        )
 
         request_id = approval_request.get("request_id", task.id)
 
@@ -146,7 +149,7 @@ class HumanApprovalAgent(BaseAgent):
         self,
         request_id: str,
         decision: str,
-        notes: Optional[str] = None,
+        notes: str | None = None,
     ) -> dict[str, Any]:
         if request_id in self._pending_approvals:
             self._pending_approvals[request_id]["decision"] = decision
@@ -170,7 +173,7 @@ class HumanApprovalAgent(BaseAgent):
         title: str,
         description: str,
         options: list[str],
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
         timeout_hours: float = 24,
     ) -> dict[str, Any]:
         request_id = f"approval_{task_id}_{int(__import__('time').time())}"

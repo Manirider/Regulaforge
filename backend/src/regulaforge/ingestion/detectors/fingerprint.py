@@ -106,7 +106,12 @@ class SimHashComparator:
 
     @staticmethod
     def _hash_word(word: str) -> int:
-        return int(hashlib.md5(word.encode("utf-8"), usedforsecurity=False).hexdigest()[:SIMHASH_HEX_DIGITS], 16)
+        return int(
+            hashlib.md5(word.encode("utf-8"), usedforsecurity=False).hexdigest()[
+                :SIMHASH_HEX_DIGITS
+            ],
+            16,
+        )
 
 
 class FingerprintDetector:

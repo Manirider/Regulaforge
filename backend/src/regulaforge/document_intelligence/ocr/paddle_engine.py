@@ -47,7 +47,8 @@ class PaddleOcrEngine(OcrEngine):
         if self._available is not None:
             return self._available
         try:
-            import paddleocr  # noqa: F401
+            import paddleocr
+
             self._available = True
         except ImportError:
             self._available = False
@@ -81,12 +82,13 @@ class PaddleOcrEngine(OcrEngine):
                 xs = [p[0] for p in bbox_coords]
                 ys = [p[1] for p in bbox_coords]
                 bbox = BoundingBox(
-                    x0=min(xs), y0=min(ys), x1=max(xs), y1=max(ys),
+                    x0=min(xs),
+                    y0=min(ys),
+                    x1=max(xs),
+                    y1=max(ys),
                 )
 
-                words.append(
-                    OcrWord(text=text, bbox=bbox, confidence=conf)
-                )
+                words.append(OcrWord(text=text, bbox=bbox, confidence=conf))
                 text_parts.append(text)
                 confidences.append(conf)
 
@@ -99,9 +101,7 @@ class PaddleOcrEngine(OcrEngine):
             language=self._language,
         )
 
-    async def recognize_multi(
-        self, image_paths: list[Path], **kwargs: object
-    ) -> OcrResult:
+    async def recognize_multi(self, image_paths: list[Path], **kwargs: object) -> OcrResult:
         pages: list[OcrPageResult] = []
         full_text_parts: list[str] = []
         confidences: list[float] = []

@@ -8,8 +8,8 @@ object with its own identity and timestamp.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from regulaforge.config.constants import AuditAction
@@ -30,12 +30,12 @@ class AuditEntry:
     tenant_id: UUID
     resource_type: str
     resource_id: str
-    details: Optional[dict[str, Any]] = None
-    changes: Optional[dict[str, Any]] = None
-    ip_address: Optional[str] = None
-    user_agent: Optional[str] = None
-    correlation_id: Optional[str] = None
-    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    details: dict[str, Any] | None = None
+    changes: dict[str, Any] | None = None
+    ip_address: str | None = None
+    user_agent: str | None = None
+    correlation_id: str | None = None
+    timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     @classmethod
     def create(
@@ -46,13 +46,13 @@ class AuditEntry:
         tenant_id: UUID,
         resource_type: str,
         resource_id: str,
-        details: Optional[dict[str, Any]] = None,
-        changes: Optional[dict[str, Any]] = None,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
-        correlation_id: Optional[str] = None,
-        id: Optional[UUID] = None,
-        timestamp: Optional[datetime] = None,
+        details: dict[str, Any] | None = None,
+        changes: dict[str, Any] | None = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
+        correlation_id: str | None = None,
+        id: UUID | None = None,
+        timestamp: datetime | None = None,
     ) -> AuditEntry:
         """Factory method to create a new AuditEntry with auto-populated fields.
 
@@ -87,7 +87,7 @@ class AuditEntry:
             ip_address=ip_address,
             user_agent=user_agent,
             correlation_id=correlation_id,
-            timestamp=timestamp or datetime.now(timezone.utc),
+            timestamp=timestamp or datetime.now(UTC),
         )
 
     def to_dict(self) -> dict[str, Any]:

@@ -4,7 +4,7 @@ Handles CRUD and lifecycle operations for regulations,
 including requirements management and search.
 """
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -56,8 +56,8 @@ router = APIRouter(prefix="/regulations", tags=["Regulations"])
 @router.post("", response_model=RegulationResponse, status_code=HTTP_201_CREATED)
 async def create_regulation(
     request: RegulationCreateRequest,
-    use_case: CreateRegulationUseCase = Depends(get_create_regulation_uc),  # noqa: B008
-    current_user: User = Depends(get_current_user),  # noqa: B008
+    use_case: CreateRegulationUseCase = Depends(get_create_regulation_uc),
+    current_user: User = Depends(get_current_user),
 ) -> Any:
     """Create a new regulation.
 
@@ -95,14 +95,16 @@ async def create_regulation(
 @router.get("", response_model=RegulationListResponse)
 async def list_regulations(
     page: int = Query(default=DEFAULT_PAGE, ge=1, description="Page number"),
-    page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE, description="Items per page"),
-    status: Optional[str] = Query(default=None, description="Filter by status"),
-    category: Optional[str] = Query(default=None, description="Filter by category"),
-    jurisdiction: Optional[str] = Query(default=None, description="Filter by jurisdiction"),
-    search: Optional[str] = Query(default=None, description="Full-text search"),
-    sort_by: Optional[str] = Query(default=None, description="Sort field"),
+    page_size: int = Query(
+        default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE, description="Items per page"
+    ),
+    status: str | None = Query(default=None, description="Filter by status"),
+    category: str | None = Query(default=None, description="Filter by category"),
+    jurisdiction: str | None = Query(default=None, description="Filter by jurisdiction"),
+    search: str | None = Query(default=None, description="Full-text search"),
+    sort_by: str | None = Query(default=None, description="Sort field"),
     sort_order: str = Query(default="asc", pattern="^(asc|desc)$", description="Sort order"),
-    use_case: SearchRegulationsUseCase = Depends(get_search_regulations_uc),  # noqa: B008
+    use_case: SearchRegulationsUseCase = Depends(get_search_regulations_uc),
 ) -> Any:
     """List regulations with filtering, search, and pagination."""
     filters = {}
@@ -138,7 +140,7 @@ async def list_regulations(
 @router.get("/{regulation_id}", response_model=RegulationResponse)
 async def get_regulation(
     regulation_id: UUID,
-    use_case: GetRegulationUseCase = Depends(get_get_regulation_uc),  # noqa: B008
+    use_case: GetRegulationUseCase = Depends(get_get_regulation_uc),
 ) -> Any:
     """Get a regulation by its ID."""
     try:
@@ -155,8 +157,8 @@ async def get_regulation(
 async def update_regulation(
     regulation_id: UUID,
     request: RegulationUpdateRequest,
-    use_case: UpdateRegulationUseCase = Depends(get_update_regulation_uc),  # noqa: B008
-    current_user: User = Depends(get_current_user),  # noqa: B008
+    use_case: UpdateRegulationUseCase = Depends(get_update_regulation_uc),
+    current_user: User = Depends(get_current_user),
 ) -> Any:
     """Update an existing regulation."""
     try:
@@ -182,8 +184,8 @@ async def update_regulation(
 @router.post("/{regulation_id}/publish", response_model=RegulationResponse)
 async def publish_regulation(
     regulation_id: UUID,
-    use_case: PublishRegulationUseCase = Depends(get_publish_regulation_uc),  # noqa: B008
-    current_user: User = Depends(get_current_user),  # noqa: B008
+    use_case: PublishRegulationUseCase = Depends(get_publish_regulation_uc),
+    current_user: User = Depends(get_current_user),
 ) -> Any:
     """Publish a draft regulation, making it active for assessments."""
     try:
@@ -193,7 +195,9 @@ async def publish_regulation(
         )
         return _regulation_to_response(regulation)
     except (EntityNotFoundError, ValueError) as e:
-        status_code = HTTP_404_NOT_FOUND if isinstance(e, EntityNotFoundError) else HTTP_400_BAD_REQUEST
+        status_code = (
+            HTTP_404_NOT_FOUND if isinstance(e, EntityNotFoundError) else HTTP_400_BAD_REQUEST
+        )
         raise HTTPException(status_code=status_code, detail=str(e))
 
 
@@ -201,8 +205,8 @@ async def publish_regulation(
 async def add_requirement(
     regulation_id: UUID,
     request: RequirementCreateRequest,
-    use_case: AddRequirementUseCase = Depends(get_add_requirement_uc),  # noqa: B008
-    current_user: User = Depends(get_current_user),  # noqa: B008
+    use_case: AddRequirementUseCase = Depends(get_add_requirement_uc),
+    current_user: User = Depends(get_current_user),
 ) -> Any:
     """Add a requirement to a regulation."""
     try:
@@ -220,7 +224,9 @@ async def add_requirement(
         )
         return _regulation_to_response(regulation)
     except (EntityNotFoundError, ValueError) as e:
-        status_code = HTTP_404_NOT_FOUND if isinstance(e, EntityNotFoundError) else HTTP_400_BAD_REQUEST
+        status_code = (
+            HTTP_404_NOT_FOUND if isinstance(e, EntityNotFoundError) else HTTP_400_BAD_REQUEST
+        )
         raise HTTPException(status_code=status_code, detail=str(e))
 
 

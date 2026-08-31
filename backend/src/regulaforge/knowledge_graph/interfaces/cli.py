@@ -85,7 +85,10 @@ async def cmd_import(args: argparse.Namespace) -> None:
         source_type = args.source or "cli_import"
         stats = await service.merge_external_knowledge(
             source_type=source_type,
-            source_data={"nodes": data.get("nodes", []), "relationships": data.get("relationships", [])},
+            source_data={
+                "nodes": data.get("nodes", []),
+                "relationships": data.get("relationships", []),
+            },
         )
         print(f"Import from '{source_type}':")
         print(f"  Nodes created: {stats['nodes_created']}")
@@ -158,8 +161,7 @@ async def cmd_find_duplicates(args: argparse.Namespace) -> None:
         for i, cand in enumerate(candidates[:20]):
             source_title = cand.source.properties.get("title", str(cand.source.id))
             target_title = cand.target.properties.get("title", str(cand.target.id))
-            print(f"  [{i + 1}] Score={cand.similarity_score:.3f} "
-                  f"Fields={cand.match_fields}")
+            print(f"  [{i + 1}] Score={cand.similarity_score:.3f} Fields={cand.match_fields}")
             print(f"       A: {source_title} ({cand.source.id})")
             print(f"       B: {target_title} ({cand.target.id})")
         if len(candidates) > 20:
@@ -192,18 +194,23 @@ def main() -> None:
     args = parser.parse_args()
     if args.command == "setup-schema":
         import asyncio
+
         asyncio.run(cmd_setup_schema(args))
     elif args.command == "import":
         import asyncio
+
         asyncio.run(cmd_import(args))
     elif args.command == "query":
         import asyncio
+
         asyncio.run(cmd_query(args))
     elif args.command == "diff":
         import asyncio
+
         asyncio.run(cmd_diff(args))
     elif args.command == "find-duplicates":
         import asyncio
+
         asyncio.run(cmd_find_duplicates(args))
     else:
         parser.print_help()

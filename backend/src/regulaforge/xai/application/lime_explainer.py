@@ -6,7 +6,7 @@ and fitting an interpretable surrogate model around each prediction.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 import numpy as np
 
@@ -47,14 +47,15 @@ class LimeExplainer:
         self._random_state = random_state
         logger.info(
             "LimeExplainer initialized: lime_available=%s, kernel_width=%.2f",
-            _LIME_AVAILABLE, kernel_width,
+            _LIME_AVAILABLE,
+            kernel_width,
         )
 
     def explain_prediction(
         self,
         model: Any,
         x_sample: Any,
-        feature_names: Optional[list[str]] = None,
+        feature_names: list[str] | None = None,
         num_features: int = 10,
     ) -> Explanation:
         """Generate a LIME explanation for a single prediction.
@@ -94,7 +95,9 @@ class LimeExplainer:
 
             explanation = Explanation(
                 prediction_id=uuid_ref(),
-                model_name=getattr(model, "__class__", type(model)).__name__ if model else "unknown",
+                model_name=getattr(model, "__class__", type(model)).__name__
+                if model
+                else "unknown",
                 explanation_type=ExplanationType.LIME,
                 features=features,
                 summary=summary,
@@ -118,7 +121,7 @@ class LimeExplainer:
         self,
         model: Any,
         x_sample: Any,
-        class_names: Optional[list[str]] = None,
+        class_names: list[str] | None = None,
         num_features: int = 10,
     ) -> Explanation:
         """Generate a LIME explanation specifically for a classification model.
@@ -156,12 +159,18 @@ class LimeExplainer:
             features = self._build_features(exp_map, x_array[0], names, num_features)
             summary = self._generate_summary(features)
 
-            label_name = class_names[predicted_label] if class_names and predicted_label < len(class_names) else str(predicted_label)  # noqa: E501
+            label_name = (
+                class_names[predicted_label]
+                if class_names and predicted_label < len(class_names)
+                else str(predicted_label)
+            )
             summary = f"Class '{label_name}': {summary}" if summary else summary
 
             explanation = Explanation(
                 prediction_id=uuid_ref(),
-                model_name=getattr(model, "__class__", type(model)).__name__ if model else "unknown",
+                model_name=getattr(model, "__class__", type(model)).__name__
+                if model
+                else "unknown",
                 explanation_type=ExplanationType.LIME,
                 features=features,
                 summary=summary,
@@ -181,7 +190,7 @@ class LimeExplainer:
         self,
         model: Any,
         x_sample: Any,
-        feature_names: Optional[list[str]] = None,
+        feature_names: list[str] | None = None,
         num_features: int = 10,
     ) -> Explanation:
         """Generate a LIME explanation for a regression model.
@@ -200,7 +209,7 @@ class LimeExplainer:
     def _preprocess_input(
         self,
         x: Any,
-        feature_names: Optional[list[str]] = None,
+        feature_names: list[str] | None = None,
     ) -> tuple[np.ndarray, list[str]]:
         import pandas as pd  # type: ignore[import-untyped]
 
@@ -232,7 +241,7 @@ class LimeExplainer:
         x: np.ndarray,
         feature_names: list[str],
         _predict_fn: Any,
-        class_names: Optional[list[str]] = None,
+        class_names: list[str] | None = None,
     ) -> Any:
         """Create a LimeTabularExplainer for the given data."""
         if not _LIME_AVAILABLE:
@@ -264,14 +273,18 @@ class LimeExplainer:
         first_key = next(iter(exp_map.keys()))
         for idx, weight in exp_map[first_key]:
             if idx < len(feature_names):
-                direction = "positive" if weight > 0.01 else "negative" if weight < -0.01 else "neutral"
-                contributions.append(FeatureContribution(
-                    feature_name=feature_names[idx],
-                    feature_value=float(sample[idx]) if idx < len(sample) else 0.0,
-                    contribution=float(weight),
-                    direction=direction,
-                    description=f"LIME weight: {weight:.4f}",
-                ))
+                direction = (
+                    "positive" if weight > 0.01 else "negative" if weight < -0.01 else "neutral"
+                )
+                contributions.append(
+                    FeatureContribution(
+                        feature_name=feature_names[idx],
+                        feature_value=float(sample[idx]) if idx < len(sample) else 0.0,
+                        contribution=float(weight),
+                        direction=direction,
+                        description=f"LIME weight: {weight:.4f}",
+                    )
+                )
         contributions.sort(key=lambda c: abs(c.contribution), reverse=True)
         return contributions[:num_features]
 
@@ -286,14 +299,18 @@ class LimeExplainer:
         contributions: list[FeatureContribution] = []
         for idx, weight in exp_map:
             if idx < len(feature_names):
-                direction = "positive" if weight > 0.01 else "negative" if weight < -0.01 else "neutral"
-                contributions.append(FeatureContribution(
-                    feature_name=feature_names[idx],
-                    feature_value=float(sample[idx]) if idx < len(sample) else 0.0,
-                    contribution=float(weight),
-                    direction=direction,
-                    description=f"LIME weight: {weight:.4f}",
-                ))
+                direction = (
+                    "positive" if weight > 0.01 else "negative" if weight < -0.01 else "neutral"
+                )
+                contributions.append(
+                    FeatureContribution(
+                        feature_name=feature_names[idx],
+                        feature_value=float(sample[idx]) if idx < len(sample) else 0.0,
+                        contribution=float(weight),
+                        direction=direction,
+                        description=f"LIME weight: {weight:.4f}",
+                    )
+                )
         contributions.sort(key=lambda c: abs(c.contribution), reverse=True)
         return contributions[:num_features]
 
@@ -305,8 +322,16 @@ class LimeExplainer:
         top = features[:5]
         parts: list[str] = []
         for f in top:
-            direction = "increases" if f.direction == "positive" else "decreases" if f.direction == "negative" else "does not affect"  # noqa: E501
-            parts.append(f"'{f.feature_name}' {direction} the prediction by {abs(f.contribution):.4f}")
+            direction = (
+                "increases"
+                if f.direction == "positive"
+                else "decreases"
+                if f.direction == "negative"
+                else "does not affect"
+            )
+            parts.append(
+                f"'{f.feature_name}' {direction} the prediction by {abs(f.contribution):.4f}"
+            )
         return "Top contributing features: " + "; ".join(parts) + "."
 
     def _fallback_explanation(
@@ -320,7 +345,7 @@ class LimeExplainer:
             model_name="unknown",
             explanation_type=ExplanationType.LIME,
             features=[],
-            summary="LIME explanation unavailable. Install the 'lime' package to enable local interpretable explanations.",  # noqa: E501
+            summary="LIME explanation unavailable. Install the 'lime' package to enable local interpretable explanations.",
             confidence=0.0,
             metadata={
                 "method": "fallback",
@@ -332,4 +357,5 @@ class LimeExplainer:
 def uuid_ref() -> Any:
     """Generate a placeholder UUID."""
     from uuid import uuid4
+
     return uuid4()

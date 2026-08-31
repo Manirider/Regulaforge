@@ -46,7 +46,11 @@ class LocalStorageBackend(StorageBackend):
         candidate = (self.base_path / relative_path).resolve()
         candidate_str = str(candidate)
         base_str = str(self.base_path)
-        if not candidate_str.startswith(base_str + "\\") and not candidate_str.startswith(base_str + "/") and candidate_str != base_str:
+        if (
+            not candidate_str.startswith(base_str + "\\")
+            and not candidate_str.startswith(base_str + "/")
+            and candidate_str != base_str
+        ):
             if not candidate_str.startswith(base_str):
                 raise StorageNotFoundError(f"Path traversal detected: {relative_path}")
         return candidate

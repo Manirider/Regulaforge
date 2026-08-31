@@ -8,8 +8,8 @@ logging, error handling, and event publishing.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from regulaforge.application.ports.event_publisher import EventPublisher
@@ -58,7 +58,7 @@ class KnowledgeGraphService:
         rel_repo: GraphRelationshipRepository,
         query_repo: GraphQueryRepository,
         embedding_service: GraphEmbeddingService,
-        event_publisher: Optional[EventPublisher] = None,
+        event_publisher: EventPublisher | None = None,
     ) -> None:
         if not node_repo:
             raise ValueError("node_repo is required")
@@ -86,8 +86,8 @@ class KnowledgeGraphService:
     async def get_node_by_id(
         self,
         node_id: UUID,
-        as_of: Optional[datetime] = None,
-    ) -> Optional[TemporalNode]:
+        as_of: datetime | None = None,
+    ) -> TemporalNode | None:
         """Get a node by ID, optionally at a point in time."""
         if as_of:
             return await self._node_repo.get_temporal_snapshot(node_id, as_of)
@@ -121,8 +121,8 @@ class KnowledgeGraphService:
     async def get_relationship_by_id(
         self,
         rel_id: UUID,
-        as_of: Optional[datetime] = None,
-    ) -> Optional[TemporalRelationship]:
+        as_of: datetime | None = None,
+    ) -> TemporalRelationship | None:
         """Get a relationship by ID, optionally at a point in time."""
         if as_of:
             return await self._rel_repo.get_temporal_snapshot(rel_id, as_of)
@@ -155,7 +155,7 @@ class KnowledgeGraphService:
             raise ValueError("regulation_data must contain 'title' and 'code'")
 
         node_id = uuid4()
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         properties = {
             "title": regulation_data["title"],
@@ -168,11 +168,23 @@ class KnowledgeGraphService:
             "effective_date": str(regulation_data.get("effective_date", "")),
             "version_str": regulation_data.get("version", "1.0"),
             "tags": regulation_data.get("tags", []),
-            **{k: v for k, v in regulation_data.items() if k not in (
-                "title", "code", "description", "issuing_body",
-                "jurisdiction", "category", "status", "effective_date",
-                "version", "tags",
-            )},
+            **{
+                k: v
+                for k, v in regulation_data.items()
+                if k
+                not in (
+                    "title",
+                    "code",
+                    "description",
+                    "issuing_body",
+                    "jurisdiction",
+                    "category",
+                    "status",
+                    "effective_date",
+                    "version",
+                    "tags",
+                )
+            },
         }
 
         labels = regulation_data.get("labels", [])
@@ -199,17 +211,24 @@ class KnowledgeGraphService:
         try:
             node.embedding = await self._embedding_service.generate_node_embedding(node)
         except Exception as e:
-            logger.warning("Failed to generate embedding for regulation node %s: %s", node_id, str(e))
+            logger.warning(
+                "Failed to generate embedding for regulation node %s: %s", node_id, str(e)
+            )
 
         saved = await self._node_repo.save(node)
-        await self._publish_event(NodeCreated(
-            node_id=saved.id,
-            node_type=saved.node_type.value,
-            labels=saved.labels,
-            properties=saved.properties,
-        ))
+        await self._publish_event(
+            NodeCreated(
+                node_id=saved.id,
+                node_type=saved.node_type.value,
+                labels=saved.labels,
+                properties=saved.properties,
+            )
+        )
 
-        logger.info("Created regulation node", extra={"node_id": str(saved.id), "code": regulation_data["code"]})
+        logger.info(
+            "Created regulation node",
+            extra={"node_id": str(saved.id), "code": regulation_data["code"]},
+        )
         return saved
 
     async def link_regulation_clause(
@@ -236,7 +255,7 @@ class KnowledgeGraphService:
         if not regulation:
             raise EntityNotFoundError("GraphNode", regulation_id)
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         clause_id = uuid4()
 
         clause_node = TemporalNode(
@@ -249,9 +268,19 @@ class KnowledgeGraphService:
                 "text": clause_data.get("text", ""),
                 "section": clause_data.get("section", ""),
                 "obligation_summary": clause_data.get("obligation_summary", ""),
-                **{k: v for k, v in clause_data.items() if k not in (
-                    "clause_id", "title", "text", "section", "obligation_summary", "labels",
-                )},
+                **{
+                    k: v
+                    for k, v in clause_data.items()
+                    if k
+                    not in (
+                        "clause_id",
+                        "title",
+                        "text",
+                        "section",
+                        "obligation_summary",
+                        "labels",
+                    )
+                },
             },
             valid_from=now,
             valid_to=None,
@@ -261,17 +290,21 @@ class KnowledgeGraphService:
         )
 
         try:
-            clause_node.embedding = await self._embedding_service.generate_node_embedding(clause_node)
+            clause_node.embedding = await self._embedding_service.generate_node_embedding(
+                clause_node
+            )
         except Exception as e:
             logger.warning("Failed to generate embedding for clause node %s: %s", clause_id, str(e))
 
         saved_clause = await self._node_repo.save(clause_node)
-        await self._publish_event(NodeCreated(
-            node_id=saved_clause.id,
-            node_type=saved_clause.node_type.value,
-            labels=saved_clause.labels,
-            properties=saved_clause.properties,
-        ))
+        await self._publish_event(
+            NodeCreated(
+                node_id=saved_clause.id,
+                node_type=saved_clause.node_type.value,
+                labels=saved_clause.labels,
+                properties=saved_clause.properties,
+            )
+        )
 
         relationship = TemporalRelationship(
             id=uuid4(),
@@ -290,26 +323,31 @@ class KnowledgeGraphService:
         )
 
         saved_rel = await self._rel_repo.save(relationship)
-        await self._publish_event(RelationshipCreated(
-            relationship_id=saved_rel.id,
-            source_id=saved_rel.source_id,
-            target_id=saved_rel.target_id,
-            rel_type=saved_rel.rel_type.value,
-            properties=saved_rel.properties,
-        ))
+        await self._publish_event(
+            RelationshipCreated(
+                relationship_id=saved_rel.id,
+                source_id=saved_rel.source_id,
+                target_id=saved_rel.target_id,
+                rel_type=saved_rel.rel_type.value,
+                properties=saved_rel.properties,
+            )
+        )
 
-        logger.info("Linked clause to regulation", extra={
-            "regulation_id": str(regulation_id),
-            "clause_id": str(clause_id),
-            "rel_id": str(saved_rel.id),
-        })
+        logger.info(
+            "Linked clause to regulation",
+            extra={
+                "regulation_id": str(regulation_id),
+                "clause_id": str(clause_id),
+                "rel_id": str(saved_rel.id),
+            },
+        )
         return saved_rel
 
     async def update_node_properties(
         self,
         node_id: UUID,
         properties: dict[str, Any],
-        valid_from: Optional[datetime] = None,
+        valid_from: datetime | None = None,
     ) -> TemporalNode:
         """Update a node's properties, creating a new temporal version.
 
@@ -333,7 +371,7 @@ class KnowledgeGraphService:
         if not current:
             raise EntityNotFoundError("GraphNode", node_id)
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         effective_from = valid_from or now
 
         if effective_from <= current.valid_from:
@@ -346,7 +384,7 @@ class KnowledgeGraphService:
         new_properties = dict(current.properties)
         changed = {}
         for key, value in properties.items():
-            if key in new_properties and new_properties[key] != value:  # noqa: SIM114
+            if key in new_properties and new_properties[key] != value:
                 changed[key] = value
             elif key not in new_properties:
                 changed[key] = value
@@ -366,30 +404,39 @@ class KnowledgeGraphService:
         )
 
         try:
-            new_version.embedding = await self._embedding_service.generate_node_embedding(new_version)
+            new_version.embedding = await self._embedding_service.generate_node_embedding(
+                new_version
+            )
         except Exception as e:
             logger.warning("Failed to regenerate embedding for node %s: %s", node_id, str(e))
 
         saved = await self._node_repo.save(new_version)
-        await self._publish_event(NodeUpdated(
-            node_id=saved.id,
-            node_type=saved.node_type.value,
-            changed_properties=changed,
-            new_version=saved.version,
-        ))
-        await self._publish_event(NodeTemporalVersionCreated(
-            node_id=saved.id,
-            node_type=saved.node_type.value,
-            version=saved.version,
-            valid_from=saved.valid_from.isoformat(),
-            valid_to=saved.valid_to.isoformat() if saved.valid_to else None,
-        ))
+        await self._publish_event(
+            NodeUpdated(
+                node_id=saved.id,
+                node_type=saved.node_type.value,
+                changed_properties=changed,
+                new_version=saved.version,
+            )
+        )
+        await self._publish_event(
+            NodeTemporalVersionCreated(
+                node_id=saved.id,
+                node_type=saved.node_type.value,
+                version=saved.version,
+                valid_from=saved.valid_from.isoformat(),
+                valid_to=saved.valid_to.isoformat() if saved.valid_to else None,
+            )
+        )
 
-        logger.info("Updated node properties", extra={
-            "node_id": str(node_id),
-            "new_version": saved.version,
-            "changed_properties": list(changed.keys()),
-        })
+        logger.info(
+            "Updated node properties",
+            extra={
+                "node_id": str(node_id),
+                "new_version": saved.version,
+                "changed_properties": list(changed.keys()),
+            },
+        )
         return saved
 
     async def get_regulation_impact(
@@ -433,11 +480,14 @@ class KnowledgeGraphService:
             "risk_factors": impact.get("risk_factors", []),
         }
 
-        logger.info("Regulation impact retrieved", extra={
-            "regulation_id": str(regulation_id),
-            "entity_count": len(result["impacted_entities"]),
-            "obligation_count": len(result["obligations"]),
-        })
+        logger.info(
+            "Regulation impact retrieved",
+            extra={
+                "regulation_id": str(regulation_id),
+                "entity_count": len(result["impacted_entities"]),
+                "obligation_count": len(result["obligations"]),
+            },
+        )
         return result
 
     async def find_affected_entities(
@@ -471,10 +521,13 @@ class KnowledgeGraphService:
             entities_result = []
 
         entities = list(entities_result) if isinstance(entities_result, list) else []
-        logger.info("Found affected entities", extra={
-            "regulation_id": str(regulation_id),
-            "count": len(entities),
-        })
+        logger.info(
+            "Found affected entities",
+            extra={
+                "regulation_id": str(regulation_id),
+                "count": len(entities),
+            },
+        )
         return entities
 
     async def get_temporal_evolution(
@@ -529,10 +582,13 @@ class KnowledgeGraphService:
             "amendment_count": len(amendment_rels),
         }
 
-        logger.info("Temporal evolution retrieved", extra={
-            "regulation_code": regulation_code,
-            "version_count": result["version_count"],
-        })
+        logger.info(
+            "Temporal evolution retrieved",
+            extra={
+                "regulation_code": regulation_code,
+                "version_count": result["version_count"],
+            },
+        )
         return result
 
     async def merge_external_knowledge(
@@ -580,15 +636,19 @@ class KnowledgeGraphService:
                 except ValueError:
                     node_type = GraphNodeType.REGULATION
 
-                now = datetime.now(timezone.utc)
+                now = datetime.now(UTC)
 
                 node = TemporalNode(
                     id=UUID(node_data.get("id", str(uuid4()))),
                     node_type=node_type,
                     labels=node_data.get("labels", []),
                     properties=node_data.get("properties", {}),
-                    valid_from=datetime.fromisoformat(node_data["valid_from"]) if "valid_from" in node_data else now,
-                    valid_to=datetime.fromisoformat(node_data["valid_to"]) if node_data.get("valid_to") else None,
+                    valid_from=datetime.fromisoformat(node_data["valid_from"])
+                    if "valid_from" in node_data
+                    else now,
+                    valid_to=datetime.fromisoformat(node_data["valid_to"])
+                    if node_data.get("valid_to")
+                    else None,
                     version=node_data.get("version", 1),
                 )
 
@@ -612,7 +672,7 @@ class KnowledgeGraphService:
                 except ValueError:
                     rel_type = GraphRelationshipType.REFERENCES
 
-                now = datetime.now(timezone.utc)
+                now = datetime.now(UTC)
 
                 relationship = TemporalRelationship(
                     id=UUID(rel_data.get("id", str(uuid4()))),
@@ -620,8 +680,12 @@ class KnowledgeGraphService:
                     target_id=UUID(rel_data["target_id"]),
                     rel_type=rel_type,
                     properties=rel_data.get("properties", {}),
-                    valid_from=datetime.fromisoformat(rel_data["valid_from"]) if "valid_from" in rel_data else now,
-                    valid_to=datetime.fromisoformat(rel_data["valid_to"]) if rel_data.get("valid_to") else None,
+                    valid_from=datetime.fromisoformat(rel_data["valid_from"])
+                    if "valid_from" in rel_data
+                    else now,
+                    valid_to=datetime.fromisoformat(rel_data["valid_to"])
+                    if rel_data.get("valid_to")
+                    else None,
                 )
 
                 await self._rel_repo.save(relationship)
@@ -639,11 +703,13 @@ class KnowledgeGraphService:
             "error_count": len(errors),
         }
 
-        await self._publish_event(GraphMerged(
-            source_type=source_type,
-            nodes_created=nodes_created,
-            relationships_created=rels_created,
-        ))
+        await self._publish_event(
+            GraphMerged(
+                source_type=source_type,
+                nodes_created=nodes_created,
+                relationships_created=rels_created,
+            )
+        )
 
         logger.info("External knowledge merged", extra=stats)
         return stats
@@ -716,7 +782,7 @@ class KnowledgeGraphService:
     async def get_compliance_obligations(
         self,
         entity_id: UUID,
-        as_of: Optional[datetime] = None,
+        as_of: datetime | None = None,
     ) -> list[dict[str, Any]]:
         """Get all compliance obligations for an entity at a point in time.
 
@@ -733,11 +799,14 @@ class KnowledgeGraphService:
         Raises:
             EntityNotFoundError: If the entity is not found.
         """
-        as_of = as_of or datetime.now(timezone.utc)
-        logger.info("Getting compliance obligations", extra={
-            "entity_id": str(entity_id),
-            "as_of": as_of.isoformat(),
-        })
+        as_of = as_of or datetime.now(UTC)
+        logger.info(
+            "Getting compliance obligations",
+            extra={
+                "entity_id": str(entity_id),
+                "as_of": as_of.isoformat(),
+            },
+        )
 
         entity = await self._node_repo.get_by_id(entity_id)
         if not entity:
@@ -759,8 +828,11 @@ class KnowledgeGraphService:
             if isinstance(reg_obligations, list):
                 flattened.extend(reg_obligations)
 
-        logger.info("Compliance obligations retrieved", extra={
-            "entity_id": str(entity_id),
-            "count": len(flattened),
-        })
+        logger.info(
+            "Compliance obligations retrieved",
+            extra={
+                "entity_id": str(entity_id),
+                "count": len(flattened),
+            },
+        )
         return flattened

@@ -55,7 +55,10 @@ export function RolesPage() {
             Define roles and their permissions
           </p>
         </div>
-        <Button onClick={() => setShowCreateModal(true)} leftIcon={<Plus className="h-4 w-4" />}>
+        <Button
+          onClick={() => setShowCreateModal(true)}
+          leftIcon={<Plus className="h-4 w-4" />}
+        >
           Create Role
         </Button>
       </div>
@@ -72,12 +75,12 @@ export function RolesPage() {
                   </h3>
                 </div>
                 {role.description && (
-                  <p className="mt-1 text-sm text-surface-500">{role.description}</p>
+                  <p className="mt-1 text-sm text-surface-500">
+                    {role.description}
+                  </p>
                 )}
               </div>
-              {role.is_system_role && (
-                <Badge variant="info">System</Badge>
-              )}
+              {role.is_system_role && <Badge variant="info">System</Badge>}
             </div>
             {role.permissions.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-1.5">

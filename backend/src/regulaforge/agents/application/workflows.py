@@ -65,7 +65,10 @@ FULL_COMPLIANCE_ASSESSMENT = WorkflowDefinition(
             agent_type=AgentType.DOCUMENT_INTELLIGENCE,
             task_type="process_document",
             input_mapping={"file_path": "file_path", "content": "document_content"},
-            output_mapping={"entities": "extracted_entities", "obligations": "extracted_obligations"},
+            output_mapping={
+                "entities": "extracted_entities",
+                "obligations": "extracted_obligations",
+            },
             timeout_seconds=600,
             retry_count=2,
         ),
@@ -80,7 +83,10 @@ FULL_COMPLIANCE_ASSESSMENT = WorkflowDefinition(
                 "evidence_documents": "extracted_entities",
                 "regulation_ids": "regulation_ids",
             },
-            output_mapping={"findings": "compliance_findings", "compliance_score": "compliance_score"},
+            output_mapping={
+                "findings": "compliance_findings",
+                "compliance_score": "compliance_score",
+            },
             timeout_seconds=600,
             retry_count=2,
         ),

@@ -70,9 +70,7 @@ class RabbitMQEventPublisher(EventPublisher):
 
                 from regulaforge.config.settings import settings
 
-                self._connection = await aio_pika.connect_robust(
-                    str(settings.broker.url)
-                )
+                self._connection = await aio_pika.connect_robust(str(settings.broker.url))
                 self._channel = await self._connection.channel()
                 self._exchange = await self._channel.declare_exchange(
                     name=self._exchange_name,

@@ -6,7 +6,7 @@ can be decomposed into individual requirements and controls.
 """
 
 from datetime import date
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.domain.entities.base import DomainEntity
@@ -36,10 +36,10 @@ class Regulation(DomainEntity):
         effective_date: date,
         status: RegulationStatus = RegulationStatus.DRAFT,
         version: str = "1.0",
-        tags: Optional[list[str]] = None,
-        parent_regulation_id: Optional[UUID] = None,
-        superseded_by_id: Optional[UUID] = None,
-        metadata: Optional[dict[str, Any]] = None,
+        tags: list[str] | None = None,
+        parent_regulation_id: UUID | None = None,
+        superseded_by_id: UUID | None = None,
+        metadata: dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
@@ -56,10 +56,10 @@ class Regulation(DomainEntity):
         self._status: RegulationStatus = status
         self._version_str: str = version
         self._tags: list[str] = tags or []
-        self._parent_regulation_id: Optional[UUID] = parent_regulation_id
-        self._superseded_by_id: Optional[UUID] = superseded_by_id
+        self._parent_regulation_id: UUID | None = parent_regulation_id
+        self._superseded_by_id: UUID | None = superseded_by_id
         self._metadata: dict[str, Any] = metadata or {}
-        self._requirements: list["RegulationRequirement"] = []
+        self._requirements: list[RegulationRequirement] = []
 
     @staticmethod
     def _validate_title(title: str) -> None:
@@ -118,11 +118,11 @@ class Regulation(DomainEntity):
         return list(self._tags)
 
     @property
-    def parent_regulation_id(self) -> Optional[UUID]:
+    def parent_regulation_id(self) -> UUID | None:
         return self._parent_regulation_id
 
     @property
-    def superseded_by_id(self) -> Optional[UUID]:
+    def superseded_by_id(self) -> UUID | None:
         return self._superseded_by_id
 
     @property
@@ -147,27 +147,30 @@ class Regulation(DomainEntity):
         self._requirements = [r for r in self._requirements if r.code != requirement_code]
         self.mark_updated()
 
-    def publish(self, by: Optional[UUID] = None) -> None:
+    def publish(self, by: UUID | None = None) -> None:
         """Publish regulation to active state."""
         if self._status != RegulationStatus.DRAFT:
             raise ValueError("Only draft regulations can be published")
         self._status = RegulationStatus.ACTIVE
         self.mark_updated(by)
         from regulaforge.domain.events.regulation import RegulationPublished
-        self.register_event(RegulationPublished(
-            regulation_id=self._id,
-            code=self._code,
-            title=self._title,
-        ))
 
-    def archive(self, by: Optional[UUID] = None) -> None:
+        self.register_event(
+            RegulationPublished(
+                regulation_id=self._id,
+                code=self._code,
+                title=self._title,
+            )
+        )
+
+    def archive(self, by: UUID | None = None) -> None:
         """Archive this regulation."""
         if self._status in (RegulationStatus.ARCHIVED, RegulationStatus.RETIRED):
             raise ValueError(f"Regulation is already {self._status.value}")
         self._status = RegulationStatus.ARCHIVED
         self.mark_updated(by)
 
-    def supersede(self, new_regulation_id: UUID, by: Optional[UUID] = None) -> None:
+    def supersede(self, new_regulation_id: UUID, by: UUID | None = None) -> None:
         """Mark this regulation as superseded by a newer version."""
         if self._status == RegulationStatus.RETIRED:
             raise ValueError("Cannot supersede a retired regulation")
@@ -177,22 +180,26 @@ class Regulation(DomainEntity):
 
     def to_dict(self) -> dict[str, Any]:
         base = super().to_dict()
-        base.update({
-            "title": self._title,
-            "code": self._code,
-            "description": self._description,
-            "category": self._category.value,
-            "jurisdiction": self._jurisdiction.value,
-            "issuing_body": self._issuing_body,
-            "effective_date": self._effective_date.isoformat(),
-            "status": self._status.value,
-            "version": self._version_str,
-            "tags": self._tags,
-            "parent_regulation_id": str(self._parent_regulation_id) if self._parent_regulation_id else None,
-            "superseded_by_id": str(self._superseded_by_id) if self._superseded_by_id else None,
-            "metadata": self._metadata,
-            "requirements": [r.to_dict() for r in self._requirements],
-        })
+        base.update(
+            {
+                "title": self._title,
+                "code": self._code,
+                "description": self._description,
+                "category": self._category.value,
+                "jurisdiction": self._jurisdiction.value,
+                "issuing_body": self._issuing_body,
+                "effective_date": self._effective_date.isoformat(),
+                "status": self._status.value,
+                "version": self._version_str,
+                "tags": self._tags,
+                "parent_regulation_id": str(self._parent_regulation_id)
+                if self._parent_regulation_id
+                else None,
+                "superseded_by_id": str(self._superseded_by_id) if self._superseded_by_id else None,
+                "metadata": self._metadata,
+                "requirements": [r.to_dict() for r in self._requirements],
+            }
+        )
         return base
 
     def __repr__(self) -> str:
@@ -211,21 +218,21 @@ class RegulationRequirement:
         code: str,
         title: str,
         description: str,
-        parent_requirement_code: Optional[str] = None,
+        parent_requirement_code: str | None = None,
         is_mandatory: bool = True,
         risk_weight: float = 1.0,
-        guidance: Optional[str] = None,
-        references: Optional[list[str]] = None,
+        guidance: str | None = None,
+        references: list[str] | None = None,
     ) -> None:
         self._validate(code, title, risk_weight)
 
         self._code: str = code
         self._title: str = title
         self._description: str = description
-        self._parent_requirement_code: Optional[str] = parent_requirement_code
+        self._parent_requirement_code: str | None = parent_requirement_code
         self._is_mandatory: bool = is_mandatory
         self._risk_weight: float = risk_weight
-        self._guidance: Optional[str] = guidance
+        self._guidance: str | None = guidance
         self._references: list[str] = references or []
 
     @staticmethod
@@ -250,7 +257,7 @@ class RegulationRequirement:
         return self._description
 
     @property
-    def parent_requirement_code(self) -> Optional[str]:
+    def parent_requirement_code(self) -> str | None:
         return self._parent_requirement_code
 
     @property
@@ -262,7 +269,7 @@ class RegulationRequirement:
         return self._risk_weight
 
     @property
-    def guidance(self) -> Optional[str]:
+    def guidance(self) -> str | None:
         return self._guidance
 
     @property

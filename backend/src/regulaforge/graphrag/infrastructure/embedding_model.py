@@ -24,9 +24,7 @@ class EmbeddingModel:
         try:
             from sentence_transformers import SentenceTransformer
 
-            self._model = SentenceTransformer(
-                self.model_name, device=self.device
-            )
+            self._model = SentenceTransformer(self.model_name, device=self.device)
             logger.info(
                 "Loaded embedding model %s on %s (dim=%d)",
                 self.model_name,
@@ -34,9 +32,7 @@ class EmbeddingModel:
                 self._model.get_sentence_embedding_dimension(),
             )
         except ImportError:
-            logger.warning(
-                "sentence-transformers not installed; using fallback embedding"
-            )
+            logger.warning("sentence-transformers not installed; using fallback embedding")
             self._model = None
 
     def embed(self, texts: list[str]) -> list[list[float]]:

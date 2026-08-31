@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import random
 from collections.abc import Callable
-from typing import Any, Optional
+from typing import Any
 
 import numpy as np
 
@@ -45,7 +45,8 @@ class CounterfactualExplainer:
         np.random.seed(random_state)
         logger.info(
             "CounterfactualExplainer initialized: num_cf=%d, max_iter=%d",
-            num_counterfactuals, max_iterations,
+            num_counterfactuals,
+            max_iterations,
         )
 
     def generate_counterfactual(
@@ -53,7 +54,7 @@ class CounterfactualExplainer:
         model: Any,
         x_sample: Any,
         desired_outcome: Any,
-        feature_ranges: Optional[dict[str, tuple[float, float]]] = None,
+        feature_ranges: dict[str, tuple[float, float]] | None = None,
     ) -> CounterfactualExplanation:
         """Generate a counterfactual explanation for a prediction.
 
@@ -103,9 +104,7 @@ class CounterfactualExplainer:
             viability = self._compute_viability(best_cf, x_array[0], feature_ranges)
             new_outcome = self._get_prediction(predict_fn, best_cf.reshape(1, -1))
 
-            nl = self._generate_natural_language(
-                feature_changes, original_outcome, new_outcome
-            )
+            nl = self._generate_natural_language(feature_changes, original_outcome, new_outcome)
 
             explanation = CounterfactualExplanation(
                 original_input=self._to_dict(x_array[0]),
@@ -118,7 +117,8 @@ class CounterfactualExplainer:
             )
             logger.debug(
                 "Counterfactual generated: distance=%.4f, viability=%.4f",
-                distance, viability,
+                distance,
+                viability,
             )
             return explanation
         except Exception as exc:
@@ -161,12 +161,14 @@ class CounterfactualExplainer:
             if 0 <= idx < modified.shape[1]:
                 old_val = float(modified[0, idx])
                 modified[0, idx] = new_value
-                changes.append({
-                    "feature": str(key),
-                    "original_value": old_val,
-                    "new_value": new_value,
-                    "delta": new_value - old_val,
-                })
+                changes.append(
+                    {
+                        "feature": str(key),
+                        "original_value": old_val,
+                        "new_value": new_value,
+                        "delta": new_value - old_val,
+                    }
+                )
 
         logger.debug(
             "What-if analysis: %d features changed",
@@ -206,7 +208,7 @@ class CounterfactualExplainer:
         x: np.ndarray,
         desired_outcome: Any,
         n_features: int,
-        _feature_ranges: Optional[dict[str, tuple[float, float]]] = None,
+        _feature_ranges: dict[str, tuple[float, float]] | None = None,
     ) -> list[np.ndarray]:
         """Search for diverse counterfactuals by random perturbation."""
         candidates: list[tuple[np.ndarray, float]] = []
@@ -227,7 +229,7 @@ class CounterfactualExplainer:
                 candidates.append((candidate.copy(), distance))
 
         candidates.sort(key=lambda x: x[1])
-        return [c[0] for c in candidates[:self._num_counterfactuals]]
+        return [c[0] for c in candidates[: self._num_counterfactuals]]
 
     def _compute_changes(
         self,
@@ -239,19 +241,21 @@ class CounterfactualExplainer:
         for i in range(len(original)):
             delta = float(counterfactual[i] - original[i])
             if abs(delta) > 1e-6:
-                changes.append({
-                    "feature": f"feature_{i}",
-                    "original_value": float(original[i]),
-                    "new_value": float(counterfactual[i]),
-                    "delta": round(delta, 4),
-                })
+                changes.append(
+                    {
+                        "feature": f"feature_{i}",
+                        "original_value": float(original[i]),
+                        "new_value": float(counterfactual[i]),
+                        "delta": round(delta, 4),
+                    }
+                )
         return changes
 
     def _compute_viability(
         self,
         counterfactual: np.ndarray,
         original: np.ndarray,
-        feature_ranges: Optional[dict[str, tuple[float, float]]] = None,
+        feature_ranges: dict[str, tuple[float, float]] | None = None,
     ) -> float:
         """Estimate how realistic the counterfactual is (0-1)."""
         if feature_ranges:
@@ -291,7 +295,11 @@ class CounterfactualExplainer:
             f"change {c['feature']} from {c['original_value']:.2f} to {c['new_value']:.2f}"
             for c in top_changes
         )
-        extra = f" (and {n_changed - 3} other feature{'s' if n_changed > 3 else ''})" if n_changed > 3 else ""
+        extra = (
+            f" (and {n_changed - 3} other feature{'s' if n_changed > 3 else ''})"
+            if n_changed > 3
+            else ""
+        )
 
         return (
             f"To change the prediction from {original_outcome} to {new_outcome}, "

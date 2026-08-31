@@ -41,7 +41,13 @@ interface WrapperOptions {
   initialEntries?: string[];
 }
 
-function AllTheProviders({ children, initialEntries = ["/"] }: { children: React.ReactNode; initialEntries?: string[] }) {
+function AllTheProviders({
+  children,
+  initialEntries = ["/"],
+}: {
+  children: React.ReactNode;
+  initialEntries?: string[];
+}) {
   const store = createTestStore();
   const queryClient = createTestQueryClient();
 
@@ -61,7 +67,9 @@ function customRender(
   const { initialEntries, ...renderOptions } = options || {};
   return render(ui, {
     wrapper: ({ children }) => (
-      <AllTheProviders initialEntries={initialEntries}>{children}</AllTheProviders>
+      <AllTheProviders initialEntries={initialEntries}>
+        {children}
+      </AllTheProviders>
     ),
     ...renderOptions,
   });

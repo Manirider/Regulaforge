@@ -7,7 +7,7 @@ Supports extractive (relevance-based truncation) and abstractive
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.config.logging import get_logger
 
@@ -43,7 +43,7 @@ class ContextCompressor:
 
     def __init__(
         self,
-        llm_provider: Optional[Any] = None,
+        llm_provider: Any | None = None,
         max_tokens: int = 4096,
         compression_mode: str = "extractive",
         min_chunks: int = 1,
@@ -58,7 +58,7 @@ class ContextCompressor:
         query: str,
         documents: list[RankedDocument],
         *,
-        mode: Optional[str] = None,
+        mode: str | None = None,
     ) -> CompressedContext:
         """Compress retrieved documents for the given query.
 
@@ -85,25 +85,34 @@ class ContextCompressor:
         ]
 
         original_text = "\n\n".join(
-            f"[{i + 1}] {c['title']}: {c['text']}"
-            for i, c in enumerate(original_chunks)
+            f"[{i + 1}] {c['title']}: {c['text']}" for i, c in enumerate(original_chunks)
         )
 
         original_tokens = 0 if not original_chunks else self._estimate_tokens(original_text)
 
         if effective_mode == "extractive":
             return await self._compress_extractive(
-                query, documents, original_chunks, original_text, original_tokens,
+                query,
+                documents,
+                original_chunks,
+                original_text,
+                original_tokens,
             )
-        elif effective_mode == "abstractive":
+        if effective_mode == "abstractive":
             return await self._compress_abstractive(
-                query, original_chunks, original_text, original_tokens,
+                query,
+                original_chunks,
+                original_text,
+                original_tokens,
             )
-        else:
-            logger.warning("Unknown compression mode '%s', using extractive", effective_mode)
-            return await self._compress_extractive(
-                query, documents, original_chunks, original_text, original_tokens,
-            )
+        logger.warning("Unknown compression mode '%s', using extractive", effective_mode)
+        return await self._compress_extractive(
+            query,
+            documents,
+            original_chunks,
+            original_text,
+            original_tokens,
+        )
 
     async def _compress_extractive(
         self,
@@ -126,13 +135,13 @@ class ContextCompressor:
                 dropped.append(chunk)
 
         compressed_text = "\n\n".join(
-            f"[{i + 1}] {c['title']}: {c['text']}"
-            for i, c in enumerate(kept)
+            f"[{i + 1}] {c['title']}: {c['text']}" for i, c in enumerate(kept)
         )
 
         logger.info(
             "Extractive compression: kept=%d dropped=%d ratio=%.2f",
-            len(kept), len(dropped),
+            len(kept),
+            len(dropped),
             token_count / max(original_tokens, 1),
         )
 

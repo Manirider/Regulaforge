@@ -13,11 +13,7 @@ const paddings = {
   lg: "p-8",
 };
 
-export function Card({
-  children,
-  className,
-  padding = "md",
-}: CardProps) {
+export function Card({ children, className, padding = "md" }: CardProps) {
   return (
     <div
       className={cn(
@@ -39,12 +35,7 @@ export function CardHeader({
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "mb-4 flex items-center justify-between",
-        className,
-      )}
-    >
+    <div className={cn("mb-4 flex items-center justify-between", className)}>
       {children}
     </div>
   );

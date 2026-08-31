@@ -74,6 +74,7 @@ from regulaforge.interfaces.api.dependencies.repositories import (
 # Regulation use cases
 # ---------------------------------------------------------------------------
 
+
 async def get_create_regulation_uc(
     regulation_repo: RegulationRepository = Depends(get_regulation_repo),
     event_publisher: EventPublisher = Depends(get_event_publisher),
@@ -129,6 +130,7 @@ async def get_add_requirement_uc(
 # ---------------------------------------------------------------------------
 # Assessment use cases
 # ---------------------------------------------------------------------------
+
 
 async def get_create_assessment_uc(
     assessment_repo: AssessmentRepository = Depends(get_assessment_repo),
@@ -200,6 +202,7 @@ async def get_list_assessments_uc(
 # Entity use cases
 # ---------------------------------------------------------------------------
 
+
 async def get_create_entity_uc(
     entity_repo: EntityRepository = Depends(get_entity_repo),
     event_publisher: EventPublisher = Depends(get_event_publisher),
@@ -258,6 +261,7 @@ async def get_deactivate_entity_uc(
 # Document use cases
 # ---------------------------------------------------------------------------
 
+
 async def get_upload_document_uc(
     document_repo: DocumentRepository = Depends(get_document_repo),
     event_publisher: EventPublisher = Depends(get_event_publisher),
@@ -303,6 +307,7 @@ async def get_delete_document_uc(
 # ---------------------------------------------------------------------------
 # Auth use cases (using port abstractions — no infrastructure imports)
 # ---------------------------------------------------------------------------
+
 
 async def get_register_uc(
     user_repo: UserRepository = Depends(get_user_repo),

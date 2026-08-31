@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 import pandas as pd
@@ -20,7 +20,7 @@ from regulaforge.ml.domain.enums import ModelType, TaskType
 
 logger = logging.getLogger(__name__)
 
-_engine: Optional[_MLEngine] = None
+_engine: _MLEngine | None = None
 
 
 class _MLEngine:
@@ -49,7 +49,9 @@ router = APIRouter(prefix="/ml", tags=["ml"])
 @router.post("/train")
 async def train_model(
     model_type: str = Query(..., description="xgboost, catboost, lightgbm"),
-    task_type: str = Query("risk_classification", description="risk_classification, compliance_prediction"),
+    task_type: str = Query(
+        "risk_classification", description="risk_classification, compliance_prediction"
+    ),
 ) -> dict[str, Any]:
     engine = get_engine()
     x_train = pd.DataFrame({"feature_1": [1, 2, 3], "feature_2": [4, 5, 6]})
@@ -152,7 +154,9 @@ async def cross_validate(
     n_folds: int = Query(5, ge=2, le=20),
 ) -> dict[str, Any]:
     get_engine()
-    x = pd.DataFrame({"feature_1": [1, 2, 3, 4, 5, 6, 7, 8], "feature_2": [9, 10, 11, 12, 13, 14, 15, 16]})
+    x = pd.DataFrame(
+        {"feature_1": [1, 2, 3, 4, 5, 6, 7, 8], "feature_2": [9, 10, 11, 12, 13, 14, 15, 16]}
+    )
     y = pd.Series([0, 1, 0, 1, 0, 1, 0, 1])
     validator = CrossValidator(n_folds=n_folds)
     results = validator.cross_validate(
@@ -165,12 +169,13 @@ async def cross_validate(
 
 @router.get("/registry")
 async def list_registry(
-    model_type: Optional[str] = Query(None),
-    status: Optional[str] = Query(None),
+    model_type: str | None = Query(None),
+    status: str | None = Query(None),
 ) -> list[dict[str, Any]]:
     engine = get_engine()
     mt = ModelType(model_type) if model_type else None
     from regulaforge.ml.domain.enums import ModelStatus
+
     st = ModelStatus(status) if status else None
     models = engine.registry.list_models(model_type=mt, status=st)
     return [

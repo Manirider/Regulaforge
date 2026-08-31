@@ -13,7 +13,7 @@ Usage::
 """
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -38,7 +38,7 @@ class DomainEvent:
 
     event_id: UUID = field(default_factory=uuid4)
     event_type: str = ""
-    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
     aggregate_id: UUID | None = None
     aggregate_type: str = ""
     data: dict[str, Any] = field(default_factory=dict)
@@ -74,7 +74,7 @@ class DomainEvent:
             event_type=payload.get("event_type", ""),
             timestamp=datetime.fromisoformat(payload["timestamp"])
             if "timestamp" in payload
-            else datetime.now(timezone.utc),
+            else datetime.now(UTC),
             aggregate_id=UUID(agg_id_raw) if agg_id_raw else None,
             aggregate_type=payload.get("aggregate_type", ""),
             data=payload.get("data", {}),

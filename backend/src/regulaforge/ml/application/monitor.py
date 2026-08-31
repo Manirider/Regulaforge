@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from typing import Optional
 from uuid import UUID
 
 import numpy as np
@@ -17,7 +16,7 @@ logger = logging.getLogger(__name__)
 class ModelMonitor:
     def __init__(self) -> None:
         self._reports: list[MonitorReport] = []
-        self._reference_data: Optional[pd.DataFrame] = None
+        self._reference_data: pd.DataFrame | None = None
 
     def set_reference_data(self, x_ref: pd.DataFrame) -> None:
         self._reference_data = x_ref.copy()
@@ -28,7 +27,7 @@ class ModelMonitor:
         model_id: UUID,
         x_current: pd.DataFrame,
         model_version: int = 1,
-        cat_columns: Optional[list[str]] = None,
+        cat_columns: list[str] | None = None,
         numeric_drift_threshold: float = 0.05,
         cat_drift_threshold: float = 0.05,
     ) -> MonitorReport:
@@ -48,11 +47,17 @@ class ModelMonitor:
 
             if col in cat_columns or ref_col.dtype == "object" or cur_col.dtype == "object":
                 report = self._detect_categorical_drift(
-                    col, ref_col, cur_col, cat_drift_threshold,
+                    col,
+                    ref_col,
+                    cur_col,
+                    cat_drift_threshold,
                 )
             else:
                 report = self._detect_numeric_drift(
-                    col, ref_col, cur_col, numeric_drift_threshold,
+                    col,
+                    ref_col,
+                    cur_col,
+                    numeric_drift_threshold,
                 )
 
             feature_reports.append(report)
@@ -81,7 +86,10 @@ class ModelMonitor:
         self._reports.append(report)
         logger.info(
             "Drift check: model=%s status=%s drift_ratio=%.3f alert=%s",
-            model_id, overall_status.value, drift_ratio, report.alert_triggered,
+            model_id,
+            overall_status.value,
+            drift_ratio,
+            report.alert_triggered,
         )
         return report
 
@@ -149,7 +157,7 @@ class ModelMonitor:
     def get_recent_reports(self, n: int = 10) -> list[MonitorReport]:
         return self._reports[-n:]
 
-    def get_report(self, report_id: UUID) -> Optional[MonitorReport]:
+    def get_report(self, report_id: UUID) -> MonitorReport | None:
         for r in self._reports:
             if r.id == report_id:
                 return r

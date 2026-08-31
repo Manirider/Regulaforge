@@ -4,7 +4,7 @@ Manages the assessment lifecycle: creation, execution,
 review, approval, and finding tracking.
 """
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -57,7 +57,7 @@ router = APIRouter(prefix="/assessments", tags=["Assessments"])
 @router.post("", response_model=AssessmentResponse, status_code=HTTP_201_CREATED)
 async def create_assessment(
     request: AssessmentCreateRequest,
-    use_case: CreateAssessmentUseCase = Depends(get_create_assessment_uc),  # noqa: B008
+    use_case: CreateAssessmentUseCase = Depends(get_create_assessment_uc),
 ) -> Any:
     """Create a new compliance assessment.
 
@@ -85,12 +85,14 @@ async def create_assessment(
 @router.get("", response_model=AssessmentListResponse)
 async def list_assessments(
     page: int = Query(default=DEFAULT_PAGE, ge=1, description="Page number"),
-    page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE, description="Items per page"),
-    status: Optional[str] = Query(default=None, description="Filter by status"),
-    entity_id: Optional[UUID] = Query(default=None, description="Filter by entity"),  # noqa: B008
-    sort_by: Optional[str] = Query(default=None, description="Sort field"),
+    page_size: int = Query(
+        default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE, description="Items per page"
+    ),
+    status: str | None = Query(default=None, description="Filter by status"),
+    entity_id: UUID | None = Query(default=None, description="Filter by entity"),
+    sort_by: str | None = Query(default=None, description="Sort field"),
     sort_order: str = Query(default="desc", pattern="^(asc|desc)$", description="Sort order"),
-    use_case: ListAssessmentsUseCase = Depends(get_list_assessments_uc),  # noqa: B008
+    use_case: ListAssessmentsUseCase = Depends(get_list_assessments_uc),
 ) -> Any:
     """List compliance assessments with filtering and pagination."""
     filters = {}
@@ -121,7 +123,7 @@ async def list_assessments(
 @router.get("/{assessment_id}", response_model=AssessmentResponse)
 async def get_assessment(
     assessment_id: UUID,
-    use_case: GetAssessmentUseCase = Depends(get_get_assessment_uc),  # noqa: B008
+    use_case: GetAssessmentUseCase = Depends(get_get_assessment_uc),
 ) -> Any:
     """Get a compliance assessment by ID."""
     try:
@@ -134,8 +136,8 @@ async def get_assessment(
 @router.post("/{assessment_id}/start", response_model=AssessmentResponse)
 async def start_assessment(
     assessment_id: UUID,
-    use_case: StartAssessmentUseCase = Depends(get_start_assessment_uc),  # noqa: B008
-    current_user: User = Depends(get_current_user),  # noqa: B008
+    use_case: StartAssessmentUseCase = Depends(get_start_assessment_uc),
+    current_user: User = Depends(get_current_user),
 ) -> Any:
     """Start a scheduled assessment."""
     try:
@@ -145,7 +147,9 @@ async def start_assessment(
         )
         return _assessment_to_response(assessment)
     except (EntityNotFoundError, ValueError) as e:
-        status_code = HTTP_404_NOT_FOUND if isinstance(e, EntityNotFoundError) else HTTP_400_BAD_REQUEST
+        status_code = (
+            HTTP_404_NOT_FOUND if isinstance(e, EntityNotFoundError) else HTTP_400_BAD_REQUEST
+        )
         raise HTTPException(status_code=status_code, detail=str(e))
 
 
@@ -153,8 +157,8 @@ async def start_assessment(
 async def add_finding(
     assessment_id: UUID,
     request: FindingCreateRequest,
-    use_case: AddFindingUseCase = Depends(get_add_finding_uc),  # noqa: B008
-    current_user: User = Depends(get_current_user),  # noqa: B008
+    use_case: AddFindingUseCase = Depends(get_add_finding_uc),
+    current_user: User = Depends(get_current_user),
 ) -> Any:
     """Add a compliance finding to an assessment."""
     try:
@@ -172,7 +176,9 @@ async def add_finding(
         )
         return _assessment_to_response(assessment)
     except (EntityNotFoundError, ValueError) as e:
-        status_code = HTTP_404_NOT_FOUND if isinstance(e, EntityNotFoundError) else HTTP_400_BAD_REQUEST
+        status_code = (
+            HTTP_404_NOT_FOUND if isinstance(e, EntityNotFoundError) else HTTP_400_BAD_REQUEST
+        )
         raise HTTPException(status_code=status_code, detail=str(e))
 
 
@@ -180,8 +186,8 @@ async def add_finding(
 async def complete_assessment(
     assessment_id: UUID,
     request: AssessmentCompleteRequest,
-    use_case: CompleteAssessmentUseCase = Depends(get_complete_assessment_uc),  # noqa: B008
-    current_user: User = Depends(get_current_user),  # noqa: B008
+    use_case: CompleteAssessmentUseCase = Depends(get_complete_assessment_uc),
+    current_user: User = Depends(get_current_user),
 ) -> Any:
     """Complete an assessment with a final score."""
     try:
@@ -192,15 +198,17 @@ async def complete_assessment(
         )
         return _assessment_to_response(assessment)
     except (EntityNotFoundError, ValueError) as e:
-        status_code = HTTP_404_NOT_FOUND if isinstance(e, EntityNotFoundError) else HTTP_400_BAD_REQUEST
+        status_code = (
+            HTTP_404_NOT_FOUND if isinstance(e, EntityNotFoundError) else HTTP_400_BAD_REQUEST
+        )
         raise HTTPException(status_code=status_code, detail=str(e))
 
 
 @router.post("/{assessment_id}/approve", response_model=AssessmentResponse)
 async def approve_assessment(
     assessment_id: UUID,
-    use_case: ApproveAssessmentUseCase = Depends(get_approve_assessment_uc),  # noqa: B008
-    current_user: User = Depends(get_current_user),  # noqa: B008
+    use_case: ApproveAssessmentUseCase = Depends(get_approve_assessment_uc),
+    current_user: User = Depends(get_current_user),
 ) -> Any:
     """Approve a completed assessment."""
     try:
@@ -210,7 +218,9 @@ async def approve_assessment(
         )
         return _assessment_to_response(assessment)
     except (EntityNotFoundError, ValueError) as e:
-        status_code = HTTP_404_NOT_FOUND if isinstance(e, EntityNotFoundError) else HTTP_400_BAD_REQUEST
+        status_code = (
+            HTTP_404_NOT_FOUND if isinstance(e, EntityNotFoundError) else HTTP_400_BAD_REQUEST
+        )
         raise HTTPException(status_code=status_code, detail=str(e))
 
 

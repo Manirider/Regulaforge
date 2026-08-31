@@ -76,13 +76,24 @@ class VersionDetector:
             )
 
         changed_fields: list[str] = []
-        for field_name in ("file_hash", "content_hash", "title", "category", "publication_date", "file_size_bytes"):
+        for field_name in (
+            "file_hash",
+            "content_hash",
+            "title",
+            "category",
+            "publication_date",
+            "file_size_bytes",
+        ):
             current_val = getattr(current, field_name, None)
             previous_val = getattr(previous, field_name, None)
             if current_val != previous_val:
                 changed_fields.append(field_name)
 
-        if current.metadata_hash and previous.metadata_hash and current.metadata_hash != previous.metadata_hash:
+        if (
+            current.metadata_hash
+            and previous.metadata_hash
+            and current.metadata_hash != previous.metadata_hash
+        ):
             changed_fields.append("metadata")
 
         if current.file_hash != previous.file_hash:

@@ -8,7 +8,7 @@ rationale for why each clause is recommended.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from regulaforge.agents.application.agent_base import BaseAgent
@@ -33,8 +33,8 @@ class ClauseRecommenderAgent(BaseAgent):
         self,
         task_repository: AgentTaskRepository,
         event_publisher: EventPublisher,
-        llm_provider: Optional[LLMProvider] = None,
-        config: Optional[dict[str, Any]] = None,
+        llm_provider: LLMProvider | None = None,
+        config: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(
             agent_type=AgentType.CLAUSE_RECOMMENDER,
@@ -90,17 +90,21 @@ class ClauseRecommenderAgent(BaseAgent):
         industry = input_data.get("industry", "")
         existing_obligations = input_data.get("existing_obligations", [])
 
-        similar_entities = await self._find_similar_entities({
-            "entity_id": entity_id,
-            "entity_type": entity_type,
-            "industry": industry,
-        })
+        similar_entities = await self._find_similar_entities(
+            {
+                "entity_id": entity_id,
+                "entity_type": entity_type,
+                "industry": industry,
+            }
+        )
         similar = similar_entities.get("entities", [])
 
-        industry_patterns = await self._analyze_industry_patterns({
-            "industry": industry,
-            "entity_type": entity_type,
-        })
+        industry_patterns = await self._analyze_industry_patterns(
+            {
+                "industry": industry,
+                "entity_type": entity_type,
+            }
+        )
         patterns = industry_patterns.get("patterns", [])
 
         recommendations: list[dict[str, Any]] = []
@@ -128,33 +132,39 @@ class ClauseRecommenderAgent(BaseAgent):
                 key = f"{ob_key}:{ob_title}"
                 if key not in seen_clauses and len(recommendations) < self._max_recommendations * 2:
                     seen_clauses.add(key)
-                    recommendations.append({
-                        "clause_id": str(uuid4()),
-                        "regulation_code": ob_key,
-                        "clause_title": ob_title,
-                        "description": obligation.get("description", ""),
-                        "source": "similar_entity",
-                        "source_entity": entity.get("name", ""),
-                        "confidence": obligation.get("confidence", 0.5),
-                        "rationale": f"Applied to similar entity: {entity.get('name', '')}",
-                    })
+                    recommendations.append(
+                        {
+                            "clause_id": str(uuid4()),
+                            "regulation_code": ob_key,
+                            "clause_title": ob_title,
+                            "description": obligation.get("description", ""),
+                            "source": "similar_entity",
+                            "source_entity": entity.get("name", ""),
+                            "confidence": obligation.get("confidence", 0.5),
+                            "rationale": f"Applied to similar entity: {entity.get('name', '')}",
+                        }
+                    )
 
-        ranked_result = await self._rank_recommendations({
-            "recommendations": recommendations,
-            "entity_type": entity_type,
-            "existing_obligations": existing_obligations,
-        })
+        ranked_result = await self._rank_recommendations(
+            {
+                "recommendations": recommendations,
+                "entity_type": entity_type,
+                "existing_obligations": existing_obligations,
+            }
+        )
         ranked = ranked_result.get("ranked", recommendations)
 
-        final_recommendations = ranked[:self._max_recommendations]
+        final_recommendations = ranked[: self._max_recommendations]
 
         for rec in final_recommendations:
-            rationale = await self._generate_rationale({
-                "clause": rec,
-                "entity_name": entity_name,
-                "entity_type": entity_type,
-                "industry": industry,
-            })
+            rationale = await self._generate_rationale(
+                {
+                    "clause": rec,
+                    "entity_name": entity_name,
+                    "entity_type": entity_type,
+                    "industry": industry,
+                }
+            )
             rec["rationale"] = rationale.get("rationale", rec.get("rationale", ""))
 
         return {
@@ -214,16 +224,46 @@ class ClauseRecommenderAgent(BaseAgent):
 
         common_clauses: dict[str, list[dict[str, Any]]] = {
             "banking": [
-                {"regulation_code": "RBI-KYC-2023", "clause_title": "KYC Compliance", "description": "Know Your Customer requirements", "confidence": 0.95},  # noqa: E501
-                {"regulation_code": "RBI-AML-2023", "clause_title": "Anti-Money Laundering", "description": "AML screening and reporting", "confidence": 0.95},  # noqa: E501
-                {"regulation_code": "RBI-DATA-2023", "clause_title": "Data Localization", "description": "Data storage within national boundaries", "confidence": 0.9},  # noqa: E501
+                {
+                    "regulation_code": "RBI-KYC-2023",
+                    "clause_title": "KYC Compliance",
+                    "description": "Know Your Customer requirements",
+                    "confidence": 0.95,
+                },
+                {
+                    "regulation_code": "RBI-AML-2023",
+                    "clause_title": "Anti-Money Laundering",
+                    "description": "AML screening and reporting",
+                    "confidence": 0.95,
+                },
+                {
+                    "regulation_code": "RBI-DATA-2023",
+                    "clause_title": "Data Localization",
+                    "description": "Data storage within national boundaries",
+                    "confidence": 0.9,
+                },
             ],
             "finance": [
-                {"regulation_code": "SEBI-COMP-2023", "clause_title": "Compliance Reporting", "description": "Periodic regulatory filings", "confidence": 0.9},  # noqa: E501
-                {"regulation_code": "SEBI-RISK-2023", "clause_title": "Risk Management Framework", "description": "Enterprise risk management requirements", "confidence": 0.85},  # noqa: E501
+                {
+                    "regulation_code": "SEBI-COMP-2023",
+                    "clause_title": "Compliance Reporting",
+                    "description": "Periodic regulatory filings",
+                    "confidence": 0.9,
+                },
+                {
+                    "regulation_code": "SEBI-RISK-2023",
+                    "clause_title": "Risk Management Framework",
+                    "description": "Enterprise risk management requirements",
+                    "confidence": 0.85,
+                },
             ],
             "healthcare": [
-                {"regulation_code": "HIPAA-PRIV-2023", "clause_title": "Patient Data Privacy", "description": "Protected health information handling", "confidence": 0.95},  # noqa: E501
+                {
+                    "regulation_code": "HIPAA-PRIV-2023",
+                    "clause_title": "Patient Data Privacy",
+                    "description": "Protected health information handling",
+                    "confidence": 0.95,
+                },
             ],
         }
 
@@ -277,8 +317,14 @@ class ClauseRecommenderAgent(BaseAgent):
             try:
                 llm_rationale = await self._llm_provider.generate(
                     messages=[
-                        {"role": "system", "content": "You are a clause recommendation expert. Generate detailed rationale for why specific regulatory clauses are recommended for entities based on their profile and industry."},  # noqa: E501
-                        {"role": "user", "content": f"Generate a rationale for recommending clause '{clause.get('clause_title', '')}' (regulation: {clause.get('regulation_code', '')}) to entity '{entity_name}' (type: {entity_type}) in the {industry} industry. Description: {clause.get('description', '')}. Confidence: {clause.get('confidence', 0.5)}."},  # noqa: E501
+                        {
+                            "role": "system",
+                            "content": "You are a clause recommendation expert. Generate detailed rationale for why specific regulatory clauses are recommended for entities based on their profile and industry.",
+                        },
+                        {
+                            "role": "user",
+                            "content": f"Generate a rationale for recommending clause '{clause.get('clause_title', '')}' (regulation: {clause.get('regulation_code', '')}) to entity '{entity_name}' (type: {entity_type}) in the {industry} industry. Description: {clause.get('description', '')}. Confidence: {clause.get('confidence', 0.5)}.",
+                        },
                     ],
                     temperature=0.3,
                     max_tokens=300,
@@ -301,12 +347,18 @@ class ClauseRecommenderAgent(BaseAgent):
                 result = await self._recommend_clauses(entity)
                 batch_results.append(result)
             except Exception as exc:
-                self.logger.error("Batch recommendation failed for entity %s: %s", entity.get("entity_id", ""), exc)
-                batch_results.append({
-                    "entity_id": entity.get("entity_id", ""),
-                    "error": str(exc),
-                    "status": "failed",
-                })
+                self.logger.error(
+                    "Batch recommendation failed for entity %s: %s",
+                    entity.get("entity_id", ""),
+                    exc,
+                )
+                batch_results.append(
+                    {
+                        "entity_id": entity.get("entity_id", ""),
+                        "error": str(exc),
+                        "status": "failed",
+                    }
+                )
 
         return {
             "batch_results": batch_results,

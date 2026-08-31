@@ -6,7 +6,7 @@ logical isolation between organizations.
 """
 
 import re
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.domain.entities.base import DomainEntity
@@ -26,7 +26,7 @@ class Tenant(DomainEntity):
         self,
         name: str,
         slug: str,
-        settings: Optional[dict[str, Any]] = None,
+        settings: dict[str, Any] | None = None,
         is_active: bool = True,
         **kwargs: Any,
     ) -> None:
@@ -52,8 +52,7 @@ class Tenant(DomainEntity):
         """Validate tenant slug (URL-friendly identifier)."""
         if not slug or not SLUG_REGEX.match(slug.strip()):
             raise ValueError(
-                "Slug must contain only lowercase letters, digits, and hyphens "
-                "(e.g., 'acme-corp')"
+                "Slug must contain only lowercase letters, digits, and hyphens (e.g., 'acme-corp')"
             )
         if len(slug) < 2:
             raise ValueError("Slug must be at least 2 characters")
@@ -76,12 +75,12 @@ class Tenant(DomainEntity):
     def is_active(self) -> bool:
         return self._is_active
 
-    def update_settings(self, settings: dict[str, Any], by: Optional[UUID] = None) -> None:
+    def update_settings(self, settings: dict[str, Any], by: UUID | None = None) -> None:
         """Merge new settings into existing tenant configuration."""
         self._settings.update(settings)
         self.mark_updated(by)
 
-    def replace_settings(self, settings: dict[str, Any], by: Optional[UUID] = None) -> None:
+    def replace_settings(self, settings: dict[str, Any], by: UUID | None = None) -> None:
         """Replace all tenant settings entirely."""
         self._settings = dict(settings)
         self.mark_updated(by)
@@ -90,24 +89,26 @@ class Tenant(DomainEntity):
         """Get a specific setting value."""
         return self._settings.get(key, default)
 
-    def activate(self, by: Optional[UUID] = None) -> None:
+    def activate(self, by: UUID | None = None) -> None:
         """Activate this tenant."""
         self._is_active = True
         self.mark_updated(by)
 
-    def deactivate(self, by: Optional[UUID] = None) -> None:
+    def deactivate(self, by: UUID | None = None) -> None:
         """Deactivate this tenant."""
         self._is_active = False
         self.mark_updated(by)
 
     def to_dict(self) -> dict[str, Any]:
         base = super().to_dict()
-        base.update({
-            "name": self._name,
-            "slug": self._slug,
-            "settings": dict(self._settings),
-            "is_active": self._is_active,
-        })
+        base.update(
+            {
+                "name": self._name,
+                "slug": self._slug,
+                "settings": dict(self._settings),
+                "is_active": self._is_active,
+            }
+        )
         return base
 
     def __repr__(self) -> str:

@@ -92,15 +92,15 @@ export function DashboardPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <FindingsTrendChart data={findingsTrend ?? []} className="lg:col-span-2" />
+        <FindingsTrendChart
+          data={findingsTrend ?? []}
+          className="lg:col-span-2"
+        />
         <CoverageChart data={coverageData ?? []} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <ActivityFeed
-          activities={activities}
-          className="lg:col-span-2"
-        />
+        <ActivityFeed activities={activities} className="lg:col-span-2" />
         <Card className="p-6">
           <h3 className="mb-4 text-lg font-semibold text-surface-900 dark:text-surface-100">
             Quick Actions

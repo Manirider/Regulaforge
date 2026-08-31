@@ -12,9 +12,9 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
 
 import aiofiles
 from aiohttp import ClientSession, ClientTimeout, TCPConnector
@@ -135,9 +135,7 @@ class ParallelDownloader:
                 retry_config=self._retry_config,
             )
 
-    async def download_many(
-        self, requests: list[DownloadRequest]
-    ) -> list[DownloadResult]:
+    async def download_many(self, requests: list[DownloadRequest]) -> list[DownloadResult]:
         """Download multiple files concurrently.
 
         Uses :func:`asyncio.gather` with ``return_exceptions=False`` so the
@@ -157,7 +155,9 @@ class ParallelDownloader:
         request.destination.parent.mkdir(parents=True, exist_ok=True)
 
         async with self.session.get(
-            request.url, headers=request.headers, timeout=ClientTimeout(total=request.timeout_seconds)
+            request.url,
+            headers=request.headers,
+            timeout=ClientTimeout(total=request.timeout_seconds),
         ) as response:
             status_code = response.status
             if status_code != 200:

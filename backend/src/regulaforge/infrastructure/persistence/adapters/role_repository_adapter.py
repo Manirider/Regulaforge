@@ -1,6 +1,6 @@
 """SQLAlchemy-based role repository implementation."""
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import cast, func, select
@@ -54,7 +54,7 @@ class SqlAlchemyRoleRepository(RoleRepository):
             logger.error("Failed to save role %s: %s", entity.id, e)
             raise RepositoryError(f"Failed to save role: {e}", e)
 
-    async def get_by_id(self, entity_id: UUID) -> Optional[Role]:
+    async def get_by_id(self, entity_id: UUID) -> Role | None:
         try:
             model = await self._session.get(RoleModel, entity_id)
             return self._to_domain(model) if model else None
@@ -78,16 +78,12 @@ class SqlAlchemyRoleRepository(RoleRepository):
             raise RepositoryError(f"Failed to delete role: {e}", e)
 
     async def exists(self, entity_id: UUID) -> bool:
-        result = await self._session.execute(
-            select(RoleModel.id).where(RoleModel.id == entity_id)
-        )
+        result = await self._session.execute(select(RoleModel.id).where(RoleModel.id == entity_id))
         return result.scalar() is not None
 
-    async def get_by_name(self, name: str) -> Optional[Role]:
+    async def get_by_name(self, name: str) -> Role | None:
         try:
-            result = await self._session.execute(
-                select(RoleModel).where(RoleModel.name == name)
-            )
+            result = await self._session.execute(select(RoleModel).where(RoleModel.name == name))
             model = result.scalar_one_or_none()
             return self._to_domain(model) if model else None
         except Exception as e:
@@ -131,7 +127,7 @@ class SqlAlchemyRoleRepository(RoleRepository):
             raise RepositoryError(f"Failed to get user roles: {e}", e)
 
     async def assign_role_to_user(
-        self, user_id: UUID, role_id: UUID, tenant_id: Optional[UUID] = None
+        self, user_id: UUID, role_id: UUID, tenant_id: UUID | None = None
     ) -> UserRole:
         try:
             existing = await self._session.execute(
@@ -194,7 +190,7 @@ class SqlAlchemyRoleRepository(RoleRepository):
             permissions: list[str] = []
             seen: set = set()
             for (perms,) in rows:
-                for p in (perms or []):
+                for p in perms or []:
                     if p not in seen:
                         permissions.append(p)
                         seen.add(p)
@@ -224,8 +220,8 @@ class SqlAlchemyRoleRepository(RoleRepository):
 
     async def search(
         self,
-        filters: Optional[dict[str, Any]] = None,
-        sort_by: Optional[str] = None,
+        filters: dict[str, Any] | None = None,
+        sort_by: str | None = None,
         sort_order: str = "asc",
         page: int = 1,
         page_size: int = 20,
@@ -254,7 +250,7 @@ class SqlAlchemyRoleRepository(RoleRepository):
         domains = [self._to_domain(m) for m in models if m]
         return domains, total
 
-    async def count(self, filters: Optional[dict[str, Any]] = None) -> int:
+    async def count(self, filters: dict[str, Any] | None = None) -> int:
         query = select(func.count(RoleModel.id))
         if filters:
             query = self._apply_filters(query, filters)

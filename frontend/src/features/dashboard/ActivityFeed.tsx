@@ -23,8 +23,10 @@ const activityIcons: Record<string, React.ReactNode> = {
 };
 
 const activityColors: Record<string, string> = {
-  regulation: "bg-indigo-100 text-indigo-600 dark:bg-indigo-950/30 dark:text-indigo-400",
-  assessment: "bg-emerald-100 text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400",
+  regulation:
+    "bg-indigo-100 text-indigo-600 dark:bg-indigo-950/30 dark:text-indigo-400",
+  assessment:
+    "bg-emerald-100 text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400",
   document: "bg-blue-100 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400",
   user: "bg-purple-100 text-purple-600 dark:bg-purple-950/30 dark:text-purple-400",
 };
@@ -49,7 +51,8 @@ export function ActivityFeed({ activities, className }: ActivityFeedProps) {
               <div
                 className={cn(
                   "flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg",
-                  activityColors[activity.type] || "bg-surface-100 text-surface-600 dark:bg-surface-700 dark:text-surface-400",
+                  activityColors[activity.type] ||
+                    "bg-surface-100 text-surface-600 dark:bg-surface-700 dark:text-surface-400",
                 )}
               >
                 {activityIcons[activity.type] || <Clock className="h-4 w-4" />}

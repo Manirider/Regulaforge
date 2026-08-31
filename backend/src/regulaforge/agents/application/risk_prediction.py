@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.agents.application.base_agent import BaseAgent
 from regulaforge.agents.domain.enums import AgentRole
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 class RiskPredictionAgent(BaseAgent):
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
+        llm_client: Any | None = None,
     ) -> None:
         super().__init__(
             role=AgentRole.RISK_PREDICTION,
@@ -31,8 +31,14 @@ class RiskPredictionAgent(BaseAgent):
             name="assess_risk",
             description="Assess the compliance risk level for a given scenario",
             parameters={
-                "scenario": {"type": "string", "description": "Description of the scenario to assess"},
-                "regulation_area": {"type": "string", "description": "Regulatory area (banking, securities, insurance)"},  # noqa: E501
+                "scenario": {
+                    "type": "string",
+                    "description": "Description of the scenario to assess",
+                },
+                "regulation_area": {
+                    "type": "string",
+                    "description": "Regulatory area (banking, securities, insurance)",
+                },
             },
             function=self._assess_risk_logic,
         )
@@ -69,20 +75,26 @@ class RiskPredictionAgent(BaseAgent):
 
         risk_factors = await self.call_tool("get_risk_factors", {"scenario": scenario})
 
-        risk_assessment = await self.call_tool("assess_risk", {
-            "scenario": scenario,
-            "regulation_area": regulation_area,
-        })
+        risk_assessment = await self.call_tool(
+            "assess_risk",
+            {
+                "scenario": scenario,
+                "regulation_area": regulation_area,
+            },
+        )
 
-        outcome_prediction = await self.call_tool("predict_outcome", {
-            "decision": scenario,
-            "context": f"Risk factors: {risk_factors}",
-        })
+        outcome_prediction = await self.call_tool(
+            "predict_outcome",
+            {
+                "decision": scenario,
+                "context": f"Risk factors: {risk_factors}",
+            },
+        )
 
         self.add_reasoning_step(
             description="Risk assessment complete",
             output_text=f"Risk level: {risk_assessment.get('risk_level', 'unknown')}, "
-                        f"Score: {risk_assessment.get('risk_score', 0)}",
+            f"Score: {risk_assessment.get('risk_score', 0)}",
             confidence=risk_assessment.get("confidence", 0.8),
         )
 

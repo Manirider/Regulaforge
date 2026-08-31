@@ -38,12 +38,12 @@ PASSWORD_BCRYPT_ROUNDS: Final[int] = 12
 # Cache Duration
 # ---------------------------------------------------------------------------
 
-TENANT_CACHE_TTL: Final[int] = 300       # 5 minutes
-USER_CACHE_TTL: Final[int] = 60          # 1 minute
-ASSESSMENT_CACHE_TTL: Final[int] = 120   # 2 minutes
-REGULATION_CACHE_TTL: Final[int] = 600   # 10 minutes
-DOCUMENT_CACHE_TTL: Final[int] = 120     # 2 minutes
-ENTITY_CACHE_TTL: Final[int] = 300       # 5 minutes
+TENANT_CACHE_TTL: Final[int] = 300  # 5 minutes
+USER_CACHE_TTL: Final[int] = 60  # 1 minute
+ASSESSMENT_CACHE_TTL: Final[int] = 120  # 2 minutes
+REGULATION_CACHE_TTL: Final[int] = 600  # 10 minutes
+DOCUMENT_CACHE_TTL: Final[int] = 120  # 2 minutes
+ENTITY_CACHE_TTL: Final[int] = 300  # 5 minutes
 
 # ---------------------------------------------------------------------------
 # File Size Limits
@@ -53,9 +53,20 @@ MAX_UPLOAD_SIZE_MB: Final[int] = 100
 MAX_UPLOAD_SIZE_BYTES: Final[int] = MAX_UPLOAD_SIZE_MB * 1024 * 1024
 
 ALLOWED_UPLOAD_EXTENSIONS: Final[tuple[str, ...]] = (
-    ".pdf", ".docx", ".doc", ".xlsx", ".xls",
-    ".csv", ".json", ".xml", ".txt", ".md",
-    ".png", ".jpg", ".jpeg", ".tiff",
+    ".pdf",
+    ".docx",
+    ".doc",
+    ".xlsx",
+    ".xls",
+    ".csv",
+    ".json",
+    ".xml",
+    ".txt",
+    ".md",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".tiff",
 )
 
 # ---------------------------------------------------------------------------
@@ -151,8 +162,8 @@ from regulaforge.domain.enums import (  # noqa: E402
 # Business Rules
 # ---------------------------------------------------------------------------
 
-COMPLIANCE_PASS_THRESHOLD: Final[int] = 80       # percentage
-CRITICAL_FINDING_THRESHOLD: Final[int] = 5       # max critical findings before auto-escalation
+COMPLIANCE_PASS_THRESHOLD: Final[int] = 80  # percentage
+CRITICAL_FINDING_THRESHOLD: Final[int] = 5  # max critical findings before auto-escalation
 MAX_DOCUMENT_PAGES: Final[int] = 500
 MAX_BATCH_SIZE: Final[int] = 100
 MAX_RETRY_ATTEMPTS: Final[int] = 3

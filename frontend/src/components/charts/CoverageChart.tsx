@@ -42,7 +42,12 @@ export function CoverageChart({
             startAngle={180}
             endAngle={-180}
           >
-            <PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} />
+            <PolarAngleAxis
+              type="number"
+              domain={[0, 100]}
+              angleAxisId={0}
+              tick={false}
+            />
             <RadialBar
               background
               dataKey="value"
@@ -56,7 +61,9 @@ export function CoverageChart({
             <Legend
               iconType="circle"
               formatter={(value: string) => (
-                <span className="text-sm text-surface-600 dark:text-surface-400">{value}</span>
+                <span className="text-sm text-surface-600 dark:text-surface-400">
+                  {value}
+                </span>
               )}
             />
           </RadialBarChart>

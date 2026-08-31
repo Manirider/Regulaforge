@@ -30,19 +30,17 @@ class DiscoveredDocument:
     checksum: str | None = None
 
 
-class RetryExhausted(Exception):  # noqa: N818
+class RetryExhausted(Exception):
     pass
 
 
 class BaseCrawler(ABC):
-
     @abstractmethod
     async def discover_documents(
         self,
         config: CrawlSourceConfig,
         since: datetime | None = None,
-    ) -> list[DiscoveredDocument]:
-        ...
+    ) -> list[DiscoveredDocument]: ...
 
     @abstractmethod
     async def download_document(
@@ -50,8 +48,7 @@ class BaseCrawler(ABC):
         doc: RegulatoryDocument,
         config: CrawlSourceConfig,
         download_dir: Path,
-    ) -> tuple[Path, int, str]:
-        ...
+    ) -> tuple[Path, int, str]: ...
 
     async def _fetch_with_retry(
         self,
@@ -77,23 +74,41 @@ class BaseCrawler(ABC):
                     allow_redirects=True,
                 ) as resp:
                     if resp.status == 429:
-                        retry_after = int(resp.headers.get("Retry-After", str(config.retry_delay_seconds)))
-                        logger.warning("Rate limited on %s, waiting %ds (attempt %d/%d)", url, retry_after, attempt, config.max_retries)  # noqa: E501
+                        retry_after = int(
+                            resp.headers.get("Retry-After", str(config.retry_delay_seconds))
+                        )
+                        logger.warning(
+                            "Rate limited on %s, waiting %ds (attempt %d/%d)",
+                            url,
+                            retry_after,
+                            attempt,
+                            config.max_retries,
+                        )
                         await asyncio.sleep(retry_after)
                         continue
                     resp.raise_for_status()
                     return resp
             except TimeoutError as exc:
                 last_exc = exc
-                logger.warning("Timeout fetching %s (attempt %d/%d)", url, attempt, config.max_retries)
+                logger.warning(
+                    "Timeout fetching %s (attempt %d/%d)", url, attempt, config.max_retries
+                )
             except aiohttp.ClientError as exc:
                 last_exc = exc
-                logger.warning("HTTP error fetching %s: %s (attempt %d/%d)", url, exc, attempt, config.max_retries)
+                logger.warning(
+                    "HTTP error fetching %s: %s (attempt %d/%d)",
+                    url,
+                    exc,
+                    attempt,
+                    config.max_retries,
+                )
 
             if attempt < config.max_retries:
                 await asyncio.sleep(config.retry_delay_seconds * attempt)
 
-        raise RetryExhausted(f"Failed to fetch {url} after {config.max_retries} attempts") from last_exc
+        raise RetryExhausted(
+            f"Failed to fetch {url} after {config.max_retries} attempts"
+        ) from last_exc
 
     async def _download_file_with_retry(
         self,
@@ -123,16 +138,21 @@ class BaseCrawler(ABC):
                     return total_bytes, sha256.hexdigest()
             except (TimeoutError, aiohttp.ClientError, OSError) as exc:
                 last_exc = exc
-                logger.warning("Download failed %s (attempt %d/%d): %s", url, attempt, config.max_retries, exc)
+                logger.warning(
+                    "Download failed %s (attempt %d/%d): %s", url, attempt, config.max_retries, exc
+                )
                 if target_path.exists():
                     target_path.unlink(missing_ok=True)
                 if attempt < config.max_retries:
                     await asyncio.sleep(config.retry_delay_seconds * attempt)
 
-        raise RetryExhausted(f"Failed to download {url} after {config.max_retries} attempts") from last_exc
+        raise RetryExhausted(
+            f"Failed to download {url} after {config.max_retries} attempts"
+        ) from last_exc
 
     def _parse_date(self, date_str: str, formats: list[str]) -> datetime | None:
         from datetime import datetime as dt
+
         for fmt in formats:
             try:
                 return dt.strptime(date_str.strip(), fmt)

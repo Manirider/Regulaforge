@@ -11,8 +11,8 @@ from __future__ import annotations
 import asyncio
 import time
 from dataclasses import dataclass, field
-from typing import Any, Optional
-from uuid import UUID, uuid4
+from typing import Any
+from uuid import uuid4
 
 from regulaforge.config.logging import get_logger
 
@@ -69,7 +69,7 @@ class GraphRAGResponse:
     reranked_documents: list[RankedDocument] = field(default_factory=list)
     citations: list[Any] = field(default_factory=list)
     source_attributions: list[Any] = field(default_factory=list)
-    confidence: Optional[Any] = None
+    confidence: Any | None = None
     latency_ms: float = 0.0
     pipeline_steps: dict[str, float] = field(default_factory=dict)
 
@@ -97,18 +97,18 @@ class GraphRAGEngine:
 
     def __init__(
         self,
-        dense_retriever: Optional[DenseRetriever] = None,
-        sparse_retriever: Optional[SparseRetriever] = None,
-        hybrid_retriever: Optional[HybridRetriever] = None,
-        vector_store: Optional[Any] = None,
-        embedding_service: Optional[Any] = None,
-        cross_encoder: Optional[CrossEncoderReranker] = None,
-        compressor: Optional[ContextCompressor] = None,
-        grounding_service: Optional[GroundingService] = None,
-        kg_service: Optional[Any] = None,
-        kg_query_service: Optional[Any] = None,
-        llm_provider: Optional[Any] = None,
-        config: Optional[GraphRAGConfig] = None,
+        dense_retriever: DenseRetriever | None = None,
+        sparse_retriever: SparseRetriever | None = None,
+        hybrid_retriever: HybridRetriever | None = None,
+        vector_store: Any | None = None,
+        embedding_service: Any | None = None,
+        cross_encoder: CrossEncoderReranker | None = None,
+        compressor: ContextCompressor | None = None,
+        grounding_service: GroundingService | None = None,
+        kg_service: Any | None = None,
+        kg_query_service: Any | None = None,
+        llm_provider: Any | None = None,
+        config: GraphRAGConfig | None = None,
     ) -> None:
         self._config = config or GraphRAGConfig()
         self._llm_provider = llm_provider
@@ -146,8 +146,8 @@ class GraphRAGEngine:
         self,
         query: str,
         *,
-        top_k: Optional[int] = None,
-        filter_conditions: Optional[dict[str, Any]] = None,
+        top_k: int | None = None,
+        filter_conditions: dict[str, Any] | None = None,
     ) -> list[RetrievedDocument]:
         """Stage 1: Retrieve relevant documents using hybrid search.
 
@@ -170,7 +170,7 @@ class GraphRAGEngine:
         query: str,
         documents: list[RetrievedDocument],
         *,
-        top_k: Optional[int] = None,
+        top_k: int | None = None,
     ) -> list[RankedDocument]:
         """Stage 2: Rerank retrieved documents using cross-encoder."""
         start = time.perf_counter()
@@ -206,14 +206,16 @@ class GraphRAGEngine:
         compressed = await self._compressor.compress(query, documents)
 
         elapsed = (time.perf_counter() - start) * 1000
-        logger.info("Compressed context in %.1fms (ratio=%.2f)", elapsed, compressed.compression_ratio)
+        logger.info(
+            "Compressed context in %.1fms (ratio=%.2f)", elapsed, compressed.compression_ratio
+        )
         return compressed
 
     async def generate(
         self,
         query: str,
         context: str,
-        citations: Optional[list[Any]] = None,
+        citations: list[Any] | None = None,
     ) -> str:
         """Stage 4: Generate an answer from the compressed context using LLM."""
         start = time.perf_counter()
@@ -240,16 +242,28 @@ class GraphRAGEngine:
         """Stage 5: Ground the answer with source attributions, citations, and confidence."""
         start = time.perf_counter()
 
-        attributions = await self._grounding.build_attributions(documents) if self._grounding else []
-        citations = self._grounding.build_citations(
-            attributions,
-            max_citations=self._config.max_citations,
-            format_style=self._config.citation_format,
-        ) if self._grounding else []
-        confidence = self._grounding.compute_confidence(attributions, documents) if self._grounding else None
+        attributions = (
+            await self._grounding.build_attributions(documents) if self._grounding else []
+        )
+        citations = (
+            self._grounding.build_citations(
+                attributions,
+                max_citations=self._config.max_citations,
+                format_style=self._config.citation_format,
+            )
+            if self._grounding
+            else []
+        )
+        confidence = (
+            self._grounding.compute_confidence(attributions, documents) if self._grounding else None
+        )
 
         if self._config.include_citations and citations:
-            answer = self._grounding.format_answer_with_citations(answer, citations) if self._grounding else answer
+            answer = (
+                self._grounding.format_answer_with_citations(answer, citations)
+                if self._grounding
+                else answer
+            )
 
         elapsed = (time.perf_counter() - start) * 1000
         logger.info("Grounded response in %.1fms", elapsed)
@@ -259,8 +273,8 @@ class GraphRAGEngine:
         self,
         query_text: str,
         *,
-        filter_conditions: Optional[dict[str, Any]] = None,
-        config_override: Optional[GraphRAGConfig] = None,
+        filter_conditions: dict[str, Any] | None = None,
+        config_override: GraphRAGConfig | None = None,
     ) -> GraphRAGResponse:
         """End-to-end GraphRAG pipeline: retrieve -> rerank -> compress -> generate -> ground.
 
@@ -281,7 +295,9 @@ class GraphRAGEngine:
 
         # Stage 1: Retrieve
         t0 = time.perf_counter()
-        retrieved = await self.retrieve(query_text, top_k=cfg.top_k_retrieve, filter_conditions=filter_conditions)
+        retrieved = await self.retrieve(
+            query_text, top_k=cfg.top_k_retrieve, filter_conditions=filter_conditions
+        )
         step_times["retrieve"] = (time.perf_counter() - t0) * 1000
 
         if not retrieved:
@@ -348,8 +364,7 @@ class GraphRAGEngine:
             Dict with retrieval and optional generation evaluation results.
         """
         retrieve_tasks = [
-            self.retrieve(query, top_k=self._config.top_k_retrieve)
-            for query in queries
+            self.retrieve(query, top_k=self._config.top_k_retrieve) for query in queries
         ]
         retrieved_all: list[list[RetrievedDocument]] = list(
             await asyncio.gather(*retrieve_tasks, return_exceptions=True)
@@ -390,13 +405,15 @@ class GraphRAGEngine:
             for query, docs in zip(queries, retrieved_all):
                 response = await self.query(query)
                 eval_result = await evaluator.evaluate(query, response.answer, docs)
-                gen_results.append({
-                    "query": query,
-                    "faithfulness": eval_result.faithfulness,
-                    "relevance": eval_result.relevance,
-                    "completeness": eval_result.completeness,
-                    "hallucination_score": eval_result.hallucination_score,
-                })
+                gen_results.append(
+                    {
+                        "query": query,
+                        "faithfulness": eval_result.faithfulness,
+                        "relevance": eval_result.relevance,
+                        "completeness": eval_result.completeness,
+                        "hallucination_score": eval_result.hallucination_score,
+                    }
+                )
             result["generation"] = gen_results
 
         return result
@@ -426,20 +443,24 @@ class GraphRAGEngine:
         ]
 
         if self._cross_encoder:
+
             async def _bench_rerank(q: str) -> list[RankedDocument]:
                 docs = await _bench_retrieve(q)
                 return await self._cross_encoder.rerank(q, docs, top_k=self._config.top_k_rerank)
+
             stages.append(("rerank", lambda q: _bench_rerank(q)))
 
         return await self._benchmarker.benchmark_pipeline(
-            stages, queries=queries, concurrency=concurrency,
+            stages,
+            queries=queries,
+            concurrency=concurrency,
         )
 
     def _default_generate(
         self,
         query: str,
         context: str,
-        citations: Optional[list[Any]] = None,
+        citations: list[Any] | None = None,
     ) -> str:
         return (
             f"Based on the retrieved information from the knowledge graph:\n\n"
@@ -453,14 +474,11 @@ class GraphRAGEngine:
         self,
         query: str,
         context: str,
-        citations: Optional[list[Any]] = None,
+        citations: list[Any] | None = None,
     ) -> str:
         citation_text = ""
         if citations:
-            refs = "\n".join(
-                f"[{c.citation_id}] {c.title} ({c.node_type})"
-                for c in citations[:5]
-            )
+            refs = "\n".join(f"[{c.citation_id}] {c.title} ({c.node_type})" for c in citations[:5])
             citation_text = f"\n\nReferenced sources:\n{refs}"
 
         prompt = (

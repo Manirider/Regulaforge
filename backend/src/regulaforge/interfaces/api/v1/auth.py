@@ -38,7 +38,7 @@ router = APIRouter(
 )
 async def register(
     request: RegisterRequest,
-    use_case=Depends(get_register_uc),  # noqa: B008
+    use_case=Depends(get_register_uc),
 ) -> UserResponse:
     try:
         user = await use_case.execute(
@@ -64,7 +64,7 @@ async def register(
 )
 async def login(
     request: LoginRequest,
-    use_case=Depends(get_login_uc),  # noqa: B008
+    use_case=Depends(get_login_uc),
 ) -> TokenResponse:
     try:
         result = await use_case.execute(email=request.email, password=request.password)
@@ -86,7 +86,7 @@ async def login(
 )
 async def refresh(
     request: RefreshTokenRequest,
-    use_case=Depends(get_refresh_uc),  # noqa: B008
+    use_case=Depends(get_refresh_uc),
 ) -> dict[str, str]:
     try:
         return await use_case.execute(request.refresh_token)
@@ -103,7 +103,7 @@ async def refresh(
     },
 )
 async def get_me(
-    current_user=Depends(get_current_user),  # noqa: B008
+    current_user=Depends(get_current_user),
 ) -> UserResponse:
     return UserResponse.from_domain(current_user)
 
@@ -119,8 +119,8 @@ async def get_me(
 )
 async def change_password(
     request: ChangePasswordRequest,
-    current_user=Depends(get_current_user),  # noqa: B008
-    use_case=Depends(get_change_password_uc),  # noqa: B008
+    current_user=Depends(get_current_user),
+    use_case=Depends(get_change_password_uc),
 ) -> dict[str, str]:
     try:
         await use_case.execute(

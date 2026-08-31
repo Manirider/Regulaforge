@@ -19,7 +19,12 @@ export function Spinner({ size = "md", className, label }: SpinnerProps) {
       className={cn("flex items-center justify-center gap-2", className)}
       role="status"
     >
-      <Loader2 className={cn("animate-spin text-brand-600 dark:text-brand-400", sizes[size])} />
+      <Loader2
+        className={cn(
+          "animate-spin text-brand-600 dark:text-brand-400",
+          sizes[size],
+        )}
+      />
       {label && (
         <span className="text-sm text-surface-500 dark:text-surface-400">
           {label}

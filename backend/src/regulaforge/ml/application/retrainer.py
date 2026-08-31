@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 import pandas as pd
@@ -38,8 +38,8 @@ class Retrainer:
         y_train: pd.Series,
         model_type: ModelType,
         task_type: TaskType,
-        hyperparameters: Optional[dict[str, Any]] = None,
-        current_model_metrics: Optional[dict[str, float]] = None,
+        hyperparameters: dict[str, Any] | None = None,
+        current_model_metrics: dict[str, float] | None = None,
     ) -> RetrainingJob:
 
         job = self._jobs.get(job_id)
@@ -63,6 +63,7 @@ class Retrainer:
             )
 
             from regulaforge.ml.application.evaluator import Evaluator
+
             evaluator = Evaluator()
             eval_result = evaluator.evaluate(trainer.get_model(new_artifact.id), x_train, y_train)
 
@@ -91,10 +92,10 @@ class Retrainer:
 
         return job
 
-    def get_job(self, job_id: UUID) -> Optional[RetrainingJob]:
+    def get_job(self, job_id: UUID) -> RetrainingJob | None:
         return self._jobs.get(job_id)
 
-    def list_jobs(self, status: Optional[str] = None) -> list[RetrainingJob]:
+    def list_jobs(self, status: str | None = None) -> list[RetrainingJob]:
         if status:
             return [j for j in self._jobs.values() if j.status == status]
         return list(self._jobs.values())

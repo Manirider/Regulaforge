@@ -60,11 +60,7 @@ export function Header() {
           onClick={toggleTheme}
           aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
         >
-          {isDark ? (
-            <Sun className="h-5 w-5" />
-          ) : (
-            <Moon className="h-5 w-5" />
-          )}
+          {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
         </Button>
 
         <Button
@@ -81,7 +77,9 @@ export function Header() {
           trigger={
             <div className="flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-surface-50 dark:hover:bg-surface-800">
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700 dark:bg-brand-900 dark:text-brand-300">
-                {user?.full_name?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || "U"}
+                {user?.full_name?.charAt(0)?.toUpperCase() ||
+                  user?.email?.charAt(0)?.toUpperCase() ||
+                  "U"}
               </div>
               <div className="hidden text-left md:block">
                 <p className="text-sm font-medium text-surface-900 dark:text-surface-100">

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 from uuid import UUID
@@ -60,30 +60,30 @@ class RegulatoryDocument:
     version: int = 1
     previous_version_id: UUID | None = None
     checksum_previous: str | None = None
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     def mark_downloaded(self, path: str, file_size: int, sha256: str) -> None:
         self.download_path = path
         self.file_size_bytes = file_size
         self.file_hash_sha256 = sha256
         self.status = DocumentStatus.DOWNLOADED
-        self.updated_at = datetime.now(timezone.utc)
+        self.updated_at = datetime.now(UTC)
 
     def mark_processed(self, content_hash: str, metadata: dict[str, Any]) -> None:
         self.content_hash = content_hash
         self.metadata = metadata
         self.status = DocumentStatus.PROCESSED
-        self.updated_at = datetime.now(timezone.utc)
+        self.updated_at = datetime.now(UTC)
 
     def mark_failed(self) -> None:
         self.status = DocumentStatus.FAILED
-        self.updated_at = datetime.now(timezone.utc)
+        self.updated_at = datetime.now(UTC)
 
     def mark_duplicate(self, existing_id: UUID) -> None:
         self.status = DocumentStatus.DUPLICATE
         self.previous_version_id = existing_id
-        self.updated_at = datetime.now(timezone.utc)
+        self.updated_at = datetime.now(UTC)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -102,7 +102,9 @@ class RegulatoryDocument:
             "metadata": self.metadata,
             "status": self.status.value,
             "version": self.version,
-            "previous_version_id": str(self.previous_version_id) if self.previous_version_id else None,
+            "previous_version_id": str(self.previous_version_id)
+            if self.previous_version_id
+            else None,
             "created_at": self.created_at.isoformat(),
             "updated_at": self.updated_at.isoformat(),
         }
@@ -120,19 +122,19 @@ class CrawlJob:
     documents_failed: int = 0
     documents_duplicate: int = 0
     error_message: str | None = None
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     def start(self) -> None:
         self.status = CrawlJobStatus.RUNNING
-        self.started_at = datetime.now(timezone.utc)
+        self.started_at = datetime.now(UTC)
 
     def complete(self) -> None:
         self.status = CrawlJobStatus.COMPLETED
-        self.completed_at = datetime.now(timezone.utc)
+        self.completed_at = datetime.now(UTC)
 
     def fail(self, error: str) -> None:
         self.status = CrawlJobStatus.FAILED
-        self.completed_at = datetime.now(timezone.utc)
+        self.completed_at = datetime.now(UTC)
         self.error_message = error
 
     def to_dict(self) -> dict[str, Any]:
@@ -159,7 +161,7 @@ class DocumentFingerprint:
     content_hash: str
     simhash: int | None = None
     num_tokens: int = 0
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
 @dataclass

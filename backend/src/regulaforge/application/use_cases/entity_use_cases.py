@@ -4,7 +4,7 @@ Handles the lifecycle of assessable entities from creation
 through updates, hierarchy management, and deactivation.
 """
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.application.use_cases.base import UseCase
@@ -32,11 +32,11 @@ class CreateEntityUseCase(UseCase):
         name: str,
         entity_type: EntityType,
         tenant_id: UUID,
-        description: Optional[str] = None,
-        parent_entity_id: Optional[UUID] = None,
-        tags: Optional[list[str]] = None,
-        attributes: Optional[dict[str, Any]] = None,
-        created_by: Optional[UUID] = None,
+        description: str | None = None,
+        parent_entity_id: UUID | None = None,
+        tags: list[str] | None = None,
+        attributes: dict[str, Any] | None = None,
+        created_by: UUID | None = None,
     ) -> AssessableEntity:
         """Create a new assessable entity.
 
@@ -59,7 +59,9 @@ class CreateEntityUseCase(UseCase):
         """
         self.logger.info(
             "Creating entity: name=%s type=%s tenant=%s",
-            name, entity_type.value, tenant_id,
+            name,
+            entity_type.value,
+            tenant_id,
         )
 
         # Check for duplicate name within tenant
@@ -79,12 +81,14 @@ class CreateEntityUseCase(UseCase):
         )
 
         saved = await self._entity_repo.save(entity)
-        await self._publish_event(EntityCreated(
-            entity_id=saved.id,
-            name=saved.name,
-            entity_type=saved.entity_type.value,
-            tenant_id=saved.tenant_id,
-        ))
+        await self._publish_event(
+            EntityCreated(
+                entity_id=saved.id,
+                name=saved.name,
+                entity_type=saved.entity_type.value,
+                tenant_id=saved.tenant_id,
+            )
+        )
         self.logger.info("Entity created: id=%s name=%s", saved.id, name)
         return saved
 
@@ -113,7 +117,7 @@ class UpdateEntityUseCase(UseCase):
     async def execute(
         self,
         entity_id: UUID,
-        updated_by: Optional[UUID] = None,
+        updated_by: UUID | None = None,
         **updates: Any,
     ) -> AssessableEntity:
         """Update an existing entity.
@@ -159,11 +163,13 @@ class UpdateEntityUseCase(UseCase):
         saved = await self._entity_repo.save(entity)
 
         if changes:
-            await self._publish_event(EntityUpdated(
-                entity_id=saved.id,
-                name=saved.name,
-                changes=changes,
-            ))
+            await self._publish_event(
+                EntityUpdated(
+                    entity_id=saved.id,
+                    name=saved.name,
+                    changes=changes,
+                )
+            )
 
         self.logger.info("Entity updated: id=%s changes=%s", entity_id, list(changes.keys()))
         return saved
@@ -178,8 +184,8 @@ class SearchEntitiesUseCase(UseCase):
 
     async def execute(
         self,
-        filters: Optional[dict[str, Any]] = None,
-        sort_by: Optional[str] = None,
+        filters: dict[str, Any] | None = None,
+        sort_by: str | None = None,
         sort_order: str = "asc",
         page: int = 1,
         page_size: int = 20,
@@ -242,7 +248,7 @@ class DeactivateEntityUseCase(UseCase):
         self._entity_repo = entity_repo
 
     async def execute(
-        self, entity_id: UUID, deactivate: bool = True, by: Optional[UUID] = None
+        self, entity_id: UUID, deactivate: bool = True, by: UUID | None = None
     ) -> AssessableEntity:
         """Deactivate or reactivate an entity.
 
@@ -275,15 +281,19 @@ class DeactivateEntityUseCase(UseCase):
         saved = await self._entity_repo.save(entity)
 
         if deactivate:
-            await self._publish_event(EntityDeactivated(
-                entity_id=saved.id,
-                name=saved.name,
-            ))
+            await self._publish_event(
+                EntityDeactivated(
+                    entity_id=saved.id,
+                    name=saved.name,
+                )
+            )
         else:
-            await self._publish_event(EntityActivated(
-                entity_id=saved.id,
-                name=saved.name,
-            ))
+            await self._publish_event(
+                EntityActivated(
+                    entity_id=saved.id,
+                    name=saved.name,
+                )
+            )
 
         self.logger.info(
             "Entity %s: id=%s",

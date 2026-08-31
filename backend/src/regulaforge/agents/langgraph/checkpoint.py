@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import MemorySaver
@@ -18,8 +18,7 @@ def create_checkpoint_saver(
     normalized = persistence_type.strip().lower()
     if normalized not in VALID_PERSISTENCE_TYPES:
         logger.warning(
-            "Unknown persistence type '%s'; falling back to memory. "
-            "Valid types: %s",
+            "Unknown persistence type '%s'; falling back to memory. Valid types: %s",
             persistence_type,
             ", ".join(sorted(VALID_PERSISTENCE_TYPES)),
         )

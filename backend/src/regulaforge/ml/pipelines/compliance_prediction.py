@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 import pandas as pd
 
@@ -20,11 +20,11 @@ logger = logging.getLogger(__name__)
 class CompliancePredictionPipeline(PipelineBase):
     def __init__(
         self,
-        feature_store: Optional[FeatureStore] = None,
-        trainer: Optional[ModelTrainer] = None,
-        evaluator: Optional[Evaluator] = None,
-        registry: Optional[ModelRegistry] = None,
-        validator: Optional[CrossValidator] = None,
+        feature_store: FeatureStore | None = None,
+        trainer: ModelTrainer | None = None,
+        evaluator: Evaluator | None = None,
+        registry: ModelRegistry | None = None,
+        validator: CrossValidator | None = None,
     ) -> None:
         self.feature_store = feature_store or FeatureStore()
         self.trainer = trainer or ModelTrainer()
@@ -38,20 +38,72 @@ class CompliancePredictionPipeline(PipelineBase):
 
     def build_feature_set(self) -> FeatureSet:
         features = [
-            Feature(name="regulation_count", feature_type=FeatureType.NUMERICAL, description="Number of regulations"),
-            Feature(name="days_since_last_review", feature_type=FeatureType.NUMERICAL, description="Days since last review"),  # noqa: E501
-            Feature(name="past_violations", feature_type=FeatureType.NUMERICAL, description="Past violation count"),
-            Feature(name="filing_delay_days", feature_type=FeatureType.NUMERICAL, description="Filing delay in days"),
-            Feature(name="audit_score", feature_type=FeatureType.NUMERICAL, description="Audit score"),
-            Feature(name="entity_size", feature_type=FeatureType.CATEGORICAL, description="Entity size category"),
-            Feature(name="sector", feature_type=FeatureType.CATEGORICAL, description="Business sector"),
-            Feature(name="jurisdiction", feature_type=FeatureType.CATEGORICAL, description="Regulatory jurisdiction"),
-            Feature(name="review_frequency_score", feature_type=FeatureType.NUMERICAL, description="Review frequency"),
-            Feature(name="has_violations", feature_type=FeatureType.BOOLEAN, description="Has past violations"),
-            Feature(name="log_violations", feature_type=FeatureType.NUMERICAL, description="Log violation count"),
-            Feature(name="filing_delay_weeks", feature_type=FeatureType.NUMERICAL, description="Filing delay in weeks"),
-            Feature(name="is_late_filing", feature_type=FeatureType.BOOLEAN, description="Is late filing"),
-            Feature(name="audit_score_normalized", feature_type=FeatureType.NUMERICAL, description="Normalized audit score"),  # noqa: E501
+            Feature(
+                name="regulation_count",
+                feature_type=FeatureType.NUMERICAL,
+                description="Number of regulations",
+            ),
+            Feature(
+                name="days_since_last_review",
+                feature_type=FeatureType.NUMERICAL,
+                description="Days since last review",
+            ),
+            Feature(
+                name="past_violations",
+                feature_type=FeatureType.NUMERICAL,
+                description="Past violation count",
+            ),
+            Feature(
+                name="filing_delay_days",
+                feature_type=FeatureType.NUMERICAL,
+                description="Filing delay in days",
+            ),
+            Feature(
+                name="audit_score", feature_type=FeatureType.NUMERICAL, description="Audit score"
+            ),
+            Feature(
+                name="entity_size",
+                feature_type=FeatureType.CATEGORICAL,
+                description="Entity size category",
+            ),
+            Feature(
+                name="sector", feature_type=FeatureType.CATEGORICAL, description="Business sector"
+            ),
+            Feature(
+                name="jurisdiction",
+                feature_type=FeatureType.CATEGORICAL,
+                description="Regulatory jurisdiction",
+            ),
+            Feature(
+                name="review_frequency_score",
+                feature_type=FeatureType.NUMERICAL,
+                description="Review frequency",
+            ),
+            Feature(
+                name="has_violations",
+                feature_type=FeatureType.BOOLEAN,
+                description="Has past violations",
+            ),
+            Feature(
+                name="log_violations",
+                feature_type=FeatureType.NUMERICAL,
+                description="Log violation count",
+            ),
+            Feature(
+                name="filing_delay_weeks",
+                feature_type=FeatureType.NUMERICAL,
+                description="Filing delay in weeks",
+            ),
+            Feature(
+                name="is_late_filing",
+                feature_type=FeatureType.BOOLEAN,
+                description="Is late filing",
+            ),
+            Feature(
+                name="audit_score_normalized",
+                feature_type=FeatureType.NUMERICAL,
+                description="Normalized audit score",
+            ),
         ]
         return FeatureSet(
             name="compliance_prediction_v1",
@@ -70,7 +122,7 @@ class CompliancePredictionPipeline(PipelineBase):
         x_test: pd.DataFrame,
         y_test: pd.Series,
         model_type: ModelType = ModelType.XGBOOST,
-        hyperparameters: Optional[dict[str, Any]] = None,
+        hyperparameters: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         x_train_fe = _convert_categorical(self.prepare_features(x_train))
         x_test_fe = _convert_categorical(self.prepare_features(x_test))

@@ -41,7 +41,7 @@ async def list_users(
     page_size: int = Query(20, ge=1, le=100),
     email: str = Query(None),
     is_active: bool = Query(None),
-    user_repo=Depends(get_user_repo),  # noqa: B008
+    user_repo=Depends(get_user_repo),
 ) -> PaginatedResponse:
     filters: dict[str, Any] = {}
     if email:
@@ -65,7 +65,7 @@ async def list_users(
 )
 async def get_user(
     user_id: UUID,
-    user_repo=Depends(get_user_repo),  # noqa: B008
+    user_repo=Depends(get_user_repo),
 ) -> UserResponse:
     user = await user_repo.get_by_id(user_id)
     if user is None:
@@ -81,8 +81,8 @@ async def get_user(
 async def update_user(
     user_id: UUID,
     updates: dict[str, Any],
-    _current_user=Depends(get_current_user),  # noqa: B008
-    user_repo=Depends(get_user_repo),  # noqa: B008
+    _current_user=Depends(get_current_user),
+    user_repo=Depends(get_user_repo),
 ) -> UserResponse:
     user = await user_repo.get_by_id(user_id)
     if user is None:
@@ -112,7 +112,7 @@ async def update_user(
 )
 async def deactivate_user(
     user_id: UUID,
-    user_repo=Depends(get_user_repo),  # noqa: B008
+    user_repo=Depends(get_user_repo),
 ) -> UserResponse:
     user = await user_repo.get_by_id(user_id)
     if user is None:
@@ -129,7 +129,7 @@ async def deactivate_user(
 )
 async def activate_user(
     user_id: UUID,
-    user_repo=Depends(get_user_repo),  # noqa: B008
+    user_repo=Depends(get_user_repo),
 ) -> UserResponse:
     user = await user_repo.get_by_id(user_id)
     if user is None:
@@ -145,7 +145,7 @@ async def activate_user(
     responses={200: {"description": "List of roles"}},
 )
 async def list_roles(
-    role_repo=Depends(get_role_repo),  # noqa: B008
+    role_repo=Depends(get_role_repo),
 ) -> list[RoleResponse]:
     roles, _ = await role_repo.search(filters={}, page=1, page_size=100)
     return [RoleResponse.from_domain(r) for r in roles]
@@ -161,9 +161,10 @@ async def create_role(
     name: str,
     description: str | None = None,
     permissions: list[str] | None = None,
-    role_repo=Depends(get_role_repo),  # noqa: B008
+    role_repo=Depends(get_role_repo),
 ) -> RoleResponse:
     from regulaforge.domain.entities.role import Role
+
     if permissions is None:
         permissions = []
     existing = await role_repo.get_by_name(name)
@@ -179,12 +180,15 @@ async def create_role(
 @router.post(
     "/users/{user_id}/roles/{role_id}",
     summary="Assign a role to a user (admin)",
-    responses={200: {"description": "Role assigned"}, 404: {"description": "User or role not found"}},
+    responses={
+        200: {"description": "Role assigned"},
+        404: {"description": "User or role not found"},
+    },
 )
 async def assign_role(
     user_id: UUID,
     role_id: UUID,
-    role_repo=Depends(get_role_repo),  # noqa: B008
+    role_repo=Depends(get_role_repo),
 ) -> MessageResponse:
     try:
         await role_repo.assign_role_to_user(user_id, role_id)
@@ -198,12 +202,15 @@ async def assign_role(
 @router.delete(
     "/users/{user_id}/roles/{role_id}",
     summary="Remove a role from a user (admin)",
-    responses={200: {"description": "Role removed"}, 404: {"description": "User or role not found"}},
+    responses={
+        200: {"description": "Role removed"},
+        404: {"description": "User or role not found"},
+    },
 )
 async def remove_role(
     user_id: UUID,
     role_id: UUID,
-    role_repo=Depends(get_role_repo),  # noqa: B008
+    role_repo=Depends(get_role_repo),
 ) -> MessageResponse:
     try:
         await role_repo.remove_role_from_user(user_id, role_id)

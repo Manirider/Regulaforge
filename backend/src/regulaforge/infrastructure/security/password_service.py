@@ -48,9 +48,7 @@ class PasswordService:
 
         try:
             salt = bcrypt.gensalt(rounds=self._rounds)
-            hashed: bytes = bcrypt.hashpw(
-                password.encode("utf-8"), salt
-            )
+            hashed: bytes = bcrypt.hashpw(password.encode("utf-8"), salt)
             return hashed.decode("utf-8")
         except Exception as e:
             logger.error("Password hashing failed: %s", e)

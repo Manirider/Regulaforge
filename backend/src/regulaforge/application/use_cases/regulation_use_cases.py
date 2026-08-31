@@ -5,11 +5,15 @@ through publication, amendment, and archival.
 """
 
 from datetime import date
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.application.use_cases.base import UseCase
-from regulaforge.config.constants import RegulationCategory, RegulationJurisdiction, RegulationStatus
+from regulaforge.config.constants import (
+    RegulationCategory,
+    RegulationJurisdiction,
+    RegulationStatus,
+)
 from regulaforge.domain.entities.regulation import Regulation, RegulationRequirement
 from regulaforge.domain.events.regulation import RegulationCreated, RegulationUpdated
 from regulaforge.domain.repositories.base import DuplicateEntityError, EntityNotFoundError
@@ -33,9 +37,9 @@ class CreateRegulationUseCase(UseCase):
         issuing_body: str,
         effective_date: date,
         created_by: UUID,
-        tags: Optional[list[str]] = None,
-        parent_regulation_id: Optional[UUID] = None,
-        metadata: Optional[dict[str, Any]] = None,
+        tags: list[str] | None = None,
+        parent_regulation_id: UUID | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> Regulation:
         """Create a new regulation.
 
@@ -82,11 +86,13 @@ class CreateRegulationUseCase(UseCase):
         )
 
         saved = await self._regulation_repo.save(regulation)
-        await self._publish_event(RegulationCreated(
-            regulation_id=saved.id,
-            code=saved.code,
-            title=saved.title,
-        ))
+        await self._publish_event(
+            RegulationCreated(
+                regulation_id=saved.id,
+                code=saved.code,
+                title=saved.title,
+            )
+        )
         self.logger.info("Regulation created: id=%s code=%s", saved.id, code)
         return saved
 
@@ -130,13 +136,17 @@ class UpdateRegulationUseCase(UseCase):
         saved = await self._regulation_repo.save(regulation)
 
         if changes:
-            await self._publish_event(RegulationUpdated(
-                regulation_id=saved.id,
-                code=saved.code,
-                changes=changes,
-            ))
+            await self._publish_event(
+                RegulationUpdated(
+                    regulation_id=saved.id,
+                    code=saved.code,
+                    changes=changes,
+                )
+            )
 
-        self.logger.info("Regulation updated: id=%s changes=%s", regulation_id, list(changes.keys()))
+        self.logger.info(
+            "Regulation updated: id=%s changes=%s", regulation_id, list(changes.keys())
+        )
         return saved
 
 
@@ -182,8 +192,8 @@ class SearchRegulationsUseCase(UseCase):
 
     async def execute(
         self,
-        filters: Optional[dict[str, Any]] = None,
-        sort_by: Optional[str] = None,
+        filters: dict[str, Any] | None = None,
+        sort_by: str | None = None,
         sort_order: str = "asc",
         page: int = 1,
         page_size: int = 20,
@@ -212,10 +222,10 @@ class AddRequirementUseCase(UseCase):
         description: str,
         is_mandatory: bool = True,
         risk_weight: float = 1.0,
-        guidance: Optional[str] = None,
-        references: Optional[list[str]] = None,
-        parent_requirement_code: Optional[str] = None,
-        added_by: Optional[UUID] = None,
+        guidance: str | None = None,
+        references: list[str] | None = None,
+        parent_requirement_code: str | None = None,
+        added_by: UUID | None = None,
     ) -> Regulation:
         regulation = await self._regulation_repo.get_by_id(regulation_id)
         if not regulation:

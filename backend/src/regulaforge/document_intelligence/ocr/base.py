@@ -61,9 +61,7 @@ class OcrEngine(ABC):
         ...
 
     @abstractmethod
-    async def recognize_multi(
-        self, image_paths: list[Path], **kwargs: object
-    ) -> OcrResult:
+    async def recognize_multi(self, image_paths: list[Path], **kwargs: object) -> OcrResult:
         """Run OCR on multiple page images.
 
         The default implementation calls ``recognize`` sequentially.

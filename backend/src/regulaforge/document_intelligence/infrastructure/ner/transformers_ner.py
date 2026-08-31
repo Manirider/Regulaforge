@@ -27,6 +27,7 @@ class TransformersNEREngine:
     async def load(self) -> None:
         try:
             from transformers import pipeline
+
             self._pipeline = pipeline(
                 "ner",
                 model=self._model_name,
@@ -47,7 +48,9 @@ class TransformersNEREngine:
 
         entities: list[ExtractedEntity] = []
         try:
-            chunks = [text[i:i + self._max_length] for i in range(0, len(text), self._max_length - 100)]
+            chunks = [
+                text[i : i + self._max_length] for i in range(0, len(text), self._max_length - 100)
+            ]
             for chunk in chunks:
                 results = self._pipeline(chunk)
                 for r in results:

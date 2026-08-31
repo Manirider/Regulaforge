@@ -1,6 +1,6 @@
 """SQLAlchemy-based user repository implementation."""
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Select, func, select
@@ -46,7 +46,7 @@ class SqlAlchemyUserRepository(UserRepository):
             logger.error("Failed to save user %s: %s", entity.id, e)
             raise RepositoryError(f"Failed to save user: {e}", e)
 
-    async def get_by_id(self, entity_id: UUID) -> Optional[User]:
+    async def get_by_id(self, entity_id: UUID) -> User | None:
         """Retrieve a user by ID with roles eagerly loaded."""
         try:
             result = await self._session.execute(
@@ -76,12 +76,10 @@ class SqlAlchemyUserRepository(UserRepository):
 
     async def exists(self, entity_id: UUID) -> bool:
         """Check if a user exists."""
-        result = await self._session.execute(
-            select(UserModel.id).where(UserModel.id == entity_id)
-        )
+        result = await self._session.execute(select(UserModel.id).where(UserModel.id == entity_id))
         return result.scalar() is not None
 
-    async def get_by_email(self, email: str) -> Optional[User]:
+    async def get_by_email(self, email: str) -> User | None:
         """Find a user by email."""
         try:
             result = await self._session.execute(
@@ -95,7 +93,7 @@ class SqlAlchemyUserRepository(UserRepository):
             logger.error("Failed to get user by email %s: %s", email, e)
             raise RepositoryError(f"Failed to get user by email: {e}", e)
 
-    async def authenticate(self, email: str, password: str) -> Optional[User]:
+    async def authenticate(self, email: str, password: str) -> User | None:
         """Authenticate a user by email and plain-text password.
 
         Args:
@@ -119,7 +117,7 @@ class SqlAlchemyUserRepository(UserRepository):
             logger.error("Failed to authenticate user %s: %s", email, e)
             raise RepositoryError(f"Failed to authenticate user: {e}", e)
 
-    async def get_by_username(self, username: str) -> Optional[User]:
+    async def get_by_username(self, username: str) -> User | None:
         """Find a user by username."""
         try:
             result = await self._session.execute(
@@ -158,7 +156,7 @@ class SqlAlchemyUserRepository(UserRepository):
         )
         return await self._paginate(query, page, page_size)
 
-    async def email_exists(self, email: str, exclude_id: Optional[UUID] = None) -> bool:
+    async def email_exists(self, email: str, exclude_id: UUID | None = None) -> bool:
         """Check if an email is already taken."""
         stmt = select(UserModel.id).where(UserModel.email == email)
         if exclude_id:
@@ -166,7 +164,7 @@ class SqlAlchemyUserRepository(UserRepository):
         result = await self._session.execute(stmt)
         return result.scalar() is not None
 
-    async def username_exists(self, username: str, exclude_id: Optional[UUID] = None) -> bool:
+    async def username_exists(self, username: str, exclude_id: UUID | None = None) -> bool:
         """Check if a username is already taken."""
         stmt = select(UserModel.id).where(UserModel.username == username)
         if exclude_id:
@@ -176,8 +174,8 @@ class SqlAlchemyUserRepository(UserRepository):
 
     async def search(
         self,
-        filters: Optional[dict[str, Any]] = None,
-        sort_by: Optional[str] = None,
+        filters: dict[str, Any] | None = None,
+        sort_by: str | None = None,
         sort_order: str = "asc",
         page: int = 1,
         page_size: int = 20,
@@ -208,7 +206,7 @@ class SqlAlchemyUserRepository(UserRepository):
 
         return domains, total
 
-    async def count(self, filters: Optional[dict[str, Any]] = None) -> int:
+    async def count(self, filters: dict[str, Any] | None = None) -> int:
         """Count users matching filters."""
         query = select(func.count(UserModel.id))
         if filters:
@@ -216,9 +214,7 @@ class SqlAlchemyUserRepository(UserRepository):
         result = await self._session.execute(query)
         return result.scalar() or 0
 
-    async def _paginate(
-        self, query: Select, page: int, page_size: int
-    ) -> tuple[list[User], int]:
+    async def _paginate(self, query: Select, page: int, page_size: int) -> tuple[list[User], int]:
         """Apply pagination and return domain entities."""
         count_query = select(func.count()).select_from(query.subquery())
         total = (await self._session.execute(count_query)).scalar() or 0
@@ -244,7 +240,11 @@ class SqlAlchemyUserRepository(UserRepository):
         for field, value in filters.items():
             column = filter_map.get(field)
             if column is not None and value is not None:
-                query = query.where(column.in_(value)) if isinstance(value, list) else query.where(column == value)
+                query = (
+                    query.where(column.in_(value))
+                    if isinstance(value, list)
+                    else query.where(column == value)
+                )
         return query
 
     def _to_model(self, entity: User) -> UserModel:

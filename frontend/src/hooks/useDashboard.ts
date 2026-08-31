@@ -4,16 +4,76 @@ import type { DashboardOverview } from "@/types/dashboard";
 
 const staticOverview: DashboardOverview = {
   metrics: [
-    { id: "1", label: "Compliance Rate", value: 94, previous_value: 91, change_percentage: 3.3, trend: "up", icon: "shield" },
-    { id: "2", label: "Open Findings", value: 23, previous_value: 28, change_percentage: -17.9, trend: "down", icon: "alert" },
-    { id: "3", label: "Active Regulations", value: 156, previous_value: 148, change_percentage: 5.4, trend: "up", icon: "clipboard" },
-    { id: "4", label: "Entities Monitored", value: 48, previous_value: 45, change_percentage: 6.7, trend: "up", icon: "building" },
+    {
+      id: "1",
+      label: "Compliance Rate",
+      value: 94,
+      previous_value: 91,
+      change_percentage: 3.3,
+      trend: "up",
+      icon: "shield",
+    },
+    {
+      id: "2",
+      label: "Open Findings",
+      value: 23,
+      previous_value: 28,
+      change_percentage: -17.9,
+      trend: "down",
+      icon: "alert",
+    },
+    {
+      id: "3",
+      label: "Active Regulations",
+      value: 156,
+      previous_value: 148,
+      change_percentage: 5.4,
+      trend: "up",
+      icon: "clipboard",
+    },
+    {
+      id: "4",
+      label: "Entities Monitored",
+      value: 48,
+      previous_value: 45,
+      change_percentage: 6.7,
+      trend: "up",
+      icon: "building",
+    },
   ],
   recent_activity: [
-    { id: "1", type: "regulation", description: "GDPR update v2.1 published", user_name: "Admin", timestamp: new Date(Date.now() - 900000).toISOString(), metadata: {} },
-    { id: "2", type: "assessment", description: "Q4 Compliance Assessment completed", user_name: "John Doe", timestamp: new Date(Date.now() - 7200000).toISOString(), metadata: {} },
-    { id: "3", type: "document", description: "SOC 2 Report uploaded", user_name: "Jane Smith", timestamp: new Date(Date.now() - 18000000).toISOString(), metadata: {} },
-    { id: "4", type: "user", description: "New user onboarded: Sarah Wilson", user_name: "Admin", timestamp: new Date(Date.now() - 86400000).toISOString(), metadata: {} },
+    {
+      id: "1",
+      type: "regulation",
+      description: "GDPR update v2.1 published",
+      user_name: "Admin",
+      timestamp: new Date(Date.now() - 900000).toISOString(),
+      metadata: {},
+    },
+    {
+      id: "2",
+      type: "assessment",
+      description: "Q4 Compliance Assessment completed",
+      user_name: "John Doe",
+      timestamp: new Date(Date.now() - 7200000).toISOString(),
+      metadata: {},
+    },
+    {
+      id: "3",
+      type: "document",
+      description: "SOC 2 Report uploaded",
+      user_name: "Jane Smith",
+      timestamp: new Date(Date.now() - 18000000).toISOString(),
+      metadata: {},
+    },
+    {
+      id: "4",
+      type: "user",
+      description: "New user onboarded: Sarah Wilson",
+      user_name: "Admin",
+      timestamp: new Date(Date.now() - 86400000).toISOString(),
+      metadata: {},
+    },
   ],
   compliance_rate: 94,
   open_findings: 23,
@@ -25,7 +85,9 @@ export function useDashboardOverview() {
   return useQuery({
     queryKey: ["dashboard", "overview"],
     queryFn: async () => {
-      const { data } = await apiClient.get<DashboardOverview>("/dashboard/overview");
+      const { data } = await apiClient.get<DashboardOverview>(
+        "/dashboard/overview",
+      );
       return data;
     },
     staleTime: 60_000,
@@ -38,8 +100,14 @@ export function useComplianceTrend() {
   return useQuery({
     queryKey: ["dashboard", "charts", "compliance-trend"],
     queryFn: async () => {
-      const { data } = await apiClient.get("/dashboard/charts/compliance-trend");
-      return data as Array<{ date: string; compliance: number; target: number }>;
+      const { data } = await apiClient.get(
+        "/dashboard/charts/compliance-trend",
+      );
+      return data as Array<{
+        date: string;
+        compliance: number;
+        target: number;
+      }>;
     },
     staleTime: 60_000,
     retry: 1,
@@ -64,7 +132,9 @@ export function useRiskDistribution() {
   return useQuery({
     queryKey: ["dashboard", "charts", "risk-distribution"],
     queryFn: async () => {
-      const { data } = await apiClient.get("/dashboard/charts/risk-distribution");
+      const { data } = await apiClient.get(
+        "/dashboard/charts/risk-distribution",
+      );
       return data as Array<{ name: string; value: number; color: string }>;
     },
     staleTime: 60_000,

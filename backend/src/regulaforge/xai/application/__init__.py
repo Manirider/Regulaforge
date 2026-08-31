@@ -11,9 +11,9 @@ from regulaforge.xai.application.natural_language_explainer import NaturalLangua
 from regulaforge.xai.application.shap_explainer import ShapExplainer
 
 __all__ = [
-    "ShapExplainer",
-    "LimeExplainer",
     "CounterfactualExplainer",
-    "NaturalLanguageExplainer",
     "ExplanationService",
+    "LimeExplainer",
+    "NaturalLanguageExplainer",
+    "ShapExplainer",
 ]

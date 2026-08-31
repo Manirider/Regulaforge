@@ -5,7 +5,7 @@ Enterprise Dashboard. All business logic is delegated to application
 services; these routes only handle HTTP concerns.
 """
 
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
@@ -43,8 +43,8 @@ class ReportGenerateRequest(BaseModel):
 
     report_type: str = Field(..., description="Type of report to generate")
     tenant_id: str = Field(..., description="Tenant identifier")
-    entity_id: Optional[str] = Field(default=None, description="Entity filter")
-    regulation_id: Optional[str] = Field(default=None, description="Regulation filter")
+    entity_id: str | None = Field(default=None, description="Entity filter")
+    regulation_id: str | None = Field(default=None, description="Regulation filter")
     format: str = Field(default="json", description="Output format (json, html, pdf, xlsx)")
 
 
@@ -55,18 +55,20 @@ class ReportScheduleRequest(BaseModel):
     tenant_id: str = Field(..., description="Tenant identifier")
     format: str = Field(default="json", description="Output format")
     cron_expression: str = Field(..., description="Cron scheduling expression")
-    recipients: Optional[list[str]] = Field(default=None, description="Report recipients")
-    filters: Optional[dict[str, Any]] = Field(default=None, description="Report filters")
+    recipients: list[str] | None = Field(default=None, description="Report recipients")
+    filters: dict[str, Any] | None = Field(default=None, description="Report filters")
 
 
 class DashboardConfigUpdateRequest(BaseModel):
     """Request schema for updating dashboard layout/configuration."""
 
-    name: Optional[str] = Field(default=None, description="Configuration name")
-    description: Optional[str] = Field(default=None, description="Configuration description")
-    layout: Optional[list[dict[str, Any]]] = Field(default=None, description="Widget layout definitions")
-    is_default: Optional[bool] = Field(default=None, description="Set as default dashboard")
-    sharing_config: Optional[dict[str, Any]] = Field(default=None, description="Sharing settings")
+    name: str | None = Field(default=None, description="Configuration name")
+    description: str | None = Field(default=None, description="Configuration description")
+    layout: list[dict[str, Any]] | None = Field(
+        default=None, description="Widget layout definitions"
+    )
+    is_default: bool | None = Field(default=None, description="Set as default dashboard")
+    sharing_config: dict[str, Any] | None = Field(default=None, description="Sharing settings")
 
 
 # ---------------------------------------------------------------------------
@@ -108,9 +110,9 @@ def get_report_service() -> ReportService:
 async def get_dashboard_overview(
     tenant_id: str = Query(..., description="Tenant identifier"),
     period: str = Query(default="30d", description="Time period for metrics"),
-    metric_service: MetricService = Depends(get_metric_service),  # noqa: B008
-    _chart_service: MetricService = Depends(get_chart_service),  # noqa: B008
-    snapshot_service: SnapshotService = Depends(get_snapshot_service),  # noqa: B008
+    metric_service: MetricService = Depends(get_metric_service),
+    _chart_service: MetricService = Depends(get_chart_service),
+    snapshot_service: SnapshotService = Depends(get_snapshot_service),
 ) -> dict[str, Any]:
     """Get a complete dashboard overview including all metrics and charts.
 
@@ -149,8 +151,10 @@ async def get_dashboard_overview(
 @router.get("/metrics", summary="KPI metrics cards")
 async def get_metrics(
     tenant_id: str = Query(..., description="Tenant identifier"),
-    metric_type: str = Query(default="all", description="Metric type: compliance, risk, agent, coverage, all"),
-    metric_service: MetricService = Depends(get_metric_service),  # noqa: B008
+    metric_type: str = Query(
+        default="all", description="Metric type: compliance, risk, agent, coverage, all"
+    ),
+    metric_service: MetricService = Depends(get_metric_service),
 ) -> dict[str, Any]:
     """Get KPI metric cards for the dashboard.
 
@@ -169,9 +173,7 @@ async def get_metrics(
                 await metric_service.get_risk_overview(tenant_id)
             )
         if metric_type in ("all", "agent"):
-            result["agent"] = _metric_cards_to_dict(
-                await metric_service.get_agent_metrics()
-            )
+            result["agent"] = _metric_cards_to_dict(await metric_service.get_agent_metrics())
         if metric_type in ("all", "coverage"):
             result["coverage"] = _metric_cards_to_dict(
                 await metric_service.get_regulatory_coverage(tenant_id)
@@ -196,7 +198,7 @@ async def get_compliance_trend_chart(
     tenant_id: str = Query(..., description="Tenant identifier"),
     period: str = Query(default="daily", description="Aggregation period"),
     days: int = Query(default=30, ge=1, le=365, description="Number of days"),
-    chart_service: ChartService = Depends(get_chart_service),  # noqa: B008
+    chart_service: ChartService = Depends(get_chart_service),
 ) -> ChartData:
     """Get compliance score trend over time.
 
@@ -215,7 +217,7 @@ async def get_compliance_trend_chart(
 @router.get("/charts/risk-distribution", summary="Risk distribution chart")
 async def get_risk_distribution_chart(
     tenant_id: str = Query(..., description="Tenant identifier"),
-    chart_service: ChartService = Depends(get_chart_service),  # noqa: B008
+    chart_service: ChartService = Depends(get_chart_service),
 ) -> ChartData:
     """Get risk level distribution as a pie/bar chart."""
     try:
@@ -233,7 +235,7 @@ async def get_findings_trend_chart(
     tenant_id: str = Query(..., description="Tenant identifier"),
     period: str = Query(default="daily", description="Aggregation period"),
     days: int = Query(default=30, ge=1, le=365, description="Number of days"),
-    chart_service: ChartService = Depends(get_chart_service),  # noqa: B008
+    chart_service: ChartService = Depends(get_chart_service),
 ) -> ChartData:
     """Get findings volume trend by severity over time."""
     try:
@@ -249,7 +251,7 @@ async def get_findings_trend_chart(
 @router.get("/charts/coverage", summary="Regulation coverage chart")
 async def get_regulation_coverage_chart(
     tenant_id: str = Query(..., description="Tenant identifier"),
-    chart_service: ChartService = Depends(get_chart_service),  # noqa: B008
+    chart_service: ChartService = Depends(get_chart_service),
 ) -> ChartData:
     """Get regulation coverage breakdown by category and jurisdiction."""
     try:
@@ -265,7 +267,7 @@ async def get_regulation_coverage_chart(
 @router.get("/charts/heatmap", summary="Risk heatmap chart")
 async def get_risk_heatmap_chart(
     tenant_id: str = Query(..., description="Tenant identifier"),
-    chart_service: ChartService = Depends(get_chart_service),  # noqa: B008
+    chart_service: ChartService = Depends(get_chart_service),
 ) -> ChartData:
     """Get risk matrix heatmap (impact vs likelihood)."""
     try:
@@ -282,7 +284,7 @@ async def get_risk_heatmap_chart(
 async def get_compliance_forecast_chart(
     tenant_id: str = Query(..., description="Tenant identifier"),
     forecast_days: int = Query(default=30, ge=1, le=365, description="Forecast horizon"),
-    chart_service: ChartService = Depends(get_chart_service),  # noqa: B008
+    chart_service: ChartService = Depends(get_chart_service),
 ) -> ChartData:
     """Get ML-based compliance score forecast."""
     try:
@@ -304,7 +306,7 @@ async def get_compliance_forecast_chart(
 async def get_current_snapshot(
     tenant_id: str = Query(..., description="Tenant identifier"),
     capture_new: bool = Query(default=False, description="Force capture new snapshot"),
-    snapshot_service: SnapshotService = Depends(get_snapshot_service),  # noqa: B008
+    snapshot_service: SnapshotService = Depends(get_snapshot_service),
 ) -> dict[str, Any]:
     """Get the current compliance snapshot.
 
@@ -332,7 +334,7 @@ async def get_current_snapshot(
 async def get_snapshot_history(
     tenant_id: str = Query(..., description="Tenant identifier"),
     days: int = Query(default=90, ge=1, le=365, description="Days of history"),
-    snapshot_service: SnapshotService = Depends(get_snapshot_service),  # noqa: B008
+    snapshot_service: SnapshotService = Depends(get_snapshot_service),
 ) -> list[dict[str, Any]]:
     """Get historical compliance snapshots for trend analysis."""
     try:
@@ -355,7 +357,7 @@ async def get_snapshot_history(
 async def get_recent_activity(
     tenant_id: str = Query(..., description="Tenant identifier"),
     limit: int = Query(default=20, ge=1, le=100, description="Number of entries"),
-    activity_service: ActivityService = Depends(get_activity_service),  # noqa: B008
+    activity_service: ActivityService = Depends(get_activity_service),
 ) -> list[dict[str, Any]]:
     """Get the most recent activity feed entries."""
     try:
@@ -378,12 +380,13 @@ async def get_recent_activity(
 async def get_executive_summary(
     tenant_id: str = Query(..., description="Tenant identifier"),
     report_format: str = Query(default="json", description="Report format"),
-    report_service: ReportService = Depends(get_report_service),  # noqa: B008
+    report_service: ReportService = Depends(get_report_service),
 ) -> dict[str, Any]:
     """Generate an executive summary report for C-suite presentation."""
     try:
         return await report_service.generate_executive_summary(
-            tenant_id, report_format,
+            tenant_id,
+            report_format,
         )
     except Exception as e:
         logger.error("Failed to generate executive summary: %s", e, exc_info=True)
@@ -396,27 +399,33 @@ async def get_executive_summary(
 @router.post("/reports/generate", summary="Generate custom report")
 async def generate_report(
     request: ReportGenerateRequest,
-    report_service: ReportService = Depends(get_report_service),  # noqa: B008
+    report_service: ReportService = Depends(get_report_service),
 ) -> dict[str, Any]:
     """Generate a custom report of the specified type and format."""
     try:
         report_type = request.report_type
         if report_type == "executive_summary":
             report_data = await report_service.generate_executive_summary(
-                request.tenant_id, request.format,
+                request.tenant_id,
+                request.format,
             )
         elif report_type == "compliance":
             report_data = await report_service.generate_compliance_report(
-                request.tenant_id, request.entity_id,
-                request.regulation_id, request.format,
+                request.tenant_id,
+                request.entity_id,
+                request.regulation_id,
+                request.format,
             )
         elif report_type == "risk":
             report_data = await report_service.generate_risk_report(
-                request.tenant_id, request.entity_id, request.format,
+                request.tenant_id,
+                request.entity_id,
+                request.format,
             )
         elif report_type == "regulatory_change":
             report_data = await report_service.generate_regulatory_change_report(
-                request.regulation_id, request.format,
+                request.regulation_id,
+                request.format,
             )
         else:
             raise HTTPException(
@@ -439,7 +448,7 @@ async def generate_report(
 async def export_report(
     report_data: dict[str, Any],
     export_format: str = Query(default="json", description="Export format (json, html, pdf, xlsx)"),
-    report_service: ReportService = Depends(get_report_service),  # noqa: B008
+    report_service: ReportService = Depends(get_report_service),
 ) -> Any:
     """Export report data in the specified format.
 
@@ -454,6 +463,7 @@ async def export_report(
             "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         }
         from fastapi.responses import Response
+
         return Response(
             content=content,
             media_type=media_types.get(export_format, "application/octet-stream"),
@@ -477,7 +487,7 @@ async def export_report(
 @router.post("/reports/schedule", summary="Schedule recurring report")
 async def schedule_report(
     request: ReportScheduleRequest,
-    report_service: ReportService = Depends(get_report_service),  # noqa: B008
+    report_service: ReportService = Depends(get_report_service),
 ) -> dict[str, str]:
     """Schedule a recurring report generation based on a cron expression."""
     try:
@@ -489,7 +499,8 @@ async def schedule_report(
             "filters": request.filters or {},
         }
         schedule_id = await report_service.schedule_report(
-            report_config, request.cron_expression,
+            report_config,
+            request.cron_expression,
         )
         return {"schedule_id": schedule_id, "status": "scheduled"}
     except Exception as e:

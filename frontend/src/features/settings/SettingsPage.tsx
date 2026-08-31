@@ -45,10 +45,18 @@ export function SettingsPage() {
         </CardHeader>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            {isDark ? <Moon className="h-5 w-5 text-surface-500" /> : <Sun className="h-5 w-5 text-surface-500" />}
+            {isDark ? (
+              <Moon className="h-5 w-5 text-surface-500" />
+            ) : (
+              <Sun className="h-5 w-5 text-surface-500" />
+            )}
             <div>
-              <p className="font-medium text-surface-900 dark:text-surface-100">Dark Mode</p>
-              <p className="text-sm text-surface-500">Toggle dark mode for the entire application</p>
+              <p className="font-medium text-surface-900 dark:text-surface-100">
+                Dark Mode
+              </p>
+              <p className="text-sm text-surface-500">
+                Toggle dark mode for the entire application
+              </p>
             </div>
           </div>
           <button
@@ -103,13 +111,24 @@ export function SettingsPage() {
         </CardHeader>
         <div className="space-y-4">
           {[
-            { label: "Assessment reminders", description: "Get notified before assessment due dates" },
-            { label: "Regulation updates", description: "When regulations are added or updated" },
-            { label: "Finding assignments", description: "When findings are assigned to you" },
+            {
+              label: "Assessment reminders",
+              description: "Get notified before assessment due dates",
+            },
+            {
+              label: "Regulation updates",
+              description: "When regulations are added or updated",
+            },
+            {
+              label: "Finding assignments",
+              description: "When findings are assigned to you",
+            },
           ].map((item) => (
             <div key={item.label} className="flex items-center justify-between">
               <div>
-                <p className="font-medium text-surface-900 dark:text-surface-100">{item.label}</p>
+                <p className="font-medium text-surface-900 dark:text-surface-100">
+                  {item.label}
+                </p>
                 <p className="text-sm text-surface-500">{item.description}</p>
               </div>
               <button

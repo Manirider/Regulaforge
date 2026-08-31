@@ -25,7 +25,10 @@ export function Breadcrumb({ className }: { className?: string }) {
   return (
     <nav
       aria-label="Breadcrumb"
-      className={cn("flex items-center gap-1 text-sm text-surface-500 dark:text-surface-400", className)}
+      className={cn(
+        "flex items-center gap-1 text-sm text-surface-500 dark:text-surface-400",
+        className,
+      )}
     >
       <Link
         to="/dashboard"
@@ -37,14 +40,19 @@ export function Breadcrumb({ className }: { className?: string }) {
 
       {segments.map((segment, index) => {
         const path = "/" + segments.slice(0, index + 1).join("/");
-        const label = routeLabels[segment] || segment.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+        const label =
+          routeLabels[segment] ||
+          segment.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
         const isLast = index === segments.length - 1;
 
         return (
           <span key={path} className="flex items-center gap-1">
             <ChevronRight className="h-3.5 w-3.5" />
             {isLast ? (
-              <span className="font-medium text-surface-900 dark:text-surface-100" aria-current="page">
+              <span
+                className="font-medium text-surface-900 dark:text-surface-100"
+                aria-current="page"
+              >
                 {label}
               </span>
             ) : (

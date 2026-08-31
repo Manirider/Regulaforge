@@ -6,8 +6,8 @@ audit trail, and exporting audit data for compliance purposes.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -67,11 +67,11 @@ class AuditService:
         tenant_id: UUID,
         resource_type: str,
         resource_id: str,
-        details: Optional[dict[str, Any]] = None,
-        changes: Optional[dict[str, Any]] = None,
-        ip_address: Optional[str] = None,
-        user_agent: Optional[str] = None,
-        correlation_id: Optional[str] = None,
+        details: dict[str, Any] | None = None,
+        changes: dict[str, Any] | None = None,
+        ip_address: str | None = None,
+        user_agent: str | None = None,
+        correlation_id: str | None = None,
     ) -> AuditEntry:
         """Log an auditable action to the audit trail.
 
@@ -115,7 +115,11 @@ class AuditService:
             saved_entry = await self._repository.save(entry)
             logger.info(
                 "Audit action logged: %s by %s on %s:%s [tenant=%s]",
-                action.value, actor_email, resource_type, resource_id, tenant_id,
+                action.value,
+                actor_email,
+                resource_type,
+                resource_id,
+                tenant_id,
             )
             return saved_entry
         except Exception as exc:
@@ -158,7 +162,10 @@ class AuditService:
             )
             logger.debug(
                 "Audit trail query: resource=%s:%s, page=%d, total=%d",
-                resource_type, resource_id, page, total,
+                resource_type,
+                resource_id,
+                page,
+                total,
             )
             return PaginatedResult(
                 items=entries,
@@ -203,7 +210,9 @@ class AuditService:
             )
             logger.debug(
                 "Actor history query: actor=%s, page=%d, total=%d",
-                actor_id, page, total,
+                actor_id,
+                page,
+                total,
             )
             return PaginatedResult(
                 items=entries,
@@ -220,7 +229,7 @@ class AuditService:
     async def get_tenant_audit_log(
         self,
         tenant_id: UUID,
-        filters: Optional[dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
         page: int = DEFAULT_PAGE,
         page_size: int = DEFAULT_PAGE_SIZE,
     ) -> PaginatedResult:
@@ -253,7 +262,9 @@ class AuditService:
             )
             logger.debug(
                 "Tenant audit log query: tenant=%s, page=%d, total=%d",
-                tenant_id, page, total,
+                tenant_id,
+                page,
+                total,
             )
             return PaginatedResult(
                 items=entries,
@@ -265,7 +276,9 @@ class AuditService:
             raise
         except Exception as exc:
             logger.error(
-                "Failed to retrieve tenant audit log: %s", exc, exc_info=True,
+                "Failed to retrieve tenant audit log: %s",
+                exc,
+                exc_info=True,
             )
             raise RuntimeError(f"Failed to retrieve tenant audit log: {exc}") from exc
 
@@ -295,9 +308,9 @@ class AuditService:
             raise ValueError(f"Unsupported export format: {format}. Only 'csv' is supported.")
 
         if start_date.tzinfo is None:
-            start_date = start_date.replace(tzinfo=timezone.utc)
+            start_date = start_date.replace(tzinfo=UTC)
         if end_date.tzinfo is None:
-            end_date = end_date.replace(tzinfo=timezone.utc)
+            end_date = end_date.replace(tzinfo=UTC)
 
         try:
             csv_content = await self._repository.export_batch(
@@ -307,7 +320,10 @@ class AuditService:
             )
             logger.info(
                 "Audit log exported: tenant=%s, format=%s, range=%s..%s",
-                tenant_id, format, start_date.isoformat(), end_date.isoformat(),
+                tenant_id,
+                format,
+                start_date.isoformat(),
+                end_date.isoformat(),
             )
             return csv_content
         except ValueError:

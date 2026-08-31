@@ -8,7 +8,7 @@ these interfaces using Neo4j or other graph databases.
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.knowledge_graph.domain.models import (
@@ -46,7 +46,7 @@ class GraphNodeRepository(ABC):
         ...
 
     @abstractmethod
-    async def get_by_id(self, node_id: UUID) -> Optional[TemporalNode]:
+    async def get_by_id(self, node_id: UUID) -> TemporalNode | None:
         """Retrieve a node by its unique identifier.
 
         Args:
@@ -117,7 +117,7 @@ class GraphNodeRepository(ABC):
         self,
         node_id: UUID,
         as_of: datetime,
-    ) -> Optional[TemporalNode]:
+    ) -> TemporalNode | None:
         """Retrieve the state of a node as it was at a given point in time.
 
         Args:
@@ -176,7 +176,7 @@ class GraphRelationshipRepository(ABC):
         ...
 
     @abstractmethod
-    async def get_by_id(self, rel_id: UUID) -> Optional[TemporalRelationship]:
+    async def get_by_id(self, rel_id: UUID) -> TemporalRelationship | None:
         """Retrieve a relationship by its unique identifier.
 
         Args:
@@ -191,7 +191,7 @@ class GraphRelationshipRepository(ABC):
     async def get_by_source(
         self,
         source_id: UUID,
-        rel_type: Optional[GraphRelationshipType] = None,
+        rel_type: GraphRelationshipType | None = None,
         page: int = 1,
         page_size: int = 20,
     ) -> tuple[list[TemporalRelationship], int]:
@@ -212,7 +212,7 @@ class GraphRelationshipRepository(ABC):
     async def get_by_target(
         self,
         target_id: UUID,
-        rel_type: Optional[GraphRelationshipType] = None,
+        rel_type: GraphRelationshipType | None = None,
         page: int = 1,
         page_size: int = 20,
     ) -> tuple[list[TemporalRelationship], int]:
@@ -253,7 +253,7 @@ class GraphRelationshipRepository(ABC):
         self,
         rel_id: UUID,
         as_of: datetime,
-    ) -> Optional[TemporalRelationship]:
+    ) -> TemporalRelationship | None:
         """Retrieve the state of a relationship as it was at a given point in time.
 
         Args:
@@ -285,7 +285,7 @@ class GraphQueryRepository(ABC):
     async def traverse(
         self,
         start_id: UUID,
-        rel_types: Optional[list[GraphRelationshipType]] = None,
+        rel_types: list[GraphRelationshipType] | None = None,
         direction: str = "outgoing",
         max_depth: int = 5,
     ) -> dict[str, Any]:
@@ -306,8 +306,8 @@ class GraphQueryRepository(ABC):
     async def hybrid_search(
         self,
         query_text: str,
-        embedding: Optional[list[float]] = None,
-        filters: Optional[dict[str, Any]] = None,
+        embedding: list[float] | None = None,
+        filters: dict[str, Any] | None = None,
         top_k: int = 20,
     ) -> list[NodeWithScore]:
         """Perform hybrid (text + vector) search against graph nodes.
@@ -345,8 +345,8 @@ class GraphQueryRepository(ABC):
         self,
         source_id: UUID,
         target_id: UUID,
-        rel_types: Optional[list[GraphRelationshipType]] = None,
-    ) -> Optional[dict[str, Any]]:
+        rel_types: list[GraphRelationshipType] | None = None,
+    ) -> dict[str, Any] | None:
         """Find the shortest path between two nodes.
 
         Args:
@@ -386,7 +386,7 @@ from regulaforge.common.exceptions import RepositoryError as _BaseRepositoryErro
 class RepositoryError(_BaseRepositoryError):
     """Base exception for graph repository operations."""
 
-    def __init__(self, message: str, original_error: Optional[Exception] = None) -> None:
+    def __init__(self, message: str, original_error: Exception | None = None) -> None:
         self.original_error = original_error
         super().__init__(message, code="GRAPH_REPOSITORY_ERROR", status_code=500)
 
@@ -403,7 +403,7 @@ class EntityNotFoundError(RepositoryError):
 class QueryExecutionError(RepositoryError):
     """Raised when a graph query fails to execute."""
 
-    def __init__(self, message: str, query: str, original_error: Optional[Exception] = None) -> None:
+    def __init__(self, message: str, query: str, original_error: Exception | None = None) -> None:
         super().__init__(f"Query execution failed: {message}", original_error)
         self.query = query
 
@@ -411,5 +411,5 @@ class QueryExecutionError(RepositoryError):
 class ConnectionError(RepositoryError):
     """Raised when unable to connect to the graph database."""
 
-    def __init__(self, message: str, original_error: Optional[Exception] = None) -> None:
+    def __init__(self, message: str, original_error: Exception | None = None) -> None:
         super().__init__(f"Graph database connection failed: {message}", original_error)

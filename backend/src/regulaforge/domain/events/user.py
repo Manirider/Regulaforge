@@ -1,7 +1,7 @@
 """User domain events."""
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.domain.events.base import DomainEvent
@@ -38,7 +38,7 @@ class UserLoggedIn(DomainEvent):
         self,
         user_id: UUID,
         email: str,
-        ip_address: Optional[str] = None,
+        ip_address: str | None = None,
         **kwargs: Any,
     ) -> None:
         data: dict = {"email": email}

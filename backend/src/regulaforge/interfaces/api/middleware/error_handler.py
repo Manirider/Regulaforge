@@ -4,7 +4,7 @@ Provides consistent error responses across all endpoints
 with proper HTTP status codes and structured error payloads.
 """
 
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -18,6 +18,8 @@ from regulaforge.common.exceptions import (
     EntityNotFoundError,
     RateLimitError,
     RepositoryError,
+)
+from regulaforge.common.exceptions import (
     ValidationError as AppValidationError,
 )
 from regulaforge.config.logging import get_logger
@@ -32,7 +34,7 @@ class ErrorResponse:
         self,
         code: str,
         message: str,
-        details: Optional[Any] = None,
+        details: Any | None = None,
         status_code: int = 500,
     ) -> None:
         self.code = code
@@ -56,12 +58,12 @@ def register_error_handlers(app: FastAPI) -> None:
     """Register global exception handlers on the FastAPI app."""
 
     @app.exception_handler(EntityNotFoundError)
-    async def entity_not_found_handler(
-        request: Request, exc: EntityNotFoundError
-    ) -> JSONResponse:
+    async def entity_not_found_handler(request: Request, exc: EntityNotFoundError) -> JSONResponse:
         logger.warning(
             "Entity not found: %s %s at %s",
-            exc.entity_type, exc.entity_id, request.url.path,
+            exc.entity_type,
+            exc.entity_id,
+            request.url.path,
         )
         error = ErrorResponse(
             code="NOT_FOUND",
@@ -74,12 +76,13 @@ def register_error_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(DuplicateEntityError)
-    async def duplicate_entity_handler(
-        request: Request, exc: DuplicateEntityError
-    ) -> JSONResponse:
+    async def duplicate_entity_handler(request: Request, exc: DuplicateEntityError) -> JSONResponse:
         logger.warning(
             "Duplicate entity: %s %s=%s at %s",
-            exc.entity_type, exc.field, exc.value, request.url.path,
+            exc.entity_type,
+            exc.field,
+            exc.value,
+            request.url.path,
         )
         error = ErrorResponse(
             code="DUPLICATE_ENTITY",
@@ -92,12 +95,12 @@ def register_error_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(RepositoryError)
-    async def repository_error_handler(
-        request: Request, exc: RepositoryError
-    ) -> JSONResponse:
+    async def repository_error_handler(request: Request, exc: RepositoryError) -> JSONResponse:
         logger.error(
             "Repository error at %s: %s",
-            request.url.path, exc, exc_info=True,
+            request.url.path,
+            exc,
+            exc_info=True,
         )
         error = ErrorResponse(
             code="DATABASE_ERROR",
@@ -115,7 +118,8 @@ def register_error_handlers(app: FastAPI) -> None:
     ) -> JSONResponse:
         logger.warning(
             "Authentication failed at %s: %s",
-            request.url.path, exc,
+            request.url.path,
+            exc,
         )
         error = ErrorResponse(
             code=exc.code,
@@ -134,7 +138,8 @@ def register_error_handlers(app: FastAPI) -> None:
     ) -> JSONResponse:
         logger.warning(
             "Authorization denied at %s: %s",
-            request.url.path, exc,
+            request.url.path,
+            exc,
         )
         error = ErrorResponse(
             code=exc.code,
@@ -147,12 +152,11 @@ def register_error_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(RateLimitError)
-    async def rate_limit_error_handler(
-        request: Request, exc: RateLimitError
-    ) -> JSONResponse:
+    async def rate_limit_error_handler(request: Request, exc: RateLimitError) -> JSONResponse:
         logger.warning(
             "Rate limit exceeded at %s: %s",
-            request.url.path, exc,
+            request.url.path,
+            exc,
         )
         error = ErrorResponse(
             code=exc.code,
@@ -171,7 +175,8 @@ def register_error_handlers(app: FastAPI) -> None:
     ) -> JSONResponse:
         logger.warning(
             "Validation error at %s: %s",
-            request.url.path, exc,
+            request.url.path,
+            exc,
         )
         error = ErrorResponse(
             code=exc.code,
@@ -190,15 +195,18 @@ def register_error_handlers(app: FastAPI) -> None:
     ) -> JSONResponse:
         errors = []
         for err in exc.errors():
-            errors.append({
-                "field": " -> ".join(str(part) for part in err.get("loc", [])),
-                "message": err.get("msg", ""),
-                "type": err.get("type", ""),
-            })
+            errors.append(
+                {
+                    "field": " -> ".join(str(part) for part in err.get("loc", [])),
+                    "message": err.get("msg", ""),
+                    "type": err.get("type", ""),
+                }
+            )
 
         logger.warning(
             "Validation error at %s: %s",
-            request.url.path, errors,
+            request.url.path,
+            errors,
         )
         error = ErrorResponse(
             code="VALIDATION_ERROR",
@@ -227,12 +235,11 @@ def register_error_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(ValueError)
-    async def value_error_handler(
-        request: Request, exc: ValueError
-    ) -> JSONResponse:
+    async def value_error_handler(request: Request, exc: ValueError) -> JSONResponse:
         logger.warning(
             "Value error at %s: %s",
-            request.url.path, exc,
+            request.url.path,
+            exc,
         )
         error = ErrorResponse(
             code="BAD_REQUEST",
@@ -245,12 +252,12 @@ def register_error_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(Exception)
-    async def unhandled_exception_handler(
-        request: Request, exc: Exception
-    ) -> JSONResponse:
+    async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
         logger.error(
             "Unhandled exception at %s: %s",
-            request.url.path, exc, exc_info=True,
+            request.url.path,
+            exc,
+            exc_info=True,
         )
         error = ErrorResponse(
             code="INTERNAL_ERROR",

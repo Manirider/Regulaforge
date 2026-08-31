@@ -11,8 +11,8 @@ import contextlib
 import hashlib
 import json
 from abc import ABC, abstractmethod
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from regulaforge.application.ports.event_publisher import (
@@ -63,13 +63,13 @@ class ExplanationService:
 
     def __init__(
         self,
-        shap_explainer: Optional[ShapExplainer] = None,
-        lime_explainer: Optional[LimeExplainer] = None,
-        counterfactual_explainer: Optional[CounterfactualExplainer] = None,
-        nl_explainer: Optional[NaturalLanguageExplainer] = None,
-        event_publisher: Optional[EventPublisher] = None,
-        llm_provider: Optional[LLMProvider] = None,
-        model_registry: Optional[ModelRegistry] = None,
+        shap_explainer: ShapExplainer | None = None,
+        lime_explainer: LimeExplainer | None = None,
+        counterfactual_explainer: CounterfactualExplainer | None = None,
+        nl_explainer: NaturalLanguageExplainer | None = None,
+        event_publisher: EventPublisher | None = None,
+        llm_provider: LLMProvider | None = None,
+        model_registry: ModelRegistry | None = None,
         cache_size: int = 500,
     ) -> None:
         self._shap = shap_explainer or ShapExplainer()
@@ -85,7 +85,8 @@ class ExplanationService:
 
         logger.info(
             "ExplanationService initialized: cache_size=%d, event_publisher=%s",
-            cache_size, event_publisher is not None,
+            cache_size,
+            event_publisher is not None,
         )
 
     async def _load_model(self, model_id: str) -> Any:
@@ -114,8 +115,8 @@ class ExplanationService:
         self,
         model_id: str,
         features: dict[str, float],
-        feature_names: Optional[list[str]] = None,
-        request: Optional[ExplanationRequest] = None,
+        feature_names: list[str] | None = None,
+        request: ExplanationRequest | None = None,
     ) -> dict[str, Any]:
         """Generate explanations for a prediction using the full pipeline.
 
@@ -156,7 +157,7 @@ class ExplanationService:
             "natural_language": None,
             "counterfactual": None,
             "visualizations": {},
-            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "generated_at": datetime.now(UTC).isoformat(),
         }
 
         for exp_type in request.explanation_types:
@@ -187,7 +188,9 @@ class ExplanationService:
             except Exception as exc:
                 logger.error(
                     "Failed to generate %s explanation: %s",
-                    exp_type.value, exc, exc_info=True,
+                    exp_type.value,
+                    exc,
+                    exc_info=True,
                 )
                 if self._event_publisher is not None:
                     with contextlib.suppress(EventPublishError):
@@ -218,7 +221,7 @@ class ExplanationService:
     async def get_explanation(
         self,
         explanation_id: UUID,
-    ) -> Optional[Explanation]:
+    ) -> Explanation | None:
         """Retrieve a previously generated explanation by ID.
 
         Args:
@@ -251,10 +254,12 @@ class ExplanationService:
         for _i, pid in enumerate(prediction_ids):
             explanation = self._explanations.get(pid)
             if explanation is None:
-                comparisons.append({
-                    "prediction_id": str(pid),
-                    "status": "not_found",
-                })
+                comparisons.append(
+                    {
+                        "prediction_id": str(pid),
+                        "status": "not_found",
+                    }
+                )
                 continue
 
             exp_dict = explanation.to_dict()
@@ -281,7 +286,7 @@ class ExplanationService:
             "comparisons": comparisons,
             "count": len(comparisons),
             "feature_summary": feature_summary,
-            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "generated_at": datetime.now(UTC).isoformat(),
         }
 
     async def get_feature_importance_overall(
@@ -310,13 +315,19 @@ class ExplanationService:
         result: list[dict[str, Any]] = []
         for fname, contributions in feature_agg.items():
             mean_contrib = float(np_mean(contributions))
-            result.append({
-                "feature_name": fname,
-                "importance": mean_contrib,
-                "abs_importance": abs(mean_contrib),
-                "direction": "positive" if mean_contrib > 0 else "negative" if mean_contrib < 0 else "neutral",
-                "sample_count": len(contributions),
-            })
+            result.append(
+                {
+                    "feature_name": fname,
+                    "importance": mean_contrib,
+                    "abs_importance": abs(mean_contrib),
+                    "direction": "positive"
+                    if mean_contrib > 0
+                    else "negative"
+                    if mean_contrib < 0
+                    else "neutral",
+                    "sample_count": len(contributions),
+                }
+            )
 
         result.sort(key=lambda x: x["abs_importance"], reverse=True)
         return result[:top_n]
@@ -326,7 +337,7 @@ class ExplanationService:
         model_id: str,
         x_sample: dict[str, float],
         desired_outcome: float,
-        feature_ranges: Optional[dict[str, tuple[float, float]]] = None,
+        feature_ranges: dict[str, tuple[float, float]] | None = None,
     ) -> dict[str, Any]:
         """Generate a counterfactual explanation.
 
@@ -340,9 +351,7 @@ class ExplanationService:
             Counterfactual explanation as dict.
         """
         model = await self._load_model(model_id)
-        cf = self._cf.generate_counterfactual(
-            model, x_sample, desired_outcome, feature_ranges
-        )
+        cf = self._cf.generate_counterfactual(model, x_sample, desired_outcome, feature_ranges)
         self._counterfactuals[cf.id] = cf
 
         if self._event_publisher is not None:
@@ -381,7 +390,7 @@ class ExplanationService:
         self,
         model: Any,
         x: Any,
-        feature_names: Optional[list[str]],
+        feature_names: list[str] | None,
         exp_type: ExplanationType,
         request: ExplanationRequest,
     ) -> Explanation:
@@ -405,9 +414,7 @@ class ExplanationService:
             ExplanationType.GRADIENT,
             ExplanationType.ANCHOR,
         ):
-            explanation = self._fallback_explanation(
-                model, x, feature_names, exp_type
-            )
+            explanation = self._fallback_explanation(model, x, feature_names, exp_type)
         else:
             raise ValueError(f"Unsupported explanation type: {exp_type}")
 
@@ -419,7 +426,7 @@ class ExplanationService:
         self,
         model: Any,
         x: Any,
-        feature_names: Optional[list[str]],
+        feature_names: list[str] | None,
         exp_type: ExplanationType,
     ) -> Explanation:
         """Generate a fallback explanation for unsupported types."""
@@ -438,7 +445,7 @@ class ExplanationService:
             explanation_type=exp_type,
             features=[],
             summary=f"{exp_type.value} explanation type is not yet fully implemented. "
-                    f"Using fallback with no feature contributions.",
+            f"Using fallback with no feature contributions.",
             confidence=0.3,
             metadata={
                 "method": "fallback",
@@ -455,16 +462,12 @@ class ExplanationService:
         """Build a deterministic cache key from the request."""
         import numpy as np
 
-        x_hash = hashlib.md5(
-            np.array(x, dtype=float).tobytes()
-        ).hexdigest()
+        x_hash = hashlib.md5(np.array(x, dtype=float).tobytes()).hexdigest()
         model_name = getattr(model, "__class__", type(model)).__name__ if model else "none"
-        req_hash = hashlib.md5(
-            json.dumps(request.to_dict(), sort_keys=True).encode()
-        ).hexdigest()
+        req_hash = hashlib.md5(json.dumps(request.to_dict(), sort_keys=True).encode()).hexdigest()
         return f"{model_name}:{x_hash}:{req_hash}"
 
-    def _check_cache(self, key: str) -> Optional[dict[str, Any]]:
+    def _check_cache(self, key: str) -> dict[str, Any] | None:
         """Check if a cached result exists for the given key."""
         return self._cache.get(key)
 
@@ -494,4 +497,4 @@ def np_std(values: list[float]) -> float:
         return 0.0
     mean = np_mean(values)
     variance = sum((v - mean) ** 2 for v in values) / len(values)
-    return variance ** 0.5
+    return variance**0.5

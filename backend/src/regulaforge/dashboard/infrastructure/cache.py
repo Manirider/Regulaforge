@@ -7,7 +7,7 @@ get-or-compute pattern for efficient data retrieval.
 
 import json
 from collections.abc import Callable, Coroutine
-from typing import Any, Optional, TypeVar
+from typing import Any, TypeVar
 
 from regulaforge.config.logging import get_logger
 from regulaforge.config.settings import settings
@@ -47,6 +47,7 @@ class DashboardCache:
         """
         try:
             import redis.asyncio as aioredis
+
             self._redis = aioredis.from_url(
                 str(settings.cache.url),
                 max_connections=settings.cache.max_connections,
@@ -84,7 +85,7 @@ class DashboardCache:
         self,
         cache_key: str,
         compute_func: Callable[[], Coroutine[Any, Any, T]],
-        ttl: Optional[int] = None,
+        ttl: int | None = None,
     ) -> T:
         """Retrieve from cache or compute and cache.
 
@@ -126,7 +127,7 @@ class DashboardCache:
 
         return value
 
-    async def get(self, cache_key: str) -> Optional[Any]:
+    async def get(self, cache_key: str) -> Any | None:
         """Get a value from cache without computing.
 
         Args:
@@ -153,7 +154,7 @@ class DashboardCache:
         self,
         cache_key: str,
         value: Any,
-        ttl: Optional[int] = None,
+        ttl: int | None = None,
     ) -> None:
         """Set a value in cache.
 
@@ -191,9 +192,7 @@ class DashboardCache:
             cursor = 0
             deleted_count = 0
             while True:
-                cursor, keys = await self._redis.scan(
-                    cursor=cursor, match=pattern, count=100
-                )
+                cursor, keys = await self._redis.scan(cursor=cursor, match=pattern, count=100)
                 if keys:
                     await self._redis.delete(*keys)
                     deleted_count += len(keys)
@@ -203,7 +202,8 @@ class DashboardCache:
             if deleted_count > 0:
                 logger.info(
                     "Invalidated %d cache entries for tenant %s",
-                    deleted_count, tenant_id,
+                    deleted_count,
+                    tenant_id,
                 )
 
             global_cache_key = self._make_key(f"compliance_overview:{tenant_id}")
@@ -215,7 +215,8 @@ class DashboardCache:
         except Exception as e:
             logger.warning(
                 "Cache invalidation error for tenant %s: %s",
-                tenant_id, e,
+                tenant_id,
+                e,
             )
 
     async def clear_all(self) -> None:
@@ -231,9 +232,7 @@ class DashboardCache:
             cursor = 0
             deleted_count = 0
             while True:
-                cursor, keys = await self._redis.scan(
-                    cursor=cursor, match=pattern, count=100
-                )
+                cursor, keys = await self._redis.scan(cursor=cursor, match=pattern, count=100)
                 if keys:
                     await self._redis.delete(*keys)
                     deleted_count += len(keys)

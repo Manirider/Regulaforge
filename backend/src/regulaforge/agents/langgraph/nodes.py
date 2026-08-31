@@ -14,7 +14,9 @@ NODE_RUN_TIMEOUT_SECONDS = 300
 
 
 class AgentNodeError(Exception):
-    def __init__(self, agent_name: str, message: str, original_error: Optional[Exception] = None) -> None:
+    def __init__(
+        self, agent_name: str, message: str, original_error: Exception | None = None
+    ) -> None:
         self.agent_name = agent_name
         self.original_error = original_error
         super().__init__(f"[{agent_name}] {message}")
@@ -124,17 +126,16 @@ async def _run_agent_node(
             "passed": agent_state.evaluation.passed if agent_state.evaluation else False,
             "confidence": {
                 "overall": agent_state.confidence.overall,
-            } if agent_state.confidence else {},
+            }
+            if agent_state.confidence
+            else {},
             "feedback": agent_state.evaluation.feedback if agent_state.evaluation else [],
         },
         "reasoning": [
             {"step": s.step_number, "description": s.description, "output": s.output}
             for s in agent_state.reasoning_trace
         ],
-        "tool_calls": [
-            {"tool": tc.tool_name, "error": tc.error}
-            for tc in agent_state.tool_calls
-        ],
+        "tool_calls": [{"tool": tc.tool_name, "error": tc.error} for tc in agent_state.tool_calls],
         "fallback_used": agent_state.fallback_used,
     }
 
@@ -163,7 +164,10 @@ async def finalize_node(state: AgentWorkflowState) -> AgentWorkflowState:
 
     logger.info(
         "Workflow completed for task %s: status=%s, time=%.2fs, errors=%d",
-        task.id, task.status.value, elapsed, len(state["errors"]),
+        task.id,
+        task.status.value,
+        elapsed,
+        len(state["errors"]),
     )
 
     return state

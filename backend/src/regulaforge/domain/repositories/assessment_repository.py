@@ -75,7 +75,9 @@ class AssessmentRepository(SearchableRepository[ComplianceAssessment], ABC):
         ...
 
     @abstractmethod
-    async def get_overdue(self, page: int = 1, page_size: int = 20) -> tuple[list[ComplianceAssessment], int]:
+    async def get_overdue(
+        self, page: int = 1, page_size: int = 20
+    ) -> tuple[list[ComplianceAssessment], int]:
         """Get assessments past their due date.
 
         Args:
@@ -88,9 +90,7 @@ class AssessmentRepository(SearchableRepository[ComplianceAssessment], ABC):
         ...
 
     @abstractmethod
-    async def get_compliance_summary(
-        self, entity_id: UUID
-    ) -> dict:
+    async def get_compliance_summary(self, entity_id: UUID) -> dict:
         """Get compliance summary statistics for an entity.
 
         Args:

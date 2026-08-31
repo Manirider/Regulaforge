@@ -6,8 +6,8 @@ using SQLAlchemy async sessions for PostgreSQL persistence.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Select, and_, func, select
@@ -59,7 +59,7 @@ class SqlAlchemyAgentTaskRepository(AgentTaskRepository):
             logger.error("Failed to save task %s: %s", task.id, exc, exc_info=True)
             raise RuntimeError(f"Failed to save task: {exc}") from exc
 
-    async def get_by_id(self, task_id: UUID) -> Optional[AgentTask]:
+    async def get_by_id(self, task_id: UUID) -> AgentTask | None:
         try:
             model = await self._session.get(AgentTaskModel, task_id)
             if model is None:
@@ -71,7 +71,7 @@ class SqlAlchemyAgentTaskRepository(AgentTaskRepository):
 
     async def search(
         self,
-        filters: Optional[dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
         page: int = DEFAULT_PAGE,
         page_size: int = DEFAULT_PAGE_SIZE,
     ) -> tuple[list[AgentTask], int]:
@@ -87,7 +87,11 @@ class SqlAlchemyAgentTaskRepository(AgentTaskRepository):
             total_count = total_result.scalar_one()
 
             offset = (page - 1) * page_size
-            paginated_query = query.order_by(AgentTaskModel.priority.desc(), AgentTaskModel.created_at.desc()).offset(offset).limit(page_size)  # noqa: E501
+            paginated_query = (
+                query.order_by(AgentTaskModel.priority.desc(), AgentTaskModel.created_at.desc())
+                .offset(offset)
+                .limit(page_size)
+            )
             result = await self._session.execute(paginated_query)
             models = result.scalars().all()
 
@@ -121,16 +125,18 @@ class SqlAlchemyAgentTaskRepository(AgentTaskRepository):
             models = result.scalars().all()
             return [self._model_to_task(m) for m in models]
         except Exception as exc:
-            logger.error("Failed to get pending tasks for %s: %s", agent_type.value, exc, exc_info=True)
+            logger.error(
+                "Failed to get pending tasks for %s: %s", agent_type.value, exc, exc_info=True
+            )
             raise RuntimeError(f"Failed to get pending tasks: {exc}") from exc
 
     async def update_status(
         self,
         task_id: UUID,
         status: TaskStatus,
-        error: Optional[str] = None,
-        output_data: Optional[dict[str, Any]] = None,
-    ) -> Optional[AgentTask]:
+        error: str | None = None,
+        output_data: dict[str, Any] | None = None,
+    ) -> AgentTask | None:
         try:
             model = await self._session.get(AgentTaskModel, task_id)
             if model is None:
@@ -142,9 +148,9 @@ class SqlAlchemyAgentTaskRepository(AgentTaskRepository):
             if output_data is not None:
                 model.output_data = output_data
             if status == TaskStatus.IN_PROGRESS:
-                model.started_at = datetime.now(timezone.utc)
+                model.started_at = datetime.now(UTC)
             if status in (TaskStatus.COMPLETED, TaskStatus.FAILED, TaskStatus.CANCELLED):
-                model.completed_at = datetime.now(timezone.utc)
+                model.completed_at = datetime.now(UTC)
 
             await self._session.flush()
             logger.debug("Task %s status updated to %s", task_id, status.value)
@@ -155,14 +161,18 @@ class SqlAlchemyAgentTaskRepository(AgentTaskRepository):
 
     async def get_by_correlation_id(self, correlation_id: str) -> list[AgentTask]:
         try:
-            query = select(AgentTaskModel).where(
-                AgentTaskModel.correlation_id == correlation_id
-            ).order_by(AgentTaskModel.created_at.asc())
+            query = (
+                select(AgentTaskModel)
+                .where(AgentTaskModel.correlation_id == correlation_id)
+                .order_by(AgentTaskModel.created_at.asc())
+            )
             result = await self._session.execute(query)
             models = result.scalars().all()
             return [self._model_to_task(m) for m in models]
         except Exception as exc:
-            logger.error("Failed to get tasks by correlation_id %s: %s", correlation_id, exc, exc_info=True)
+            logger.error(
+                "Failed to get tasks by correlation_id %s: %s", correlation_id, exc, exc_info=True
+            )
             raise RuntimeError(f"Failed to get tasks by correlation_id: {exc}") from exc
 
     def _build_search_query(self, filters: dict[str, Any]) -> Select:
@@ -206,7 +216,11 @@ class SqlAlchemyAgentTaskRepository(AgentTaskRepository):
         if created_before is not None:
             conditions.append(AgentTaskModel.created_at <= created_before)
 
-        return select(AgentTaskModel).where(and_(*conditions)) if conditions else select(AgentTaskModel)
+        return (
+            select(AgentTaskModel).where(and_(*conditions))
+            if conditions
+            else select(AgentTaskModel)
+        )
 
     @staticmethod
     def _task_to_model(task: AgentTask) -> AgentTaskModel:
@@ -282,7 +296,7 @@ class SqlAlchemyWorkflowExecutionRepository(WorkflowExecutionRepository):
             logger.error("Failed to save execution %s: %s", execution.id, exc, exc_info=True)
             raise RuntimeError(f"Failed to save execution: {exc}") from exc
 
-    async def get_by_id(self, execution_id: UUID) -> Optional[WorkflowExecution]:
+    async def get_by_id(self, execution_id: UUID) -> WorkflowExecution | None:
         try:
             model = await self._session.get(WorkflowExecutionModel, execution_id)
             if model is None:
@@ -294,7 +308,7 @@ class SqlAlchemyWorkflowExecutionRepository(WorkflowExecutionRepository):
 
     async def search(
         self,
-        filters: Optional[dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
         page: int = DEFAULT_PAGE,
         page_size: int = DEFAULT_PAGE_SIZE,
     ) -> tuple[list[WorkflowExecution], int]:
@@ -310,9 +324,11 @@ class SqlAlchemyWorkflowExecutionRepository(WorkflowExecutionRepository):
             total_count = total_result.scalar_one()
 
             offset = (page - 1) * page_size
-            paginated_query = query.order_by(
-                WorkflowExecutionModel.created_at.desc()
-            ).offset(offset).limit(page_size)
+            paginated_query = (
+                query.order_by(WorkflowExecutionModel.created_at.desc())
+                .offset(offset)
+                .limit(page_size)
+            )
             result = await self._session.execute(paginated_query)
             models = result.scalars().all()
 
@@ -329,7 +345,7 @@ class SqlAlchemyWorkflowExecutionRepository(WorkflowExecutionRepository):
         execution_id: UUID,
         step: int,
         result: dict[str, Any],
-    ) -> Optional[WorkflowExecution]:
+    ) -> WorkflowExecution | None:
         try:
             model = await self._session.get(WorkflowExecutionModel, execution_id)
             if model is None:
@@ -349,9 +365,11 @@ class SqlAlchemyWorkflowExecutionRepository(WorkflowExecutionRepository):
 
     async def get_running(self) -> list[WorkflowExecution]:
         try:
-            query = select(WorkflowExecutionModel).where(
-                WorkflowExecutionModel.status == TaskStatus.IN_PROGRESS.value
-            ).order_by(WorkflowExecutionModel.created_at.asc())
+            query = (
+                select(WorkflowExecutionModel)
+                .where(WorkflowExecutionModel.status == TaskStatus.IN_PROGRESS.value)
+                .order_by(WorkflowExecutionModel.created_at.asc())
+            )
             result = await self._session.execute(query)
             models = result.scalars().all()
             return [self._model_to_execution(m) for m in models]
@@ -381,7 +399,11 @@ class SqlAlchemyWorkflowExecutionRepository(WorkflowExecutionRepository):
         if started_before is not None:
             conditions.append(WorkflowExecutionModel.started_at <= started_before)
 
-        return select(WorkflowExecutionModel).where(and_(*conditions)) if conditions else select(WorkflowExecutionModel)
+        return (
+            select(WorkflowExecutionModel).where(and_(*conditions))
+            if conditions
+            else select(WorkflowExecutionModel)
+        )
 
     @staticmethod
     def _execution_to_model(execution: WorkflowExecution) -> WorkflowExecutionModel:

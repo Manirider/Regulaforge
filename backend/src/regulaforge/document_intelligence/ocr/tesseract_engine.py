@@ -22,6 +22,7 @@ from regulaforge.document_intelligence.ocr.base import (
 DEFAULT_LANGUAGE = "eng"
 DEFAULT_PSM = 3  # Fully automatic page segmentation
 
+
 class TesseractEngine(OcrEngine):
     """OCR engine backed by Tesseract 5.x via ``pytesseract``.
 
@@ -55,7 +56,9 @@ class TesseractEngine(OcrEngine):
         try:
             result = subprocess.run(
                 ["tesseract", "--version"],
-                capture_output=True, text=True, timeout=10,
+                capture_output=True,
+                text=True,
+                timeout=10,
             )
             self._available = result.returncode == 0
         except (FileNotFoundError, subprocess.TimeoutExpired):
@@ -111,9 +114,7 @@ class TesseractEngine(OcrEngine):
             language=lang,
         )
 
-    async def recognize_multi(
-        self, image_paths: list[Path], **kwargs: object
-    ) -> OcrResult:
+    async def recognize_multi(self, image_paths: list[Path], **kwargs: object) -> OcrResult:
         pages: list[OcrPageResult] = []
         full_text_parts: list[str] = []
         confidences: list[float] = []

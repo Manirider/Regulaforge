@@ -4,8 +4,8 @@ Provides data access layer for dashboard configurations, compliance
 snapshots, and activity records using SQLAlchemy async sessions.
 """
 
-from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import and_, func, select
@@ -30,7 +30,7 @@ logger = get_logger(__name__)
 class DashboardConfigRepository:
     """Repository for dashboard configuration persistence."""
 
-    async def get_by_id(self, config_id: str) -> Optional[DashboardConfig]:
+    async def get_by_id(self, config_id: str) -> DashboardConfig | None:
         """Get a dashboard configuration by its ID.
 
         Args:
@@ -40,9 +40,7 @@ class DashboardConfigRepository:
             DashboardConfig if found, None otherwise.
         """
         async for session in get_session():
-            stmt = select(DashboardConfigModel).where(
-                DashboardConfigModel.id == UUID(config_id)
-            )
+            stmt = select(DashboardConfigModel).where(DashboardConfigModel.id == UUID(config_id))
             result = await session.execute(stmt)
             model = result.scalar_one_or_none()
             if not model:
@@ -74,7 +72,7 @@ class DashboardConfigRepository:
             models = result.scalars().all()
             return [self._model_to_domain(m) for m in models]
 
-    async def get_default(self, tenant_id: str) -> Optional[DashboardConfig]:
+    async def get_default(self, tenant_id: str) -> DashboardConfig | None:
         """Get the default dashboard configuration for a tenant.
 
         Args:
@@ -121,7 +119,7 @@ class DashboardConfigRepository:
             logger.info("Dashboard config %s saved for tenant %s", model.id, config.tenant_id)
             return str(model.id)
 
-    async def update(self, config_id: str, updates: dict[str, Any]) -> Optional[DashboardConfig]:
+    async def update(self, config_id: str, updates: dict[str, Any]) -> DashboardConfig | None:
         """Update an existing dashboard configuration.
 
         Args:
@@ -132,9 +130,7 @@ class DashboardConfigRepository:
             Updated DashboardConfig if found, None otherwise.
         """
         async for session in get_session():
-            stmt = select(DashboardConfigModel).where(
-                DashboardConfigModel.id == UUID(config_id)
-            )
+            stmt = select(DashboardConfigModel).where(DashboardConfigModel.id == UUID(config_id))
             result = await session.execute(stmt)
             model = result.scalar_one_or_none()
             if not model:
@@ -157,10 +153,7 @@ class DashboardConfigRepository:
         Returns:
             Corresponding DashboardConfig domain object.
         """
-        widgets = [
-            DashboardWidget(**w) if isinstance(w, dict) else w
-            for w in (model.layout or [])
-        ]
+        widgets = [DashboardWidget(**w) if isinstance(w, dict) else w for w in (model.layout or [])]
         return DashboardConfig(
             id=str(model.id),
             name=model.name,
@@ -176,7 +169,7 @@ class DashboardConfigRepository:
 class ComplianceSnapshotRepository:
     """Repository for compliance snapshot persistence."""
 
-    async def get_by_id(self, snapshot_id: str) -> Optional[ComplianceSnapshot]:
+    async def get_by_id(self, snapshot_id: str) -> ComplianceSnapshot | None:
         """Get a snapshot by its ID.
 
         Args:
@@ -195,7 +188,7 @@ class ComplianceSnapshotRepository:
                 return None
             return self._model_to_domain(model)
 
-    async def get_latest(self, tenant_id: str) -> Optional[ComplianceSnapshot]:
+    async def get_latest(self, tenant_id: str) -> ComplianceSnapshot | None:
         """Get the most recent snapshot for a tenant.
 
         Args:
@@ -231,7 +224,7 @@ class ComplianceSnapshotRepository:
         Returns:
             List of ComplianceSnapshot objects in chronological order.
         """
-        since = datetime.now(timezone.utc) - timedelta(days=days)
+        since = datetime.now(UTC) - timedelta(days=days)
         async for session in get_session():
             stmt = (
                 select(ComplianceSnapshotModel)
@@ -281,7 +274,8 @@ class ComplianceSnapshotRepository:
             await session.flush()
             logger.info(
                 "Compliance snapshot %s saved for tenant %s",
-                model.id, tenant_id,
+                model.id,
+                tenant_id,
             )
             return str(model.id)
 
@@ -420,8 +414,7 @@ class DashboardActivityRepository:
 
             offset = (page - 1) * page_size
             stmt = (
-                base_query
-                .order_by(DashboardActivityModel.timestamp.desc())
+                base_query.order_by(DashboardActivityModel.timestamp.desc())
                 .offset(offset)
                 .limit(page_size)
             )
@@ -444,7 +437,7 @@ class DashboardActivityRepository:
         Returns:
             List of DashboardActivity objects for the user.
         """
-        since = datetime.now(timezone.utc) - timedelta(days=days)
+        since = datetime.now(UTC) - timedelta(days=days)
         async for session in get_session():
             stmt = (
                 select(DashboardActivityModel)

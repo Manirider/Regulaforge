@@ -2,9 +2,7 @@
 
 import asyncio
 import fnmatch
-import logging
 from collections.abc import Awaitable, Callable
-from typing import Optional
 
 from regulaforge.application.ports.event_publisher import EventPublisher
 from regulaforge.config.logging import get_logger
@@ -94,6 +92,7 @@ class EventBus(EventPublisher):
 
     async def publish_delayed(self, event: DomainEvent, delay_seconds: int) -> None:
         """Publish an event after a delay."""
+
         async def _delayed():
             await asyncio.sleep(delay_seconds)
             await self.publish(event)

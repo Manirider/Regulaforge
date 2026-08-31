@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.graphrag.domain.enums import TemporalRelation
 from regulaforge.graphrag.domain.models import TemporalEvent, TemporalQuery
@@ -30,8 +30,8 @@ class TemporalGraphService:
     async def get_timeline(
         self,
         entity_name: str,
-        start_date: Optional[datetime] = None,
-        end_date: Optional[datetime] = None,
+        start_date: datetime | None = None,
+        end_date: datetime | None = None,
     ) -> list[dict[str, Any]]:
         tq = TemporalQuery(
             start_date=start_date,
@@ -63,7 +63,7 @@ class TemporalGraphService:
         self,
         start: datetime,
         end: datetime,
-        event_types: Optional[list[str]] = None,
+        event_types: list[str] | None = None,
     ) -> list[TemporalEvent]:
         tq = TemporalQuery(
             start_date=start,
@@ -79,8 +79,12 @@ class TemporalGraphService:
                     TemporalEvent(
                         id=te.get("id", ""),
                         name=te.get("name", ""),
-                        date=datetime.fromisoformat(te.get("date")) if isinstance(te.get("date"), str) else datetime.utcnow(),  # noqa: E501
-                        end_date=datetime.fromisoformat(te.get("end_date")) if isinstance(te.get("end_date"), str) and te.get("end_date") else None,  # noqa: E501
+                        date=datetime.fromisoformat(te.get("date"))
+                        if isinstance(te.get("date"), str)
+                        else datetime.utcnow(),
+                        end_date=datetime.fromisoformat(te.get("end_date"))
+                        if isinstance(te.get("end_date"), str) and te.get("end_date")
+                        else None,
                         description=te.get("description"),
                         event_type=te.get("event_type"),
                     )

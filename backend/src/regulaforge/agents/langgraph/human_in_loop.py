@@ -1,11 +1,9 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 from langgraph.types import interrupt
 
-from regulaforge.agents.application.human_approval import HumanApprovalAgent
 from regulaforge.agents.langgraph.state import AgentWorkflowState
 
 logger = logging.getLogger(__name__)

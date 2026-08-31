@@ -8,33 +8,33 @@ layer to make decisions about duplicate avoidance, version bumping, and
 integrity enforcement.
 """
 
+from regulaforge.ingestion.detectors.duplicate import (
+    DuplicateDetector,
+    DuplicateLevel,
+    DuplicateResult,
+)
 from regulaforge.ingestion.detectors.fingerprint import (
     Fingerprint,
     FingerprintDetector,
     SimHashComparator,
 )
-from regulaforge.ingestion.detectors.duplicate import (
-    DuplicateDetector,
-    DuplicateResult,
-    DuplicateLevel,
-)
+from regulaforge.ingestion.detectors.hash_verifier import HashAlgorithm, HashVerifier
 from regulaforge.ingestion.detectors.version import (
-    VersionDetector,
-    VersionChange,
     ChangeType,
+    VersionChange,
+    VersionDetector,
 )
-from regulaforge.ingestion.detectors.hash_verifier import HashVerifier, HashAlgorithm
 
 __all__ = [
+    "ChangeType",
+    "DuplicateDetector",
+    "DuplicateLevel",
+    "DuplicateResult",
     "Fingerprint",
     "FingerprintDetector",
-    "SimHashComparator",
-    "DuplicateDetector",
-    "DuplicateResult",
-    "DuplicateLevel",
-    "VersionDetector",
-    "VersionChange",
-    "ChangeType",
-    "HashVerifier",
     "HashAlgorithm",
+    "HashVerifier",
+    "SimHashComparator",
+    "VersionChange",
+    "VersionDetector",
 ]

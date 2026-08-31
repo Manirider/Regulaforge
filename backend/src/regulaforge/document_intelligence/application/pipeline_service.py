@@ -7,14 +7,18 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from regulaforge.document_intelligence.application.chunking_service import ChunkingService
-from regulaforge.document_intelligence.application.classification_service import ClassificationService
+from regulaforge.document_intelligence.application.classification_service import (
+    ClassificationService,
+)
+from regulaforge.document_intelligence.application.enums import ProcessingStatus
 from regulaforge.document_intelligence.application.metadata_service import MetadataService
+from regulaforge.document_intelligence.application.models import PipelineResult, SemanticMetadata
 from regulaforge.document_intelligence.application.ner_service import NERService
 from regulaforge.document_intelligence.application.ocr_service import OCRService
-from regulaforge.document_intelligence.application.relation_extraction import RelationExtractionService
+from regulaforge.document_intelligence.application.relation_extraction import (
+    RelationExtractionService,
+)
 from regulaforge.document_intelligence.application.table_extraction import TableExtractionService
-from regulaforge.document_intelligence.application.enums import ProcessingStatus
-from regulaforge.document_intelligence.application.models import PipelineResult, SemanticMetadata
 from regulaforge.document_intelligence.domain.enums import DocumentType
 from regulaforge.document_intelligence.infrastructure.layout.layout_analyzer import LayoutAnalyzer
 from regulaforge.document_intelligence.infrastructure.pdf.pdf_processor import PDFProcessor
@@ -222,7 +226,10 @@ class DocumentIntelligencePipeline:
     def _extract_forms(self, elements: list[Any]) -> list[Any]:
         from uuid import uuid4
 
-        from regulaforge.document_intelligence.application.models import ConfidenceScore, FormElement
+        from regulaforge.document_intelligence.application.models import (
+            ConfidenceScore,
+            FormElement,
+        )
 
         forms: list[Any] = []
         form_elements = [e for e in elements if e.element_type.value == "form"]
@@ -247,10 +254,12 @@ class DocumentIntelligencePipeline:
         for _i, line in enumerate(lines):
             stripped = line.strip()
             if re.match(r"^[\d]+[.)]\s", stripped):
-                items.append(ListItem(text=stripped, level=0, ordinal=stripped.split(".")[0], page=0))
+                items.append(
+                    ListItem(text=stripped, level=0, ordinal=stripped.split(".")[0], page=0)
+                )
             elif re.match(r"^[a-zA-Z][.)]\s", stripped):
                 items.append(ListItem(text=stripped, level=1, ordinal=stripped[0], page=0))
-            elif stripped.startswith("- ") or stripped.startswith("* "):  # noqa: SIM114
+            elif stripped.startswith("- ") or stripped.startswith("* "):
                 items.append(ListItem(text=stripped[2:], level=2, page=0))
             elif stripped.startswith("• "):
                 items.append(ListItem(text=stripped[2:], level=2, page=0))

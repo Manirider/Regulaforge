@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 import pandas as pd
 
@@ -23,11 +23,11 @@ logger = logging.getLogger(__name__)
 class RiskClassificationPipeline(PipelineBase):
     def __init__(
         self,
-        feature_store: Optional[FeatureStore] = None,
-        trainer: Optional[ModelTrainer] = None,
-        evaluator: Optional[Evaluator] = None,
-        registry: Optional[ModelRegistry] = None,
-        validator: Optional[CrossValidator] = None,
+        feature_store: FeatureStore | None = None,
+        trainer: ModelTrainer | None = None,
+        evaluator: Evaluator | None = None,
+        registry: ModelRegistry | None = None,
+        validator: CrossValidator | None = None,
     ) -> None:
         self.feature_store = feature_store or FeatureStore()
         self.trainer = trainer or ModelTrainer()
@@ -41,20 +41,66 @@ class RiskClassificationPipeline(PipelineBase):
 
     def build_feature_set(self) -> FeatureSet:
         features = [
-            Feature(name="amount", feature_type=FeatureType.NUMERICAL, description="Transaction amount"),
-            Feature(name="threshold", feature_type=FeatureType.NUMERICAL, description="Risk threshold"),
-            Feature(name="past_due_days", feature_type=FeatureType.NUMERICAL, description="Days past due"),
-            Feature(name="credit_score", feature_type=FeatureType.NUMERICAL, description="Credit score"),
-            Feature(name="transaction_count", feature_type=FeatureType.NUMERICAL, description="Transaction count"),
-            Feature(name="has_collateral", feature_type=FeatureType.BOOLEAN, description="Has collateral"),
-            Feature(name="industry_code", feature_type=FeatureType.CATEGORICAL, description="Industry code"),
-            Feature(name="region", feature_type=FeatureType.CATEGORICAL, description="Geographic region"),
-            Feature(name="amount_to_threshold_ratio", feature_type=FeatureType.NUMERICAL, description="Amount / threshold"),  # noqa: E501
-            Feature(name="past_due_weeks", feature_type=FeatureType.NUMERICAL, description="Past due in weeks"),
-            Feature(name="is_past_due", feature_type=FeatureType.BOOLEAN, description="Is past due flag"),
-            Feature(name="log_past_due_days", feature_type=FeatureType.NUMERICAL, description="Log past due days"),
-            Feature(name="log_transaction_count", feature_type=FeatureType.NUMERICAL, description="Log transaction count"),  # noqa: E501
-            Feature(name="credit_score_binned", feature_type=FeatureType.NUMERICAL, description="Binned credit score"),
+            Feature(
+                name="amount", feature_type=FeatureType.NUMERICAL, description="Transaction amount"
+            ),
+            Feature(
+                name="threshold", feature_type=FeatureType.NUMERICAL, description="Risk threshold"
+            ),
+            Feature(
+                name="past_due_days",
+                feature_type=FeatureType.NUMERICAL,
+                description="Days past due",
+            ),
+            Feature(
+                name="credit_score", feature_type=FeatureType.NUMERICAL, description="Credit score"
+            ),
+            Feature(
+                name="transaction_count",
+                feature_type=FeatureType.NUMERICAL,
+                description="Transaction count",
+            ),
+            Feature(
+                name="has_collateral",
+                feature_type=FeatureType.BOOLEAN,
+                description="Has collateral",
+            ),
+            Feature(
+                name="industry_code",
+                feature_type=FeatureType.CATEGORICAL,
+                description="Industry code",
+            ),
+            Feature(
+                name="region", feature_type=FeatureType.CATEGORICAL, description="Geographic region"
+            ),
+            Feature(
+                name="amount_to_threshold_ratio",
+                feature_type=FeatureType.NUMERICAL,
+                description="Amount / threshold",
+            ),
+            Feature(
+                name="past_due_weeks",
+                feature_type=FeatureType.NUMERICAL,
+                description="Past due in weeks",
+            ),
+            Feature(
+                name="is_past_due", feature_type=FeatureType.BOOLEAN, description="Is past due flag"
+            ),
+            Feature(
+                name="log_past_due_days",
+                feature_type=FeatureType.NUMERICAL,
+                description="Log past due days",
+            ),
+            Feature(
+                name="log_transaction_count",
+                feature_type=FeatureType.NUMERICAL,
+                description="Log transaction count",
+            ),
+            Feature(
+                name="credit_score_binned",
+                feature_type=FeatureType.NUMERICAL,
+                description="Binned credit score",
+            ),
         ]
         return FeatureSet(
             name="risk_classification_v1",
@@ -73,7 +119,7 @@ class RiskClassificationPipeline(PipelineBase):
         x_test: pd.DataFrame,
         y_test: pd.Series,
         model_type: ModelType = ModelType.XGBOOST,
-        hyperparameters: Optional[dict[str, Any]] = None,
+        hyperparameters: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         x_train_fe = _convert_categorical(self.prepare_features(x_train))
         x_test_fe = _convert_categorical(self.prepare_features(x_test))

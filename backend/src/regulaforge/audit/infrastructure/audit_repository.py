@@ -9,7 +9,7 @@ from __future__ import annotations
 import csv
 import io
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Select, and_, func, select
@@ -65,8 +65,10 @@ class SqlAlchemyAuditRepository:
             await self._session.flush()
             logger.debug(
                 "Audit entry saved: action=%s actor=%s resource=%s:%s",
-                entry.action.value, entry.actor_email,
-                entry.resource_type, entry.resource_id,
+                entry.action.value,
+                entry.actor_email,
+                entry.resource_type,
+                entry.resource_id,
             )
             return entry
         except Exception as exc:
@@ -75,7 +77,7 @@ class SqlAlchemyAuditRepository:
 
     async def search(
         self,
-        filters: Optional[dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
         sort_by: str = "timestamp",
         sort_order: str = "desc",
         page: int = DEFAULT_PAGE,
@@ -127,7 +129,10 @@ class SqlAlchemyAuditRepository:
             entries = [self._model_to_entry(model) for model in models]
             logger.debug(
                 "Audit search returned %d of %d results (page=%d, page_size=%d)",
-                len(entries), total_count, page, page_size,
+                len(entries),
+                total_count,
+                page,
+                page_size,
             )
             return entries, total_count
         except ValueError:
@@ -138,7 +143,7 @@ class SqlAlchemyAuditRepository:
 
     async def count(
         self,
-        filters: Optional[dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
     ) -> int:
         """Count audit entries matching the given filters.
 
@@ -203,11 +208,23 @@ class SqlAlchemyAuditRepository:
 
             output = io.StringIO()
             writer = csv.writer(output)
-            writer.writerow([
-                "id", "action", "actor_id", "actor_email", "tenant_id",
-                "resource_type", "resource_id", "details", "changes",
-                "ip_address", "user_agent", "correlation_id", "timestamp",
-            ])
+            writer.writerow(
+                [
+                    "id",
+                    "action",
+                    "actor_id",
+                    "actor_email",
+                    "tenant_id",
+                    "resource_type",
+                    "resource_id",
+                    "details",
+                    "changes",
+                    "ip_address",
+                    "user_agent",
+                    "correlation_id",
+                    "timestamp",
+                ]
+            )
 
             offset = 0
             while True:
@@ -219,33 +236,39 @@ class SqlAlchemyAuditRepository:
                     break
 
                 for model in models:
-                    writer.writerow([
-                        str(model.id),
-                        model.action,
-                        str(model.actor_id),
-                        model.actor_email,
-                        str(model.tenant_id),
-                        model.resource_type,
-                        model.resource_id,
-                        str(model.details or {}),
-                        str(model.changes or {}),
-                        model.ip_address or "",
-                        model.user_agent or "",
-                        model.correlation_id or "",
-                        model.timestamp.isoformat(),
-                    ])
+                    writer.writerow(
+                        [
+                            str(model.id),
+                            model.action,
+                            str(model.actor_id),
+                            model.actor_email,
+                            str(model.tenant_id),
+                            model.resource_type,
+                            model.resource_id,
+                            str(model.details or {}),
+                            str(model.changes or {}),
+                            model.ip_address or "",
+                            model.user_agent or "",
+                            model.correlation_id or "",
+                            model.timestamp.isoformat(),
+                        ]
+                    )
 
                 offset += len(models)
                 logger.debug(
                     "Export batch: %d records written (offset=%d)",
-                    len(models), offset,
+                    len(models),
+                    offset,
                 )
 
             csv_content = output.getvalue()
             output.close()
             logger.info(
                 "Audit export completed: tenant=%s, range=%s..%s, total=%d",
-                tenant_id, start_date.isoformat(), end_date.isoformat(), offset,
+                tenant_id,
+                start_date.isoformat(),
+                end_date.isoformat(),
+                offset,
             )
             return csv_content
         except ValueError:
@@ -300,7 +323,9 @@ class SqlAlchemyAuditRepository:
         if end_date is not None:
             conditions.append(AuditLogModel.timestamp < end_date)
 
-        return select(AuditLogModel).where(and_(*conditions)) if conditions else select(AuditLogModel)
+        return (
+            select(AuditLogModel).where(and_(*conditions)) if conditions else select(AuditLogModel)
+        )
 
     @staticmethod
     def _model_to_entry(model: AuditLogModel) -> AuditEntry:

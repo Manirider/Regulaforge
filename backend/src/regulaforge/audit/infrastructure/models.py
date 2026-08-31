@@ -4,7 +4,7 @@ Provides persistent storage for audit trail entries with
 proper indexing for common query patterns.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from sqlalchemy import JSON as SA_JSON
@@ -93,7 +93,7 @@ class AuditLogModel(Base):
     timestamp: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         index=True,
         comment="When the action occurred (UTC)",
     )

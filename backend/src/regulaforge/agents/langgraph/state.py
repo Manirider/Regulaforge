@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import time
-from typing import Any, Optional, TypedDict
+from typing import Any, TypedDict
 
 from regulaforge.agents.domain.enums import AgentRole, RoutingDecision
 from regulaforge.agents.domain.models import AgentState, Task
@@ -9,17 +9,17 @@ from regulaforge.agents.domain.models import AgentState, Task
 
 class AgentWorkflowState(TypedDict, total=False):
     task: Task
-    supervisor_state: Optional[AgentState]
-    monitoring_state: Optional[AgentState]
-    knowledge_graph_state: Optional[AgentState]
-    risk_prediction_state: Optional[AgentState]
-    clause_drafting_state: Optional[AgentState]
-    legal_state: Optional[AgentState]
-    audit_state: Optional[AgentState]
-    notification_state: Optional[AgentState]
-    human_approval_state: Optional[AgentState]
-    routing_decision: Optional[RoutingDecision]
-    current_agent: Optional[AgentRole]
+    supervisor_state: AgentState | None
+    monitoring_state: AgentState | None
+    knowledge_graph_state: AgentState | None
+    risk_prediction_state: AgentState | None
+    clause_drafting_state: AgentState | None
+    legal_state: AgentState | None
+    audit_state: AgentState | None
+    notification_state: AgentState | None
+    human_approval_state: AgentState | None
+    routing_decision: RoutingDecision | None
+    current_agent: AgentRole | None
     errors: list[str]
     start_time: float
     agent_results: dict[str, Any]

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
 from regulaforge.document_intelligence.application.enums import ClassificationLabel
 from regulaforge.document_intelligence.application.models import (
@@ -14,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 class ClassificationService:
-    KEYWORD_MAP: dict[str, ClassificationLabel] = {  # noqa: RUF012
+    KEYWORD_MAP: dict[str, ClassificationLabel] = {
         "circular": ClassificationLabel.CIRCULAR,
         "master direction": ClassificationLabel.MASTER_DIRECTION,
         "notification": ClassificationLabel.NOTIFICATION,
@@ -34,13 +33,13 @@ class ClassificationService:
         "form": ClassificationLabel.FORM,
     }
 
-    def __init__(self, model_path: Optional[str] = None) -> None:
+    def __init__(self, model_path: str | None = None) -> None:
         self._model_path = model_path
 
     async def classify(
         self,
         text: str,
-        metadata: Optional[SemanticMetadata] = None,
+        metadata: SemanticMetadata | None = None,
     ) -> ClassificationResult:
         title = (metadata.title or "") if metadata else ""
         first_500 = text[:500].lower()
@@ -66,7 +65,11 @@ class ClassificationService:
             scores[ClassificationLabel.GUIDELINE.value] = 0.2
 
         total = sum(scores.values())
-        probabilities = {k: v / total for k, v in scores.items()} if total > 0 else {ClassificationLabel.OTHER.value: 1.0}  # noqa: E501
+        probabilities = (
+            {k: v / total for k, v in scores.items()}
+            if total > 0
+            else {ClassificationLabel.OTHER.value: 1.0}
+        )
 
         best_label_str = max(probabilities, key=lambda k: probabilities.get(k, 0.0))
         best_confidence = probabilities[best_label_str]

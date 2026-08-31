@@ -10,10 +10,7 @@ export type ArtifactType =
   | "other";
 
 export type ProcessingStatus =
-  | "pending"
-  | "processing"
-  | "completed"
-  | "failed";
+  "pending" | "processing" | "completed" | "failed";
 
 export interface Document {
   id: string;

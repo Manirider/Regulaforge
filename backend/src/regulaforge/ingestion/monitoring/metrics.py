@@ -10,8 +10,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from regulaforge.ingestion.domain.models import CrawlSourceType
-
 
 @dataclass
 class CrawlMetricsCollector:
@@ -24,9 +22,9 @@ class CrawlMetricsCollector:
     duplicates_found: int = 0
     bytes_downloaded: int = 0
     total_duration_seconds: float = 0.0
-    by_source: dict[str, "CrawlMetricsCollector"] = field(default_factory=dict)
+    by_source: dict[str, CrawlMetricsCollector] = field(default_factory=dict)
 
-    def merge(self, other: "CrawlMetricsCollector") -> None:
+    def merge(self, other: CrawlMetricsCollector) -> None:
         self.crawls_started += other.crawls_started
         self.crawls_completed += other.crawls_completed
         self.crawls_failed += other.crawls_failed

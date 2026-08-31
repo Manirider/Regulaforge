@@ -85,6 +85,7 @@ async def _run_cli(args: argparse.Namespace) -> None:
         sys.exit(1)
 
     import importlib
+
     mod = importlib.import_module(module_map[args.subsystem])
     handler = getattr(mod, handler_name)
     await handler(args)

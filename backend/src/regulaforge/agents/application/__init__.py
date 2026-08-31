@@ -11,15 +11,15 @@ from regulaforge.agents.application.risk_prediction import RiskPredictionAgent
 from regulaforge.agents.application.supervisor import SupervisorAgent
 
 __all__ = [
-    "BaseAgent",
-    "SupervisorAgent",
-    "MonitoringAgent",
-    "KnowledgeGraphAgent",
-    "RiskPredictionAgent",
-    "ClauseDraftingAgent",
-    "LegalAgent",
-    "AuditAgent",
-    "NotificationAgent",
-    "HumanApprovalAgent",
     "AgentOrchestrator",
+    "AuditAgent",
+    "BaseAgent",
+    "ClauseDraftingAgent",
+    "HumanApprovalAgent",
+    "KnowledgeGraphAgent",
+    "LegalAgent",
+    "MonitoringAgent",
+    "NotificationAgent",
+    "RiskPredictionAgent",
+    "SupervisorAgent",
 ]

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -40,9 +40,7 @@ class QdrantClient:
 
     async def _ensure_collection(self, vector_size: int) -> None:
         collections = await self._client.get_collections()
-        exists = any(
-            c.name == self.collection_name for c in collections.collections
-        )
+        exists = any(c.name == self.collection_name for c in collections.collections)
         if not exists:
             from qdrant_client.models import (
                 Distance,
@@ -52,9 +50,7 @@ class QdrantClient:
 
             await self._client.create_collection(
                 collection_name=self.collection_name,
-                vectors_config=VectorParams(
-                    size=vector_size, distance=Distance.COSINE
-                ),
+                vectors_config=VectorParams(size=vector_size, distance=Distance.COSINE),
                 hnsw_config=HnswConfigDiff(
                     m=16,
                     ef_construct=200,
@@ -85,8 +81,8 @@ class QdrantClient:
         self,
         query_vector: list[float],
         top_k: int = 20,
-        score_threshold: Optional[float] = None,
-        filter_conditions: Optional[dict[str, Any]] = None,
+        score_threshold: float | None = None,
+        filter_conditions: dict[str, Any] | None = None,
     ) -> list[dict[str, Any]]:
         if not self._client or not self._collection_ready:
             raise RuntimeError("Qdrant client not connected")

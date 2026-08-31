@@ -83,7 +83,11 @@ export function Dropdown({
   }
 
   return (
-    <div ref={ref} className={cn("relative inline-block", className)} onKeyDown={handleKeyDown}>
+    <div
+      ref={ref}
+      className={cn("relative inline-block", className)}
+      onKeyDown={handleKeyDown}
+    >
       <button
         ref={buttonRef}
         onClick={() => setOpen(!open)}

@@ -16,15 +16,37 @@ from regulaforge.document_intelligence.domain.models import ExtractedEntity
 
 FINANCIAL_ENTITY_KEYWORDS: dict[EntityType, list[str]] = {
     EntityType.REGULATION_ID: [
-        "regulation", "circular", "directive", "notification", "guideline",
-        "master direction", "order", "act", "rule", "schedule",
+        "regulation",
+        "circular",
+        "directive",
+        "notification",
+        "guideline",
+        "master direction",
+        "order",
+        "act",
+        "rule",
+        "schedule",
     ],
     EntityType.SECTION_NUMBER: [
-        "section", "subsection", "paragraph", "clause", "annex", "schedule",
+        "section",
+        "subsection",
+        "paragraph",
+        "clause",
+        "annex",
+        "schedule",
     ],
     EntityType.AMOUNT: [
-        "rupees", "lakh", "crore", "million", "billion", "trillion",
-        "rs", "₹", "$", "€", "£",
+        "rupees",
+        "lakh",
+        "crore",
+        "million",
+        "billion",
+        "trillion",
+        "rs",
+        "₹",
+        "$",
+        "€",
+        "£",
     ],
 }
 
@@ -37,17 +59,14 @@ class NerResult:
 
 class NerEngine(ABC):
     @abstractmethod
-    async def extract(self, text: str, **kwargs: Any) -> NerResult:
-        ...
+    async def extract(self, text: str, **kwargs: Any) -> NerResult: ...
 
     @abstractmethod
-    async def is_available(self) -> bool:
-        ...
+    async def is_available(self) -> bool: ...
 
     @property
     @abstractmethod
-    def name(self) -> str:
-        ...
+    def name(self) -> str: ...
 
 
 class SpacyNerEngine(NerEngine):
@@ -70,8 +89,9 @@ class SpacyNerEngine(NerEngine):
         if self._available is not None:
             return self._available
         try:
-            import spacy  # noqa: F401
-            import spacy.cli  # noqa: F401
+            import spacy
+            import spacy.cli
+
             self._available = True
         except ImportError:
             self._available = False
@@ -81,10 +101,12 @@ class SpacyNerEngine(NerEngine):
         if self._nlp is not None:
             return
         import spacy
+
         try:
             self._nlp = spacy.load(self._model_name)
         except OSError:
             import spacy.cli
+
             spacy.cli.download(self._model_name)
             self._nlp = spacy.load(self._model_name)
 
@@ -109,7 +131,7 @@ class SpacyNerEngine(NerEngine):
     async def extract(self, text: str, **kwargs: Any) -> NerResult:
         self._load()
 
-        labels = kwargs.get("labels", None)
+        labels = kwargs.get("labels")
         doc = self._nlp(text)
 
         entities: list[ExtractedEntity] = []
@@ -131,10 +153,8 @@ class SpacyNerEngine(NerEngine):
             for keyword in keywords:
                 idx = text.lower().find(keyword)
                 if idx != -1:
-                    phrase = text[idx: idx + 80].split(".")[0]
-                    already_exists = any(
-                        keyword in e.text.lower() for e in entities
-                    )
+                    phrase = text[idx : idx + 80].split(".", maxsplit=1)[0]
+                    already_exists = any(keyword in e.text.lower() for e in entities)
                     if not already_exists:
                         entities.append(
                             ExtractedEntity(
@@ -146,11 +166,7 @@ class SpacyNerEngine(NerEngine):
                             )
                         )
 
-        overall_conf = (
-            sum(e.confidence for e in entities) / len(entities)
-            if entities
-            else 0.0
-        )
+        overall_conf = sum(e.confidence for e in entities) / len(entities) if entities else 0.0
         return NerResult(entities=entities, overall_confidence=overall_conf)
 
 
@@ -180,8 +196,9 @@ class HuggingFaceNerEngine(NerEngine):
         if self._available is not None:
             return self._available
         try:
-            import torch  # noqa: F401
-            import transformers  # noqa: F401
+            import torch
+            import transformers
+
             self._available = True
         except ImportError:
             self._available = False
@@ -221,11 +238,7 @@ class HuggingFaceNerEngine(NerEngine):
                 )
             )
 
-        overall_conf = (
-            sum(e.confidence for e in entities) / len(entities)
-            if entities
-            else 0.0
-        )
+        overall_conf = sum(e.confidence for e in entities) / len(entities) if entities else 0.0
         return NerResult(entities=entities, overall_confidence=overall_conf)
 
     @staticmethod

@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import time
 from collections.abc import Awaitable, Callable
-from typing import Optional
 
 from fastapi import FastAPI, Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -31,7 +30,7 @@ class AuditMiddleware(BaseHTTPMiddleware):
     def __init__(
         self,
         app: ASGIApp,
-        excluded_paths: Optional[list[str]] = None,
+        excluded_paths: list[str] | None = None,
     ) -> None:
         super().__init__(app)
         self._extractor = AuditContextExtractor(
@@ -65,7 +64,7 @@ class AuditMiddleware(BaseHTTPMiddleware):
         self,
         request: Request,
         response: Response,
-        body: Optional[str],
+        body: str | None,
         duration_ms: float,
     ) -> None:
         try:
@@ -144,7 +143,7 @@ class AuditMiddleware(BaseHTTPMiddleware):
 
 def add_audit_middleware(
     app: FastAPI,
-    excluded_paths: Optional[list[str]] = None,
+    excluded_paths: list[str] | None = None,
 ) -> None:
     """Register the AuditMiddleware on a FastAPI application."""
     app.add_middleware(AuditMiddleware, excluded_paths=excluded_paths)

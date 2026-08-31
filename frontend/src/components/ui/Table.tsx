@@ -63,7 +63,8 @@ export function Table<T>({
                 key={col.key}
                 className={cn(
                   "px-4 py-3 text-xs font-medium uppercase tracking-wider text-surface-500 dark:text-surface-400",
-                  col.sortable && "cursor-pointer select-none hover:text-surface-700 dark:hover:text-surface-300",
+                  col.sortable &&
+                    "cursor-pointer select-none hover:text-surface-700 dark:hover:text-surface-300",
                   col.className,
                   col.hideOnMobile && "hidden md:table-cell",
                 )}
@@ -135,7 +136,9 @@ export function Table<T>({
                   >
                     {col.render
                       ? col.render(item)
-                      : String((item as Record<string, unknown>)[col.key] ?? "")}
+                      : String(
+                          (item as Record<string, unknown>)[col.key] ?? "",
+                        )}
                   </td>
                 ))}
               </tr>

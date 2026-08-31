@@ -9,19 +9,19 @@ protection and optional hash-verified writes.
 from regulaforge.ingestion.storage.base import (
     StorageBackend,
     StorageError,
-    StorageResult,
     StorageExistsError,
-    StorageNotFoundError,
     StorageIntegrityError,
+    StorageNotFoundError,
+    StorageResult,
 )
 from regulaforge.ingestion.storage.local import LocalStorageBackend
 
 __all__ = [
+    "LocalStorageBackend",
     "StorageBackend",
     "StorageError",
-    "StorageResult",
     "StorageExistsError",
-    "StorageNotFoundError",
     "StorageIntegrityError",
-    "LocalStorageBackend",
+    "StorageNotFoundError",
+    "StorageResult",
 ]

@@ -11,13 +11,13 @@ from regulaforge.ingestion.extractors.base import (
     ExtractorBase,
     ExtractorError,
 )
-from regulaforge.ingestion.extractors.pdf import PdfExtractor
 from regulaforge.ingestion.extractors.html import HtmlExtractor
+from regulaforge.ingestion.extractors.pdf import PdfExtractor
 
 __all__ = [
     "ExtractionResult",
     "ExtractorBase",
     "ExtractorError",
-    "PdfExtractor",
     "HtmlExtractor",
+    "PdfExtractor",
 ]

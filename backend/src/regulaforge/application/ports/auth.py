@@ -6,7 +6,7 @@ inject concrete adapters behind these ports.
 """
 
 from abc import ABC, abstractmethod
-from typing import Any, Optional
+from typing import Any
 
 
 class TokenPayload:
@@ -21,9 +21,9 @@ class TokenPayload:
         self,
         subject: str,
         token_type: str,
-        tenant_id: Optional[str] = None,
-        roles: Optional[list[str]] = None,
-        extra: Optional[dict[str, Any]] = None,
+        tenant_id: str | None = None,
+        roles: list[str] | None = None,
+        extra: dict[str, Any] | None = None,
     ) -> None:
         self.subject = subject
         self.token_type = token_type
@@ -44,9 +44,9 @@ class IAuthTokenService(ABC):
     def create_access_token(
         self,
         subject: str,
-        tenant_id: Optional[str] = None,
-        roles: Optional[list[str]] = None,
-        additional_claims: Optional[dict[str, Any]] = None,
+        tenant_id: str | None = None,
+        roles: list[str] | None = None,
+        additional_claims: dict[str, Any] | None = None,
     ) -> str:
         """Create a short-lived access token for the given subject.
 
@@ -65,7 +65,7 @@ class IAuthTokenService(ABC):
     def create_refresh_token(
         self,
         subject: str,
-        additional_claims: Optional[dict[str, Any]] = None,
+        additional_claims: dict[str, Any] | None = None,
     ) -> str:
         """Create a long-lived refresh token.
 
@@ -79,7 +79,7 @@ class IAuthTokenService(ABC):
         ...
 
     @abstractmethod
-    def verify_token(self, token: str, expected_type: Optional[str] = None) -> TokenPayload:
+    def verify_token(self, token: str, expected_type: str | None = None) -> TokenPayload:
         """Verify a token's signature, expiry, and optional type.
 
         Args:

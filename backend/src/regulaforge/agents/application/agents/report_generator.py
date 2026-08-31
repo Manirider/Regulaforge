@@ -8,8 +8,8 @@ generation, and executive summaries.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
 from regulaforge.agents.application.agent_base import BaseAgent
@@ -30,15 +30,15 @@ class ReportGeneratorAgent(BaseAgent):
     Includes chart generation, narrative text, and executive summaries.
     """
 
-    SUPPORTED_FORMATS = ["pdf", "html", "xlsx"]  # noqa: RUF012
-    REPORT_TYPES = ["audit_report", "gap_analysis", "compliance_summary"]  # noqa: RUF012
+    SUPPORTED_FORMATS = ["pdf", "html", "xlsx"]
+    REPORT_TYPES = ["audit_report", "gap_analysis", "compliance_summary"]
 
     def __init__(
         self,
         task_repository: AgentTaskRepository,
         event_publisher: EventPublisher,
-        llm_provider: Optional[LLMProvider] = None,
-        config: Optional[dict[str, Any]] = None,
+        llm_provider: LLMProvider | None = None,
+        config: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(
             agent_type=AgentType.REPORT_GENERATOR,
@@ -47,7 +47,11 @@ class ReportGeneratorAgent(BaseAgent):
             llm_provider=llm_provider,
             config=config,
         )
-        self._output_dir = config.get("output_dir", "/tmp/regulaforge/reports") if config else "/tmp/regulaforge/reports"  # noqa: E501
+        self._output_dir = (
+            config.get("output_dir", "/tmp/regulaforge/reports")
+            if config
+            else "/tmp/regulaforge/reports"
+        )
         self._templates_enabled = config.get("templates_enabled", True) if config else True
 
     def _get_supported_task_types(self) -> list[str]:
@@ -99,28 +103,38 @@ class ReportGeneratorAgent(BaseAgent):
         risk_data = input_data.get("risk_data", {})
 
         if report_type not in self.REPORT_TYPES:
-            raise ValueError(f"Unsupported report type: {report_type}. Supported: {self.REPORT_TYPES}")
+            raise ValueError(
+                f"Unsupported report type: {report_type}. Supported: {self.REPORT_TYPES}"
+            )
         if output_format not in self.SUPPORTED_FORMATS:
-            raise ValueError(f"Unsupported format: {output_format}. Supported: {self.SUPPORTED_FORMATS}")
+            raise ValueError(
+                f"Unsupported format: {output_format}. Supported: {self.SUPPORTED_FORMATS}"
+            )
 
-        narrative = await self._generate_narrative({
-            "report_type": report_type,
-            "entity_name": entity_name,
-            "assessment_data": assessment_data,
-            "findings": findings,
-        })
+        narrative = await self._generate_narrative(
+            {
+                "report_type": report_type,
+                "entity_name": entity_name,
+                "assessment_data": assessment_data,
+                "findings": findings,
+            }
+        )
 
-        executive_summary = await self._generate_executive_summary({
-            "entity_name": entity_name,
-            "assessment_data": assessment_data,
-            "findings": findings,
-            "risk_data": risk_data,
-        })
+        executive_summary = await self._generate_executive_summary(
+            {
+                "entity_name": entity_name,
+                "assessment_data": assessment_data,
+                "findings": findings,
+                "risk_data": risk_data,
+            }
+        )
 
-        visualizations = await self._generate_visualizations({
-            "findings": findings,
-            "risk_data": risk_data,
-        })
+        visualizations = await self._generate_visualizations(
+            {
+                "findings": findings,
+                "risk_data": risk_data,
+            }
+        )
 
         report_id = str(uuid4())
         report_content = self._build_report_content(
@@ -138,7 +152,7 @@ class ReportGeneratorAgent(BaseAgent):
             "report_type": report_type,
             "format": output_format,
             "entity_name": entity_name,
-            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "generated_at": datetime.now(UTC).isoformat(),
             "sections": [
                 {"title": "Executive Summary", "content": executive_summary.get("summary", "")},
                 {"title": "Detailed Narrative", "content": narrative.get("narrative", "")},
@@ -187,8 +201,14 @@ class ReportGeneratorAgent(BaseAgent):
             try:
                 llm_summary = await self._llm_provider.generate(
                     messages=[
-                        {"role": "system", "content": "You are a compliance report expert. Generate concise executive summaries of compliance assessment results."},  # noqa: E501
-                        {"role": "user", "content": f"Generate an executive summary for {entity_name}. Compliance score: {score:.1f}%. Findings: {len(findings)} total ({critical_count} critical, {high_count} high). Risk level: {risk_level}. Assessment data: {str(assessment_data)[:500]}."},  # noqa: E501
+                        {
+                            "role": "system",
+                            "content": "You are a compliance report expert. Generate concise executive summaries of compliance assessment results.",
+                        },
+                        {
+                            "role": "user",
+                            "content": f"Generate an executive summary for {entity_name}. Compliance score: {score:.1f}%. Findings: {len(findings)} total ({critical_count} critical, {high_count} high). Risk level: {risk_level}. Assessment data: {str(assessment_data)[:500]}.",
+                        },
                     ],
                     temperature=0.3,
                     max_tokens=500,
@@ -219,18 +239,22 @@ class ReportGeneratorAgent(BaseAgent):
                 level = finding.get("risk_level", "low")
                 risk_counts[level] = risk_counts.get(level, 0) + 1
 
-            charts.append({
-                "type": "bar",
-                "title": "Findings by Risk Level",
-                "data": [{"label": k, "value": v} for k, v in risk_counts.items()],
-            })
+            charts.append(
+                {
+                    "type": "bar",
+                    "title": "Findings by Risk Level",
+                    "data": [{"label": k, "value": v} for k, v in risk_counts.items()],
+                }
+            )
 
         if risk_data:
-            charts.append({
-                "type": "gauge",
-                "title": "Overall Risk Score",
-                "data": {"value": risk_data.get("risk_score", 0) * 100, "max": 100},
-            })
+            charts.append(
+                {
+                    "type": "gauge",
+                    "title": "Overall Risk Score",
+                    "data": {"value": risk_data.get("risk_score", 0) * 100, "max": 100},
+                }
+            )
 
         return {
             "charts": charts,
@@ -254,8 +278,14 @@ class ReportGeneratorAgent(BaseAgent):
             try:
                 llm_narrative = await self._llm_provider.generate(
                     messages=[
-                        {"role": "system", "content": "You are a compliance narrative writer. Generate detailed narrative sections for compliance reports."},  # noqa: E501
-                        {"role": "user", "content": f"Generate a narrative for a {report_type.replace('_', ' ')} report for {entity_name}. There are {len(findings)} compliance findings. Assessment data: {str(input_data.get('assessment_data', {}))[:500]}."},  # noqa: E501
+                        {
+                            "role": "system",
+                            "content": "You are a compliance narrative writer. Generate detailed narrative sections for compliance reports.",
+                        },
+                        {
+                            "role": "user",
+                            "content": f"Generate a narrative for a {report_type.replace('_', ' ')} report for {entity_name}. There are {len(findings)} compliance findings. Assessment data: {str(input_data.get('assessment_data', {}))[:500]}.",
+                        },
                     ],
                     temperature=0.5,
                     max_tokens=1000,
@@ -282,7 +312,7 @@ class ReportGeneratorAgent(BaseAgent):
     ) -> str:
         content_parts = [
             f"# {report_type.replace('_', ' ').title()}: {entity_name}",
-            f"Generated: {datetime.now(timezone.utc).isoformat()}",
+            f"Generated: {datetime.now(UTC).isoformat()}",
             "",
             "## Executive Summary",
             executive_summary,
@@ -300,13 +330,15 @@ class ReportGeneratorAgent(BaseAgent):
                 f"{finding.get('description', 'No description')}"
             )
 
-        content_parts.extend([
-            "",
-            f"## Visualizations ({len(visualizations)})",
-            str(visualizations),
-            "",
-            "---",
-            f"*Report ID: {uuid4()!s}*",
-        ])
+        content_parts.extend(
+            [
+                "",
+                f"## Visualizations ({len(visualizations)})",
+                str(visualizations),
+                "",
+                "---",
+                f"*Report ID: {uuid4()!s}*",
+            ]
+        )
 
         return "\n".join(content_parts)

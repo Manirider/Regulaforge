@@ -29,7 +29,9 @@ logger = logging.getLogger(__name__)
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="regulaforge-docintel", description="RegulaForge Document Intelligence CLI")
+    parser = argparse.ArgumentParser(
+        prog="regulaforge-docintel", description="RegulaForge Document Intelligence CLI"
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     process_parser = sub.add_parser("process", help="Process a document")
@@ -37,14 +39,24 @@ def build_parser() -> argparse.ArgumentParser:
     process_parser.add_argument("--output", "-o", type=str, default=None, help="Output JSON path")
     process_parser.add_argument("--no-tables", action="store_true", help="Skip table extraction")
     process_parser.add_argument("--no-clauses", action="store_true", help="Skip clause extraction")
-    process_parser.add_argument("--no-ner", action="store_true", help="Skip named entity recognition")
-    process_parser.add_argument("--no-classification", action="store_true", help="Skip document classification")
+    process_parser.add_argument(
+        "--no-ner", action="store_true", help="Skip named entity recognition"
+    )
+    process_parser.add_argument(
+        "--no-classification", action="store_true", help="Skip document classification"
+    )
     process_parser.add_argument("--no-chunking", action="store_true", help="Skip chunking")
     process_parser.add_argument("--no-ocr", action="store_true", help="Skip OCR fallback")
 
     extract_parser = sub.add_parser("extract", help="Extract specific elements")
     extract_parser.add_argument("path", type=str, help="Document path")
-    extract_parser.add_argument("--element", "-e", type=str, choices=["tables", "entities", "clauses", "chunks", "metadata", "classification", "all"], default="all")  # noqa: E501
+    extract_parser.add_argument(
+        "--element",
+        "-e",
+        type=str,
+        choices=["tables", "entities", "clauses", "chunks", "metadata", "classification", "all"],
+        default="all",
+    )
 
     return parser
 
@@ -95,7 +107,11 @@ async def run_extract(args: argparse.Namespace) -> None:
     if (args.element == "all" or args.element == "classification") and result.classification:
         pass
 
-    if (args.element == "all" or args.element == "metadata") and result.metadata and result.metadata.summary:
+    if (
+        (args.element == "all" or args.element == "metadata")
+        and result.metadata
+        and result.metadata.summary
+    ):
         pass
 
 
@@ -147,17 +163,24 @@ def create_docintel_cli(subparsers: Any) -> None:
     process_parser.add_argument("--output", "-o", type=str, default=None, help="Output JSON path")
     process_parser.add_argument("--no-tables", action="store_true", help="Skip table extraction")
     process_parser.add_argument("--no-clauses", action="store_true", help="Skip clause extraction")
-    process_parser.add_argument("--no-ner", action="store_true", help="Skip named entity recognition")
-    process_parser.add_argument("--no-classification", action="store_true", help="Skip document classification")
+    process_parser.add_argument(
+        "--no-ner", action="store_true", help="Skip named entity recognition"
+    )
+    process_parser.add_argument(
+        "--no-classification", action="store_true", help="Skip document classification"
+    )
     process_parser.add_argument("--no-chunking", action="store_true", help="Skip chunking")
     process_parser.add_argument("--no-ocr", action="store_true", help="Skip OCR fallback")
 
     extract_parser = sub.add_parser("extract", help="Extract specific elements")
     extract_parser.add_argument("path", type=str, help="Document path")
-    extract_parser.add_argument("--element", "-e", type=str,
-                                choices=["tables", "entities", "clauses", "chunks",
-                                         "metadata", "classification", "all"],
-                                default="all")
+    extract_parser.add_argument(
+        "--element",
+        "-e",
+        type=str,
+        choices=["tables", "entities", "clauses", "chunks", "metadata", "classification", "all"],
+        default="all",
+    )
 
 
 DOCINTEL_COMMAND_MAP = {

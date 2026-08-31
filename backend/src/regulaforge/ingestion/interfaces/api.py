@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
-from typing import Any, Awaitable, Callable
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query
@@ -11,7 +12,6 @@ from regulaforge.ingestion.domain.models import (
     CrawlJob,
     CrawlSourceType,
     DocumentStatus,
-    RegulatoryDocument,
 )
 from regulaforge.ingestion.domain.repository import (
     CrawlJobRepository,
@@ -200,7 +200,7 @@ def create_ingestion_router(
     async def get_health() -> dict[str, str]:
         return {
             "status": "ok",
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
         }
 
     return router

@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Callable, Coroutine
-from typing import Any, Optional, TypeVar
+from typing import Any, TypeVar
 
 from regulaforge.config.logging import get_logger
 from regulaforge.config.settings import settings
@@ -24,6 +24,7 @@ class CacheService:
     def _init_redis(self) -> None:
         try:
             import redis.asyncio as aioredis
+
             self._redis = aioredis.from_url(
                 str(settings.cache.url),
                 max_connections=settings.cache.max_connections,
@@ -41,7 +42,7 @@ class CacheService:
     def _make_key(self, key: str) -> str:
         return f"cache:{key}"
 
-    async def get(self, key: str) -> Optional[Any]:
+    async def get(self, key: str) -> Any | None:
         redis_key = self._make_key(key)
         if self._redis is not None:
             try:
@@ -58,7 +59,7 @@ class CacheService:
             del self._local[redis_key]
         return None
 
-    async def set(self, key: str, value: Any, ttl: Optional[int] = None) -> None:
+    async def set(self, key: str, value: Any, ttl: int | None = None) -> None:
         redis_key = self._make_key(key)
         effective_ttl = ttl if ttl is not None else self._default_ttl
         if self._redis is not None:
@@ -75,7 +76,7 @@ class CacheService:
         self,
         key: str,
         compute_func: Callable[[], Coroutine[Any, Any, T]],
-        ttl: Optional[int] = None,
+        ttl: int | None = None,
     ) -> T:
         cached = await self.get(key)
         if cached is not None:
@@ -100,7 +101,9 @@ class CacheService:
             try:
                 cursor = 0
                 while True:
-                    cursor, keys = await self._redis.scan(cursor=cursor, match=redis_key_pattern, count=100)
+                    cursor, keys = await self._redis.scan(
+                        cursor=cursor, match=redis_key_pattern, count=100
+                    )
                     if keys:
                         await self._redis.delete(*keys)
                     if cursor == 0:

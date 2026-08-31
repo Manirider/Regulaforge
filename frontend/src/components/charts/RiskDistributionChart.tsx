@@ -57,7 +57,11 @@ export function RiskDistributionChart({
               {data.map((entry) => (
                 <Cell
                   key={entry.name}
-                  fill={entry.color || DEFAULT_COLORS[entry.name as keyof typeof DEFAULT_COLORS] || "#6366f1"}
+                  fill={
+                    entry.color ||
+                    DEFAULT_COLORS[entry.name as keyof typeof DEFAULT_COLORS] ||
+                    "#6366f1"
+                  }
                 />
               ))}
             </Pie>

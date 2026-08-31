@@ -5,7 +5,7 @@ with proper indexing for common query patterns following the
 existing audit infrastructure conventions.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from sqlalchemy import JSON as SA_JSON
@@ -73,7 +73,7 @@ class RiskScoreModel(TimestampMixin, VersionMixin, Base):
     prediction_date: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         comment="Date the score was computed or predicted",
     )
     model_version: Mapped[str] = mapped_column(
@@ -149,7 +149,7 @@ class RiskAlertModel(TimestampMixin, VersionMixin, Base):
     triggered_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         index=True,
         comment="When the alert was triggered (UTC)",
     )

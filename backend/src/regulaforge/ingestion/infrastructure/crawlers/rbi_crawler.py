@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urljoin
 
@@ -27,7 +27,6 @@ RBI_CIRCULARS_URL = "https://www.rbi.org.in/Scripts/BS_CircularIndexDisplay.aspx
 
 
 class RBICrawler(BaseCrawler):
-
     async def discover_documents(
         self,
         config: CrawlSourceConfig,
@@ -59,14 +58,20 @@ class RBICrawler(BaseCrawler):
                         continue
 
                     external_id_match = re.search(r"Id=([^&\s]+)", href)
-                    external_id = external_id_match.group(1) if external_id_match else hashlib.md5(title.encode()).hexdigest()[:12]  # noqa: E501
+                    external_id = (
+                        external_id_match.group(1)
+                        if external_id_match
+                        else hashlib.md5(title.encode()).hexdigest()[:12]
+                    )
                     if external_id in seen_ids:
                         continue
                     seen_ids.add(external_id)
 
                     full_url = urljoin(RBI_BASE, href)
                     date_text = cols[0].get_text(strip=True) if len(cols) > 0 else ""
-                    published_date = self._parse_date(date_text, ["%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%B %d, %Y"]) or datetime.now(timezone.utc)  # noqa: E501
+                    published_date = self._parse_date(
+                        date_text, ["%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%B %d, %Y"]
+                    ) or datetime.now(UTC)
 
                     category = self._categorize(title)
 
@@ -98,7 +103,9 @@ class RBICrawler(BaseCrawler):
 
         async with aiohttp.ClientSession() as session:
             try:
-                file_size, sha256 = await self._download_file_with_retry(session, pdf_url, target_path, config)
+                file_size, sha256 = await self._download_file_with_retry(
+                    session, pdf_url, target_path, config
+                )
                 return target_path, file_size, sha256
             except RetryExhausted:
                 raise
@@ -120,5 +127,3 @@ class RBICrawler(BaseCrawler):
         if "report" in t:
             return DocumentCategory.REPORT
         return DocumentCategory.OTHER
-
-

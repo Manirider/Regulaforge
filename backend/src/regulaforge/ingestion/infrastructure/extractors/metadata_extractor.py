@@ -29,6 +29,7 @@ class MetadataExtractor:
         meta: dict[str, Any] = {}
         try:
             import PyPDF2
+
             with open(file_path, "rb") as f:
                 reader = PyPDF2.PdfReader(f)
                 info = reader.metadata

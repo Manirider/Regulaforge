@@ -67,7 +67,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     ) -> None:
         super().__init__(app)
         self._csp = csp or (_DEV_CSP if settings.is_development() else _DEFAULT_CSP)
-        self._hsts = f"max-age={hsts_max_age}" + ("; includeSubDomains" if hsts_include_subdomains else "")
+        self._hsts = f"max-age={hsts_max_age}" + (
+            "; includeSubDomains" if hsts_include_subdomains else ""
+        )
 
     async def dispatch(
         self, request: Request, call_next: Callable[[Request], Awaitable[Response]]

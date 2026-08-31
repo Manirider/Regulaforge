@@ -14,26 +14,45 @@ import { formatDateTime } from "@/lib/utils";
 import type { User } from "@/types/auth";
 import type { PaginatedResponse } from "@/types/api";
 
-
 const columns: Column<User>[] = [
-  { key: "full_name", header: "Name", render: (u) => (
-    <div>
-      <p className="font-medium text-surface-900 dark:text-surface-100">
-        {u.full_name || u.username}
-      </p>
-      <p className="text-xs text-surface-500">{u.email}</p>
-    </div>
-  )},
+  {
+    key: "full_name",
+    header: "Name",
+    render: (u) => (
+      <div>
+        <p className="font-medium text-surface-900 dark:text-surface-100">
+          {u.full_name || u.username}
+        </p>
+        <p className="text-xs text-surface-500">{u.email}</p>
+      </div>
+    ),
+  },
   { key: "username", header: "Username", className: "hidden md:table-cell" },
-  { key: "is_active", header: "Status", render: (u) => (
-    <StatusBadge status={u.is_active ? "active" : "inactive"} />
-  )},
-  { key: "is_superuser", header: "Role", render: (u) => (
-    u.is_superuser ? <Badge variant="info">Admin</Badge> : <Badge>User</Badge>
-  )},
-  { key: "last_login_at", header: "Last Login", render: (u) => (
-    <span className="text-surface-500">{u.last_login_at ? formatDateTime(u.last_login_at) : "Never"}</span>
-  ), className: "hidden lg:table-cell" },
+  {
+    key: "is_active",
+    header: "Status",
+    render: (u) => <StatusBadge status={u.is_active ? "active" : "inactive"} />,
+  },
+  {
+    key: "is_superuser",
+    header: "Role",
+    render: (u) =>
+      u.is_superuser ? (
+        <Badge variant="info">Admin</Badge>
+      ) : (
+        <Badge>User</Badge>
+      ),
+  },
+  {
+    key: "last_login_at",
+    header: "Last Login",
+    render: (u) => (
+      <span className="text-surface-500">
+        {u.last_login_at ? formatDateTime(u.last_login_at) : "Never"}
+      </span>
+    ),
+    className: "hidden lg:table-cell",
+  },
 ];
 
 export function UsersPage() {
@@ -46,11 +65,17 @@ export function UsersPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["admin-users", page, search, activeTab],
     queryFn: async () => {
-      const params: Record<string, string | number> = { page, page_size: pageSize };
+      const params: Record<string, string | number> = {
+        page,
+        page_size: pageSize,
+      };
       if (search) params.email = search;
       if (activeTab === "active") params.is_active = "true";
       if (activeTab === "inactive") params.is_active = "false";
-      const { data } = await apiClient.get<PaginatedResponse<User>>("/admin/users", { params });
+      const { data } = await apiClient.get<PaginatedResponse<User>>(
+        "/admin/users",
+        { params },
+      );
       return data;
     },
   });
@@ -67,7 +92,11 @@ export function UsersPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => navigate("/admin/roles")} leftIcon={<Shield className="h-4 w-4" />}>
+          <Button
+            variant="outline"
+            onClick={() => navigate("/admin/roles")}
+            leftIcon={<Shield className="h-4 w-4" />}
+          >
             Roles
           </Button>
         </div>
@@ -91,7 +120,10 @@ export function UsersPage() {
                 type="search"
                 placeholder="Search by email..."
                 value={search}
-                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 className="w-full rounded-lg border border-surface-300 bg-surface-50 py-2 pl-10 pr-4 text-sm dark:border-surface-600 dark:bg-surface-800"
                 aria-label="Search users"
               />

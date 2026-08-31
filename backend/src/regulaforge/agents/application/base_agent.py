@@ -6,7 +6,7 @@ import time
 import traceback
 from collections.abc import Callable
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.agents.domain.enums import (
     AgentRole,
@@ -30,11 +30,11 @@ class BaseAgent:
     def __init__(
         self,
         role: AgentRole,
-        agent_id: Optional[str] = None,
+        agent_id: str | None = None,
         max_retries: int = 3,
         retry_delay: float = 1.0,
         confidence_threshold: float = 0.6,
-        llm_client: Optional[Any] = None,
+        llm_client: Any | None = None,
         llm_model: str = "gpt-4o",
     ) -> None:
         self.role = role
@@ -49,7 +49,7 @@ class BaseAgent:
             role=role,
         )
         self.tools: dict[str, ToolDefinition] = {}
-        self._interrupt_event: Optional[asyncio.Event] = None
+        self._interrupt_event: asyncio.Event | None = None
 
     def register_tool(
         self,
@@ -68,7 +68,7 @@ class BaseAgent:
     async def run(
         self,
         task: Task,
-        context: Optional[dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> AgentState:
         self.state.status = AgentStatus.RUNNING
         self.state.current_task = task
@@ -77,7 +77,9 @@ class BaseAgent:
 
         logger.info(
             "Agent %s (%s) starting task %s",
-            self.agent_id, self.role.value, task.id,
+            self.agent_id,
+            self.role.value,
+            task.id,
         )
 
         try:
@@ -122,7 +124,9 @@ class BaseAgent:
         except Exception as exc:
             logger.error(
                 "Agent %s failed on task %s: %s",
-                self.agent_id, task.id, exc,
+                self.agent_id,
+                task.id,
+                exc,
             )
             self.state.status = AgentStatus.FAILED
             task.status = TaskStatus.FAILED
@@ -139,7 +143,7 @@ class BaseAgent:
         task: Task,
         context: dict[str, Any],
     ) -> EvaluationResult:
-        last_error: Optional[str] = None
+        last_error: str | None = None
 
         for attempt in range(1, self.max_retries + 1):
             try:
@@ -148,7 +152,9 @@ class BaseAgent:
                     self.state.status = AgentStatus.RETRYING
                     logger.info(
                         "Retry attempt %d/%d for agent %s",
-                        attempt, self.max_retries, self.agent_id,
+                        attempt,
+                        self.max_retries,
+                        self.agent_id,
                     )
                     await asyncio.sleep(self.retry_delay * (2 ** (attempt - 1)))
 
@@ -158,26 +164,31 @@ class BaseAgent:
                 if eval_result.passed or eval_result.score.overall >= self.confidence_threshold:
                     return eval_result
 
-                last_error = f"Evaluation failed: confidence={eval_result.score.overall:.3f} < threshold={self.confidence_threshold}"  # noqa: E501
+                last_error = f"Evaluation failed: confidence={eval_result.score.overall:.3f} < threshold={self.confidence_threshold}"
                 logger.warning("%s for agent %s (attempt %d)", last_error, self.agent_id, attempt)
 
             except Exception as exc:
                 last_error = str(exc)
                 logger.warning(
                     "Agent %s attempt %d failed: %s",
-                    self.agent_id, attempt, exc,
+                    self.agent_id,
+                    attempt,
+                    exc,
                 )
 
-                self.state.tool_calls.append(ToolCall(
-                    tool_name="_internal",
-                    arguments={},
-                    error=str(exc),
-                    duration_ms=0.0,
-                ))
+                self.state.tool_calls.append(
+                    ToolCall(
+                        tool_name="_internal",
+                        arguments={},
+                        error=str(exc),
+                        duration_ms=0.0,
+                    )
+                )
 
         logger.warning(
             "Agent %s using fallback after %d failed attempts",
-            self.agent_id, self.max_retries,
+            self.agent_id,
+            self.max_retries,
         )
         self.state.fallback_used = True
         return await self._fallback(task, context, last_error or "unknown error")
@@ -247,8 +258,8 @@ class BaseAgent:
     def add_reasoning_step(
         self,
         description: str,
-        input_text: Optional[str] = None,
-        output_text: Optional[str] = None,
+        input_text: str | None = None,
+        output_text: str | None = None,
         confidence: float = 1.0,
         duration_ms: float = 0.0,
     ) -> ReasoningStep:
@@ -267,7 +278,7 @@ class BaseAgent:
         self,
         role: str,
         content: str,
-        metadata: Optional[dict[str, Any]] = None,
+        metadata: dict[str, Any] | None = None,
     ) -> None:
         self.state.memory.add_interaction(role, content, metadata)
 
@@ -294,7 +305,7 @@ class BaseAgent:
     async def _llm_generate(
         self,
         prompt: str,
-        system_prompt: Optional[str] = None,
+        system_prompt: str | None = None,
         max_tokens: int = 1024,
         temperature: float = 0.3,
     ) -> str:
@@ -324,13 +335,13 @@ class BaseAgent:
         self._interrupt_event = asyncio.Event()
         return self._interrupt_event
 
-    async def wait_for_resume(self, timeout: Optional[float] = None) -> bool:
+    async def wait_for_resume(self, timeout: float | None = None) -> bool:
         if self._interrupt_event is None:
             return True
         try:
             await asyncio.wait_for(self._interrupt_event.wait(), timeout=timeout)
             return True
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return False
 
     def resume(self) -> None:

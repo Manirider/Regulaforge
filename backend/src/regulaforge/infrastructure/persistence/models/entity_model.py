@@ -1,7 +1,7 @@
 """SQLAlchemy models for AssessableEntity."""
 
 import uuid
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import JSON, Boolean, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
@@ -29,19 +29,15 @@ class AssessableEntityModel(Base, TimestampMixin, VersionMixin):
     id: Mapped[uuid.UUID] = mapped_column(
         GUID, primary_key=True, default=uuid.uuid4, comment="Entity identifier"
     )
-    name: Mapped[str] = mapped_column(
-        String(200), nullable=False, comment="Entity name"
-    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False, comment="Entity name")
     entity_type: Mapped[str] = mapped_column(
         String(50), nullable=False, comment="Entity type classification"
     )
-    tenant_id: Mapped[uuid.UUID] = mapped_column(
-        GUID, nullable=False, comment="Owning tenant ID"
-    )
-    description: Mapped[Optional[str]] = mapped_column(
+    tenant_id: Mapped[uuid.UUID] = mapped_column(GUID, nullable=False, comment="Owning tenant ID")
+    description: Mapped[str | None] = mapped_column(
         Text, nullable=True, comment="Entity description"
     )
-    parent_entity_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    parent_entity_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID,
         ForeignKey("assessable_entities.id", ondelete="SET NULL"),
         nullable=True,
@@ -56,10 +52,10 @@ class AssessableEntityModel(Base, TimestampMixin, VersionMixin):
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, comment="Whether entity is active"
     )
-    created_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
         GUID, nullable=True, comment="Creator user ID"
     )
-    updated_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(
         GUID, nullable=True, comment="Last modifier user ID"
     )
 

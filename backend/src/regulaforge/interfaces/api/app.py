@@ -14,7 +14,6 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from prometheus_client import make_asgi_app
 
 from regulaforge.agents.interfaces.api import create_agents_router
-
 from regulaforge.audit.interfaces.audit_middleware import add_audit_middleware
 from regulaforge.config.constants import (
     API_CONTACT_EMAIL,
@@ -34,8 +33,6 @@ from regulaforge.infrastructure.persistence.database import (
     initialize_database,
     shutdown_database,
 )
-from regulaforge.knowledge_graph.interfaces.api import router as knowledge_graph_router
-from regulaforge.knowledge_graph.interfaces.api_graphrag import router as knowledge_graph_graphrag_router
 from regulaforge.ingestion.interfaces.api import create_ingestion_router
 from regulaforge.interfaces.api.middleware.error_handler import register_error_handlers
 from regulaforge.interfaces.api.middleware.logging_middleware import LoggingMiddleware
@@ -49,6 +46,10 @@ from regulaforge.interfaces.api.v1.dashboard import router as dashboard_router
 from regulaforge.interfaces.api.v1.documents import router as documents_router
 from regulaforge.interfaces.api.v1.entities import router as entities_router
 from regulaforge.interfaces.api.v1.regulations import router as regulations_router
+from regulaforge.knowledge_graph.interfaces.api import router as knowledge_graph_router
+from regulaforge.knowledge_graph.interfaces.api_graphrag import (
+    router as knowledge_graph_graphrag_router,
+)
 from regulaforge.ml.interfaces.api import router as ml_router
 
 logger = get_logger(__name__)
@@ -97,7 +98,8 @@ def create_app() -> FastAPI:
     """
     # Validate security configuration in production
     if settings.environment.value == "production":
-        if "change-me" in settings.security.secret_key.lower():
+        secret_val = settings.security.secret_key.get_secret_value() if hasattr(settings.security.secret_key, "get_secret_value") else str(settings.security.secret_key)
+        if "change-me" in secret_val.lower():
             raise RuntimeError(
                 "SECURITY CRITICAL: SECRET_KEY must be changed from the default value in production. "
                 "Set REGULAFORGE_SECURITY_SECRET_KEY to a unique, secure value."
@@ -149,7 +151,9 @@ def create_app() -> FastAPI:
         add_rate_limit_middleware(app)
 
     # Audit logging
-    add_audit_middleware(app, excluded_paths=["/health", "/metrics", "/docs", "/redoc", "/openapi.json"])
+    add_audit_middleware(
+        app, excluded_paths=["/health", "/metrics", "/docs", "/redoc", "/openapi.json"]
+    )
 
     # Register error handlers
     register_error_handlers(app)
@@ -179,8 +183,6 @@ def create_app() -> FastAPI:
     app.include_router(agents_router, prefix=API_V1_PREFIX)
 
     app.include_router(ml_router, prefix=API_V1_PREFIX)
-
-
 
     # Prometheus metrics endpoint (separate from dashboard KPI at /api/v1/metrics)
     metrics_app = make_asgi_app()

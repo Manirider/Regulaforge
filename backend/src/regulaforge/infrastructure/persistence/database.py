@@ -50,7 +50,8 @@ async def initialize_database() -> None:
 
     logger.info(
         "Initializing database connection pool: pool_size=%d, recycle=%ds",
-        pool_size, pool_recycle,
+        pool_size,
+        pool_recycle,
     )
 
     engine_kwargs = {
@@ -102,9 +103,7 @@ async def get_session() -> AsyncGenerator[AsyncSession, None]:
         RuntimeError: If database not initialized.
     """
     if _session_factory is None:
-        raise RuntimeError(
-            "Database not initialized. Call initialize_database() first."
-        )
+        raise RuntimeError("Database not initialized. Call initialize_database() first.")
 
     session = _session_factory()
     try:
@@ -124,9 +123,7 @@ async def transaction_session() -> AsyncIterator[AsyncSession]:
     Use when you need explicit control over commit/rollback.
     """
     if _session_factory is None:
-        raise RuntimeError(
-            "Database not initialized. Call initialize_database() first."
-        )
+        raise RuntimeError("Database not initialized. Call initialize_database() first.")
 
     session = _session_factory()
     try:

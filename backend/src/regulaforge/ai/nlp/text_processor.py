@@ -20,7 +20,7 @@ class TextProcessor:
     """
 
     # Section headers commonly found in regulations
-    SECTION_PATTERNS = [  # noqa: RUF012
+    SECTION_PATTERNS = [
         re.compile(r"^(Article\s+\d+[\.\w]*)", re.IGNORECASE | re.MULTILINE),
         re.compile(r"^(Section\s+\d+[\.\w]*)", re.IGNORECASE | re.MULTILINE),
         re.compile(r"^(\d+\.\d+\s+[A-Z])", re.MULTILINE),
@@ -103,11 +103,13 @@ class TextProcessor:
             chunk_text = cleaned[current_pos:end_pos].strip()
             if chunk_text:
                 chunk_meta = self._extract_chunk_metadata(chunk_text, chunk_index)
-                chunks.append({
-                    "text": chunk_text,
-                    "index": chunk_index,
-                    "metadata": chunk_meta,
-                })
+                chunks.append(
+                    {
+                        "text": chunk_text,
+                        "index": chunk_index,
+                        "metadata": chunk_meta,
+                    }
+                )
                 chunk_index += 1
 
             # Move position with overlap
@@ -139,9 +141,7 @@ class TextProcessor:
                 match = pattern.match(line)
                 if match:
                     if current_section["content"]:
-                        current_section["content"] = "\n".join(
-                            current_section["content"]
-                        )
+                        current_section["content"] = "\n".join(current_section["content"])
                         sections.append(current_section)
 
                     level = 1 if "Article" in line or "Section" in line else 2
@@ -193,9 +193,7 @@ class TextProcessor:
         """
         return len(text) // 4
 
-    def _extract_chunk_metadata(
-        self, chunk_text: str, index: int
-    ) -> dict:
+    def _extract_chunk_metadata(self, chunk_text: str, index: int) -> dict:
         """Extract metadata from a text chunk."""
         sentences = re.split(r"[.!?]+", chunk_text)
         citations = self.extract_citations(chunk_text)

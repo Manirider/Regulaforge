@@ -8,8 +8,8 @@ amendments, and creates temporal versions of affected regulations.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
 from regulaforge.agents.application.agent_base import BaseAgent
@@ -34,8 +34,8 @@ class RegulationMonitorAgent(BaseAgent):
         self,
         task_repository: AgentTaskRepository,
         event_publisher: EventPublisher,
-        llm_provider: Optional[LLMProvider] = None,
-        config: Optional[dict[str, Any]] = None,
+        llm_provider: LLMProvider | None = None,
+        config: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(
             agent_type=AgentType.REGULATION_MONITOR,
@@ -44,11 +44,18 @@ class RegulationMonitorAgent(BaseAgent):
             llm_provider=llm_provider,
             config=config,
         )
-        self._polling_sources: list[dict[str, Any]] = config.get("polling_sources", [
-            {"name": "RBI", "url": "https://rbi.org.in/notifications"},
-            {"name": "SEBI", "url": "https://sebi.gov.in/legal"},
-            {"name": "IRDAI", "url": "https://irdai.gov.in/notifications"},
-        ]) if config else []
+        self._polling_sources: list[dict[str, Any]] = (
+            config.get(
+                "polling_sources",
+                [
+                    {"name": "RBI", "url": "https://rbi.org.in/notifications"},
+                    {"name": "SEBI", "url": "https://sebi.gov.in/legal"},
+                    {"name": "IRDAI", "url": "https://irdai.gov.in/notifications"},
+                ],
+            )
+            if config
+            else []
+        )
         self._knowledge_graph_client = config.get("knowledge_graph_client") if config else None
 
     def _get_supported_task_types(self) -> list[str]:
@@ -102,7 +109,7 @@ class RegulationMonitorAgent(BaseAgent):
         poll_results = {
             "source": source,
             "source_url": source_config["url"],
-            "polled_at": datetime.now(timezone.utc).isoformat(),
+            "polled_at": datetime.now(UTC).isoformat(),
             "notification_count": notification_count,
             "new_regulations": new_regulations,
             "amendments_detected": amendments,
@@ -134,8 +141,14 @@ class RegulationMonitorAgent(BaseAgent):
             try:
                 analysis = await self._llm_provider.generate_structured(
                     messages=[
-                        {"role": "system", "content": "You are a regulatory document parsing expert. Extract structured information from regulation documents including title, regulation code, sections, key requirements, and summary."},  # noqa: E501
-                        {"role": "user", "content": f"Parse the following regulation document and extract title, regulation_code, sections, key_requirements, and summary:\n\n{document_text}"},  # noqa: E501
+                        {
+                            "role": "system",
+                            "content": "You are a regulatory document parsing expert. Extract structured information from regulation documents including title, regulation code, sections, key requirements, and summary.",
+                        },
+                        {
+                            "role": "user",
+                            "content": f"Parse the following regulation document and extract title, regulation_code, sections, key_requirements, and summary:\n\n{document_text}",
+                        },
                     ],
                     output_schema={
                         "type": "object",
@@ -175,12 +188,14 @@ class RegulationMonitorAgent(BaseAgent):
             existing_body = existing.get("issuing_body", "")
 
             if existing_body == new_body and existing_code != new_code:
-                amendment_candidates.append({
-                    "existing_code": existing_code,
-                    "new_code": new_code,
-                    "confidence": 0.5,
-                    "match_reason": "Same issuing body",
-                })
+                amendment_candidates.append(
+                    {
+                        "existing_code": existing_code,
+                        "new_code": new_code,
+                        "confidence": 0.5,
+                        "match_reason": "Same issuing body",
+                    }
+                )
 
         return {
             "amendments_detected": amendment_candidates,
@@ -203,11 +218,14 @@ class RegulationMonitorAgent(BaseAgent):
                 "effective_date": regulation_data.get("effective_date"),
                 "category": regulation_data.get("category", "general"),
             },
-            "valid_from": datetime.now(timezone.utc).isoformat(),
+            "valid_from": datetime.now(UTC).isoformat(),
         }
 
         if knowledge_graph:
-            self.logger.info("Creating knowledge graph node for regulation: %s", node_data["properties"].get("code"))
+            self.logger.info(
+                "Creating knowledge graph node for regulation: %s",
+                node_data["properties"].get("code"),
+            )
 
         return {
             "node": node_data,

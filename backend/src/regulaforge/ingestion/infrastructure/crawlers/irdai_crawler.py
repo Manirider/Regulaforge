@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urljoin
 
@@ -27,7 +27,6 @@ IRDAI_LIST_URL = "https://www.irdai.gov.in/ADMINCMS/cms/WhatNews_Lists.aspx"
 
 
 class IRDAICrawler(BaseCrawler):
-
     async def discover_documents(
         self,
         config: CrawlSourceConfig,
@@ -61,7 +60,7 @@ class IRDAICrawler(BaseCrawler):
                             title=title,
                             url=full_url,
                             category=DocumentCategory.CIRCULAR,
-                            published_date=datetime.now(timezone.utc),
+                            published_date=datetime.now(UTC),
                         )
                         documents.append(doc)
                     return documents
@@ -92,7 +91,9 @@ class IRDAICrawler(BaseCrawler):
                         match = re.search(r"(\d{2}[/-]\d{2}[/-]\d{4})", item.get_text())
                         date_text = match.group(1) if match else ""
 
-                    published_date = self._parse_date(date_text, ["%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d"]) or datetime.now(timezone.utc)  # noqa: E501
+                    published_date = self._parse_date(
+                        date_text, ["%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d"]
+                    ) or datetime.now(UTC)
                     category = self._categorize(title)
 
                     discovered = DiscoveredDocument(
@@ -122,7 +123,9 @@ class IRDAICrawler(BaseCrawler):
 
         async with aiohttp.ClientSession() as session:
             try:
-                file_size, sha256 = await self._download_file_with_retry(session, doc.url, target_path, config)
+                file_size, sha256 = await self._download_file_with_retry(
+                    session, doc.url, target_path, config
+                )
                 return target_path, file_size, sha256
             except RetryExhausted:
                 raise

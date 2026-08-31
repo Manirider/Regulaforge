@@ -16,6 +16,7 @@ class CamelotTableExtractor:
         tables: list[TableElement] = []
         try:
             import camelot
+
             parsed = camelot.read_pdf(pdf_path, pages="all", flavor="lattice")
             for _i, table in enumerate(parsed):
                 rows: list[list[TableCell]] = []
@@ -41,7 +42,12 @@ class CamelotTableExtractor:
                         page=table.page,
                         headers=headers,
                         rows=rows if len(rows) > 1 else rows,
-                        confidence=ConfidenceScore(value=table.parsing_report.get("accuracy", 0) / 100.0 if hasattr(table, "parsing_report") else 0.85, model="camelot"),  # noqa: E501
+                        confidence=ConfidenceScore(
+                            value=table.parsing_report.get("accuracy", 0) / 100.0
+                            if hasattr(table, "parsing_report")
+                            else 0.85,
+                            model="camelot",
+                        ),
                     )
                 )
             logger.info("Camelot: %d tables from %s", len(tables), pdf_path)

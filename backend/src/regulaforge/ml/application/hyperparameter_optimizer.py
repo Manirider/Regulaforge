@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 import pandas as pd
@@ -27,11 +27,11 @@ class HyperparameterOptimizer:
         y: pd.Series,
         task_type: TaskType = TaskType.RISK_CLASSIFICATION,
         n_trials: int = 20,
-        timeout_seconds: Optional[int] = None,
+        timeout_seconds: int | None = None,
         cv_folds: int = 3,
         direction: str = "maximize",
         seed: int = 42,
-        _early_stopping_rounds: Optional[int] = None,
+        _early_stopping_rounds: int | None = None,
     ) -> Experiment:
         try:
             import optuna
@@ -82,7 +82,10 @@ class HyperparameterOptimizer:
         self._experiments[exp.id] = exp
         logger.info(
             "HPO completed: model=%s trials=%d best_score=%.4f params=%s",
-            model_type.value, len(study.trials), study.best_value, study.best_params,
+            model_type.value,
+            len(study.trials),
+            study.best_value,
+            study.best_params,
         )
         return exp
 
@@ -106,7 +109,7 @@ class HyperparameterOptimizer:
                 "reg_alpha": trial.suggest_float("reg_alpha", 1e-8, 10, log=True),
                 "reg_lambda": trial.suggest_float("reg_lambda", 1e-8, 10, log=True),
             }
-        elif model_type == ModelType.CATBOOST:
+        if model_type == ModelType.CATBOOST:
             return {
                 "iterations": trial.suggest_int("iterations", 50, 500, log=True),
                 "depth": trial.suggest_int("depth", 3, 10),
@@ -115,7 +118,7 @@ class HyperparameterOptimizer:
                 "border_count": trial.suggest_int("border_count", 32, 255),
                 "random_strength": trial.suggest_float("random_strength", 1e-8, 10, log=True),
             }
-        elif model_type == ModelType.LIGHTGBM:
+        if model_type == ModelType.LIGHTGBM:
             return {
                 "n_estimators": trial.suggest_int("n_estimators", 50, 500, log=True),
                 "max_depth": trial.suggest_int("max_depth", 3, 12),
@@ -126,8 +129,7 @@ class HyperparameterOptimizer:
                 "reg_alpha": trial.suggest_float("reg_alpha", 1e-8, 10, log=True),
                 "reg_lambda": trial.suggest_float("reg_lambda", 1e-8, 10, log=True),
             }
-        else:
-            raise ValueError(f"Unsupported model type: {model_type}")
+        raise ValueError(f"Unsupported model type: {model_type}")
 
     def _cross_val_score(
         self,
@@ -143,12 +145,15 @@ class HyperparameterOptimizer:
 
         if model_type == ModelType.XGBOOST:
             import xgboost as xgb
+
             model = xgb.XGBClassifier(**params, use_label_encoder=False, verbosity=0)
         elif model_type == ModelType.CATBOOST:
             from catboost import CatBoostClassifier
+
             model = CatBoostClassifier(**params, verbose=False)
         elif model_type == ModelType.LIGHTGBM:
             import lightgbm as lgb
+
             model = lgb.LGBMClassifier(**params, verbose=-1)
         else:
             raise ValueError(f"Unsupported model type: {model_type}")
@@ -157,7 +162,7 @@ class HyperparameterOptimizer:
         scores = cross_val_score(model, x, y, cv=min(cv_folds, 5), scoring=scorer)
         return float(scores.mean())
 
-    def get_experiment(self, experiment_id: UUID) -> Optional[Experiment]:
+    def get_experiment(self, experiment_id: UUID) -> Experiment | None:
         return self._experiments.get(experiment_id)
 
     def list_experiments(self) -> list[Experiment]:

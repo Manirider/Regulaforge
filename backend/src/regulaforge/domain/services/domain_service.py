@@ -2,7 +2,6 @@
 
 import logging
 from abc import ABC
-from typing import Any, Optional
 
 from regulaforge.common.exceptions import ValidationError
 from regulaforge.config.logging import get_logger
@@ -22,7 +21,9 @@ class DomainService(ABC):
         """The logger instance configured for this domain service."""
         return self._logger
 
-    def _check_invariant(self, condition: bool, message: str, code: str = "INVARIANT_VIOLATION") -> None:
+    def _check_invariant(
+        self, condition: bool, message: str, code: str = "INVARIANT_VIOLATION"
+    ) -> None:
         """Assert a domain invariant.
 
         Args:

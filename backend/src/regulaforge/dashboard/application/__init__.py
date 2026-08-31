@@ -12,9 +12,9 @@ from regulaforge.dashboard.application.report_service import ReportService
 from regulaforge.dashboard.application.snapshot_service import SnapshotService
 
 __all__ = [
-    "MetricService",
-    "ChartService",
-    "SnapshotService",
     "ActivityService",
+    "ChartService",
+    "MetricService",
     "ReportService",
+    "SnapshotService",
 ]

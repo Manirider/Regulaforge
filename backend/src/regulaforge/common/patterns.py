@@ -5,15 +5,15 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from collections.abc import Callable
 from enum import Enum, auto
-from typing import Any, Callable, Generic, Optional, TypeVar
+from typing import Any, Generic, TypeVar
 
 from regulaforge.common.exceptions import (
     CircuitBreakerOpenError,
     ExternalServiceError,
     RetryExhaustedError,
 )
-
 
 T = TypeVar("T")
 K = TypeVar("K")
@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 
 # ─── Registry Pattern ────────────────────────────────────────────────────
+
 
 class Registry(Generic[K, V]):
     """A type-safe registry mapping keys to values.
@@ -109,14 +110,14 @@ class Observable:
                 logger.exception("Handler %r failed for event %r", handler, event)
         return results
 
-    def clear(self, event: Optional[str] = None) -> None:
+    def clear(self, event: str | None = None) -> None:
         """Remove all handlers for *event*, or all if *event* is None."""
         if event:
             self._handlers.pop(event, None)
         else:
             self._handlers.clear()
 
-    def handler_count(self, event: Optional[str] = None) -> int:
+    def handler_count(self, event: str | None = None) -> int:
         if event:
             return len(self._handlers.get(event, []))
         return sum(len(h) for h in self._handlers.values())
@@ -126,6 +127,7 @@ class Observable:
 
 
 # ─── Circuit Breaker Pattern ─────────────────────────────────────────────
+
 
 class CircuitState(Enum):
     CLOSED = auto()
@@ -158,7 +160,7 @@ class CircuitBreaker(Generic[T]):
 
         self._state = CircuitState.CLOSED
         self._failure_count = 0
-        self._last_failure_time: Optional[float] = None
+        self._last_failure_time: float | None = None
         self._half_open_calls = 0
         self._lock = asyncio.Lock()
 
@@ -231,7 +233,9 @@ class CircuitBreaker(Generic[T]):
             self._state = CircuitState.OPEN
             logger.warning(
                 "Circuit %r opened (failures: %d/%d)",
-                self.name, self._failure_count, self.failure_threshold,
+                self.name,
+                self._failure_count,
+                self.failure_threshold,
             )
 
     @staticmethod
@@ -254,8 +258,8 @@ class CircuitBreaker(Generic[T]):
 
 
 __all__ = [
-    "Registry",
-    "Observable",
     "CircuitBreaker",
     "CircuitState",
+    "Observable",
+    "Registry",
 ]

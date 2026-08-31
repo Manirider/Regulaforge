@@ -5,7 +5,6 @@ lookup operations.
 """
 
 from abc import abstractmethod
-from typing import Optional
 
 from regulaforge.domain.entities.role import Role
 from regulaforge.domain.repositories.base import SearchableRepository
@@ -19,7 +18,7 @@ class RoleRepository(SearchableRepository[Role]):
     """
 
     @abstractmethod
-    async def get_by_name(self, name: str) -> Optional[Role]:
+    async def get_by_name(self, name: str) -> Role | None:
         """Retrieve a role by its unique name.
 
         Args:

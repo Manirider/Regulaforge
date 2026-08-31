@@ -7,7 +7,7 @@ without affecting the application logic.
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 
 @dataclass
@@ -16,14 +16,16 @@ class LLMResponse:
 
     content: str
     model: str
-    usage: dict[str, int] = field(default_factory=lambda: {
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
-        "total_tokens": 0,
-    })
+    usage: dict[str, int] = field(
+        default_factory=lambda: {
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "total_tokens": 0,
+        }
+    )
     finish_reason: str = "stop"
     latency_ms: float = 0.0
-    raw_response: Optional[dict[str, Any]] = None
+    raw_response: dict[str, Any] | None = None
 
 
 @dataclass
@@ -32,7 +34,7 @@ class LLMMessage:
 
     role: str  # "system", "user", "assistant"
     content: str
-    name: Optional[str] = None
+    name: str | None = None
 
 
 class LLMProvider(ABC):
@@ -47,9 +49,9 @@ class LLMProvider(ABC):
         self,
         messages: list[LLMMessage],
         temperature: float = 0.1,
-        max_tokens: Optional[int] = None,
-        stop_sequences: Optional[list[str]] = None,
-        response_format: Optional[dict[str, Any]] = None,
+        max_tokens: int | None = None,
+        stop_sequences: list[str] | None = None,
+        response_format: dict[str, Any] | None = None,
     ) -> LLMResponse:
         """Generate a response from the LLM.
 
@@ -121,4 +123,6 @@ class LLMProvider(ABC):
         ...
 
 
-from regulaforge.common.exceptions import LLMProviderError  # noqa: F401 - re-exported for backward compatibility
+from regulaforge.common.exceptions import (
+    LLMProviderError,
+)

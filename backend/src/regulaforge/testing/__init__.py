@@ -11,11 +11,11 @@ from regulaforge.testing.base import (
 )
 
 __all__ = [
-    "InMemoryRepository",
-    "FakeEventPublisher",
-    "FakeCache",
-    "FakeUnitOfWork",
-    "create_test_entity",
-    "BaseUnitTest",
     "BaseIntegrationTest",
+    "BaseUnitTest",
+    "FakeCache",
+    "FakeEventPublisher",
+    "FakeUnitOfWork",
+    "InMemoryRepository",
+    "create_test_entity",
 ]

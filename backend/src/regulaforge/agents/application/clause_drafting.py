@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.agents.application.base_agent import BaseAgent
 from regulaforge.agents.domain.enums import AgentRole
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 class ClauseDraftingAgent(BaseAgent):
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
+        llm_client: Any | None = None,
     ) -> None:
         super().__init__(
             role=AgentRole.CLAUSE_DRAFTING,
@@ -31,8 +31,14 @@ class ClauseDraftingAgent(BaseAgent):
             name="draft_clause",
             description="Draft a regulatory compliance clause",
             parameters={
-                "clause_type": {"type": "string", "description": "Type of clause (compliance, reporting, penalty, definition)"},  # noqa: E501
-                "requirements": {"type": "string", "description": "Compliance requirements to include"},
+                "clause_type": {
+                    "type": "string",
+                    "description": "Type of clause (compliance, reporting, penalty, definition)",
+                },
+                "requirements": {
+                    "type": "string",
+                    "description": "Compliance requirements to include",
+                },
                 "jurisdiction": {"type": "string", "description": "Applicable jurisdiction"},
             },
             function=self._draft_clause_logic,
@@ -70,22 +76,31 @@ class ClauseDraftingAgent(BaseAgent):
             input_text=requirements,
         )
 
-        draft = await self.call_tool("draft_clause", {
-            "clause_type": clause_type,
-            "requirements": requirements,
-            "jurisdiction": jurisdiction,
-        })
+        draft = await self.call_tool(
+            "draft_clause",
+            {
+                "clause_type": clause_type,
+                "requirements": requirements,
+                "jurisdiction": jurisdiction,
+            },
+        )
 
-        validation = await self.call_tool("validate_clause", {
-            "clause_text": draft.get("clause_text", ""),
-            "regulation": task.input_data.get("regulation", "general"),
-        })
+        validation = await self.call_tool(
+            "validate_clause",
+            {
+                "clause_text": draft.get("clause_text", ""),
+                "regulation": task.input_data.get("regulation", "general"),
+            },
+        )
 
         if not validation.get("valid", False):
-            improved = await self.call_tool("review_clause", {
-                "clause_text": draft.get("clause_text", ""),
-                "feedback": "; ".join(validation.get("issues", [])),
-            })
+            improved = await self.call_tool(
+                "review_clause",
+                {
+                    "clause_text": draft.get("clause_text", ""),
+                    "feedback": "; ".join(validation.get("issues", [])),
+                },
+            )
             draft = improved
 
         self.add_reasoning_step(

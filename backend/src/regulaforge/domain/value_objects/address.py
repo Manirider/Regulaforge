@@ -1,6 +1,6 @@
 """Address value object representing a physical or legal address."""
 
-from typing import Any, Optional
+from typing import Any
 
 
 class Address:
@@ -15,22 +15,22 @@ class Address:
         street: str,
         city: str,
         country: str,
-        state: Optional[str] = None,
-        postal_code: Optional[str] = None,
-        building_name: Optional[str] = None,
-        floor: Optional[str] = None,
-        po_box: Optional[str] = None,
+        state: str | None = None,
+        postal_code: str | None = None,
+        building_name: str | None = None,
+        floor: str | None = None,
+        po_box: str | None = None,
     ) -> None:
         self._validate(street, city, country)
 
         self._street: str = street.strip()
         self._city: str = city.strip()
         self._country: str = country.strip()
-        self._state: Optional[str] = state.strip() if state else None
-        self._postal_code: Optional[str] = postal_code.strip() if postal_code else None
-        self._building_name: Optional[str] = building_name.strip() if building_name else None
-        self._floor: Optional[str] = floor.strip() if floor else None
-        self._po_box: Optional[str] = po_box.strip() if po_box else None
+        self._state: str | None = state.strip() if state else None
+        self._postal_code: str | None = postal_code.strip() if postal_code else None
+        self._building_name: str | None = building_name.strip() if building_name else None
+        self._floor: str | None = floor.strip() if floor else None
+        self._po_box: str | None = po_box.strip() if po_box else None
 
     @staticmethod
     def _validate(street: str, city: str, country: str) -> None:
@@ -54,11 +54,11 @@ class Address:
         return self._country
 
     @property
-    def state(self) -> Optional[str]:
+    def state(self) -> str | None:
         return self._state
 
     @property
-    def postal_code(self) -> Optional[str]:
+    def postal_code(self) -> str | None:
         return self._postal_code
 
     @property

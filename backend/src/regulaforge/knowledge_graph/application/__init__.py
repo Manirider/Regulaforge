@@ -8,6 +8,6 @@ Services should be imported directly from their modules:
 """
 
 __all__ = [
-    "KnowledgeGraphService",
     "GraphQueryService",
+    "KnowledgeGraphService",
 ]

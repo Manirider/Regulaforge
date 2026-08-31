@@ -7,7 +7,7 @@ activity records. All are immutable dataclasses with no business logic.
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Optional, Union
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -33,7 +33,7 @@ class DashboardWidget:
     position: dict[str, int] = field(default_factory=lambda: {"x": 0, "y": 0, "w": 3, "h": 2})
     refresh_interval: int = 300
     data_source: str = ""
-    last_updated: Optional[datetime] = None
+    last_updated: datetime | None = None
     cache_ttl: int = 300
 
 
@@ -54,10 +54,10 @@ class DashboardConfig:
 
     id: str
     name: str
-    description: Optional[str] = None
+    description: str | None = None
     layout: list[DashboardWidget] = field(default_factory=list)
     tenant_id: str = ""
-    created_by: Optional[str] = None
+    created_by: str | None = None
     is_default: bool = False
     sharing_config: dict[str, Any] = field(default_factory=dict)
 
@@ -79,9 +79,9 @@ class MetricCard:
     """
 
     label: str
-    value: Union[float, int]
+    value: float | int
     unit: str = ""
-    change_pct: Optional[float] = None
+    change_pct: float | None = None
     trend: str = "flat"
     period: str = "current"
     icon: str = "chart-bar"
@@ -106,7 +106,7 @@ class ChartData:
     labels: list[str] = field(default_factory=list)
     datasets: list[dict[str, Any]] = field(default_factory=list)
     options: dict[str, Any] = field(default_factory=dict)
-    annotations: Optional[list[dict[str, Any]]] = None
+    annotations: list[dict[str, Any]] | None = None
 
 
 @dataclass(frozen=True)
@@ -183,7 +183,7 @@ class DashboardActivity:
     timestamp: datetime
     activity_type: str
     description: str
-    user_id: Optional[str] = None
-    entity_id: Optional[str] = None
+    user_id: str | None = None
+    entity_id: str | None = None
     severity: str = "info"
     metadata: dict[str, Any] = field(default_factory=dict)

@@ -1,8 +1,8 @@
 """Base entity with common fields and behavior for all domain entities."""
 
 from abc import ABC
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from regulaforge.domain.events.base import DomainEvent
@@ -18,26 +18,26 @@ class DomainEntity(ABC):  # noqa: B024
 
     def __init__(
         self,
-        id: Optional[UUID] = None,
-        created_at: Optional[datetime] = None,
-        updated_at: Optional[datetime] = None,
-        created_by: Optional[UUID] = None,
-        updated_by: Optional[UUID] = None,
+        id: UUID | None = None,
+        created_at: datetime | None = None,
+        updated_at: datetime | None = None,
+        created_by: UUID | None = None,
+        updated_by: UUID | None = None,
         version: int = 1,
-        tenant_id: Optional[UUID] = None,
+        tenant_id: UUID | None = None,
         is_deleted: bool = False,
-        deleted_at: Optional[datetime] = None,
+        deleted_at: datetime | None = None,
     ) -> None:
         self._id: UUID = id or uuid4()
-        self._created_at: datetime = created_at or datetime.now(timezone.utc)
-        self._updated_at: datetime = updated_at or datetime.now(timezone.utc)
-        self._created_by: Optional[UUID] = created_by
-        self._updated_by: Optional[UUID] = updated_by
+        self._created_at: datetime = created_at or datetime.now(UTC)
+        self._updated_at: datetime = updated_at or datetime.now(UTC)
+        self._created_by: UUID | None = created_by
+        self._updated_by: UUID | None = updated_by
         self._version: int = version
-        self._tenant_id: Optional[UUID] = tenant_id
+        self._tenant_id: UUID | None = tenant_id
         self._is_deleted: bool = is_deleted
-        self._deleted_at: Optional[datetime] = deleted_at
-        self._events: list["DomainEvent"] = []
+        self._deleted_at: datetime | None = deleted_at
+        self._events: list[DomainEvent] = []
 
     @property
     def id(self) -> UUID:
@@ -55,12 +55,12 @@ class DomainEntity(ABC):  # noqa: B024
         return self._updated_at
 
     @property
-    def created_by(self) -> Optional[UUID]:
+    def created_by(self) -> UUID | None:
         """User who created this entity."""
         return self._created_by
 
     @property
-    def updated_by(self) -> Optional[UUID]:
+    def updated_by(self) -> UUID | None:
         """User who last modified this entity."""
         return self._updated_by
 
@@ -70,7 +70,7 @@ class DomainEntity(ABC):  # noqa: B024
         return self._version
 
     @property
-    def tenant_id(self) -> Optional[UUID]:
+    def tenant_id(self) -> UUID | None:
         """Tenant identifier for multi-tenant isolation."""
         return self._tenant_id
 
@@ -80,24 +80,24 @@ class DomainEntity(ABC):  # noqa: B024
         return self._is_deleted
 
     @property
-    def deleted_at(self) -> Optional[datetime]:
+    def deleted_at(self) -> datetime | None:
         """Timestamp of when the entity was soft-deleted."""
         return self._deleted_at
 
-    def mark_updated(self, by: Optional[UUID] = None) -> None:
+    def mark_updated(self, by: UUID | None = None) -> None:
         """Update the modification timestamp and increment version."""
-        self._updated_at = datetime.now(timezone.utc)
+        self._updated_at = datetime.now(UTC)
         self._updated_by = by or self._updated_by
         self._version += 1
 
-    def mark_deleted(self, by: Optional[UUID] = None) -> None:
+    def mark_deleted(self, by: UUID | None = None) -> None:
         """Mark the entity as soft-deleted."""
         self._is_deleted = True
-        self._deleted_at = datetime.now(timezone.utc)
+        self._deleted_at = datetime.now(UTC)
         self._updated_by = by or self._updated_by
         self._version += 1
 
-    def restore(self, by: Optional[UUID] = None) -> None:
+    def restore(self, by: UUID | None = None) -> None:
         """Restore a soft-deleted entity.
 
         Args:
@@ -148,4 +148,3 @@ class DomainEntity(ABC):  # noqa: B024
 
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__} id={self._id}>"
-

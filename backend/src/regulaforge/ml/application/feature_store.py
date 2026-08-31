@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 import numpy as np
@@ -31,10 +31,10 @@ class FeatureStore:
         logger.info("Registered feature set %s (%s)", feature_set.id, feature_set.name)
         return feature_set.id
 
-    def get_feature_set(self, feature_set_id: UUID) -> Optional[FeatureSet]:
+    def get_feature_set(self, feature_set_id: UUID) -> FeatureSet | None:
         return self._feature_sets.get(feature_set_id)
 
-    def list_feature_sets(self, task_type: Optional[TaskType] = None) -> list[FeatureSet]:
+    def list_feature_sets(self, task_type: TaskType | None = None) -> list[FeatureSet]:
         if task_type:
             return [fs for fs in self._feature_sets.values() if fs.task_type == task_type]
         return list(self._feature_sets.values())
@@ -70,7 +70,8 @@ class FeatureStore:
             df["log_transaction_count"] = np.log1p(df["transaction_count"])
         if "credit_score" in df.columns:
             df["credit_score_binned"] = pd.cut(
-                df["credit_score"], bins=[0, 580, 670, 740, 800, 850],
+                df["credit_score"],
+                bins=[0, 580, 670, 740, 800, 850],
                 labels=[1, 2, 3, 4, 5],
             ).astype(int)
         return df

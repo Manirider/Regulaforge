@@ -1,7 +1,7 @@
 """SQLAlchemy-based assessment repository implementation."""
 
 from datetime import date
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -29,7 +29,8 @@ class SqlAlchemyAssessmentRepository(AssessmentRepository):
     async def save(self, entity: ComplianceAssessment) -> ComplianceAssessment:
         try:
             existing = await self._session.get(
-                ComplianceAssessmentModel, entity.id,
+                ComplianceAssessmentModel,
+                entity.id,
                 options=[selectinload(ComplianceAssessmentModel.regulation_links)],
             )
             if existing:
@@ -43,10 +44,11 @@ class SqlAlchemyAssessmentRepository(AssessmentRepository):
             logger.error("Failed to save assessment %s: %s", entity.id, e)
             raise RepositoryError(f"Failed to save assessment: {e}", e)
 
-    async def get_by_id(self, entity_id: UUID) -> Optional[ComplianceAssessment]:
+    async def get_by_id(self, entity_id: UUID) -> ComplianceAssessment | None:
         try:
             model = await self._session.get(
-                ComplianceAssessmentModel, entity_id,
+                ComplianceAssessmentModel,
+                entity_id,
                 options=[
                     selectinload(ComplianceAssessmentModel.findings),
                     selectinload(ComplianceAssessmentModel.regulation_links),
@@ -72,16 +74,14 @@ class SqlAlchemyAssessmentRepository(AssessmentRepository):
 
     async def exists(self, entity_id: UUID) -> bool:
         result = await self._session.execute(
-            select(ComplianceAssessmentModel.id).where(
-                ComplianceAssessmentModel.id == entity_id
-            )
+            select(ComplianceAssessmentModel.id).where(ComplianceAssessmentModel.id == entity_id)
         )
         return result.scalar() is not None
 
     async def search(
         self,
-        filters: Optional[dict[str, Any]] = None,
-        sort_by: Optional[str] = None,
+        filters: dict[str, Any] | None = None,
+        sort_by: str | None = None,
         sort_order: str = "desc",
         page: int = 1,
         page_size: int = 20,
@@ -114,7 +114,7 @@ class SqlAlchemyAssessmentRepository(AssessmentRepository):
         domains = [self._to_domain(m) for m in models if m]
         return domains, total
 
-    async def count(self, filters: Optional[dict[str, Any]] = None) -> int:
+    async def count(self, filters: dict[str, Any] | None = None) -> int:
         query = select(func.count(ComplianceAssessmentModel.id))
         if filters:
             query = self._apply_filters(query, filters)
@@ -132,10 +132,10 @@ class SqlAlchemyAssessmentRepository(AssessmentRepository):
     async def get_by_regulation(
         self, regulation_id: UUID, page: int = 1, page_size: int = 20
     ) -> tuple[list[ComplianceAssessment], int]:
-        query = select(ComplianceAssessmentModel).join(
-            AssessmentRegulationModel
-        ).where(
-            AssessmentRegulationModel.regulation_id == regulation_id
+        query = (
+            select(ComplianceAssessmentModel)
+            .join(AssessmentRegulationModel)
+            .where(AssessmentRegulationModel.regulation_id == regulation_id)
         )
         return await self._paginate(query, page, page_size)
 
@@ -150,9 +150,7 @@ class SqlAlchemyAssessmentRepository(AssessmentRepository):
     async def get_by_status(
         self, status: str, page: int = 1, page_size: int = 20
     ) -> tuple[list[ComplianceAssessment], int]:
-        query = select(ComplianceAssessmentModel).where(
-            ComplianceAssessmentModel.status == status
-        )
+        query = select(ComplianceAssessmentModel).where(ComplianceAssessmentModel.status == status)
         return await self._paginate(query, page, page_size)
 
     async def get_overdue(
@@ -174,7 +172,8 @@ class SqlAlchemyAssessmentRepository(AssessmentRepository):
         completed = sum(1 for a in assessments if a.status.value == "completed")
         in_progress = sum(1 for a in assessments if a.status.value == "in_progress")
         overdue = sum(
-            1 for a in assessments
+            1
+            for a in assessments
             if a.due_date < date.today() and a.status.value not in ("completed", "cancelled")
         )
 
@@ -193,7 +192,9 @@ class SqlAlchemyAssessmentRepository(AssessmentRepository):
             ),
         }
 
-    async def _paginate(self, query, page: int, page_size: int) -> tuple[list[ComplianceAssessment], int]:
+    async def _paginate(
+        self, query, page: int, page_size: int
+    ) -> tuple[list[ComplianceAssessment], int]:
         count_query = select(func.count()).select_from(query.subquery())
         total = (await self._session.execute(count_query)).scalar() or 0
 
@@ -220,7 +221,11 @@ class SqlAlchemyAssessmentRepository(AssessmentRepository):
         for field, value in filters.items():
             column = filter_map.get(field)
             if column is not None and value is not None:
-                query = query.where(column.in_(value)) if isinstance(value, list) else query.where(column == value)
+                query = (
+                    query.where(column.in_(value))
+                    if isinstance(value, list)
+                    else query.where(column == value)
+                )
         return query
 
     def _to_model(self, entity: ComplianceAssessment) -> ComplianceAssessmentModel:
@@ -231,13 +236,13 @@ class SqlAlchemyAssessmentRepository(AssessmentRepository):
             entity_type=entity.entity_type,
             assessor_id=entity.assessor_id,
             due_date=entity.due_date,
-            status=entity.status.value if hasattr(entity.status, 'value') else entity.status,
+            status=entity.status.value if hasattr(entity.status, "value") else entity.status,
             scope_description=entity.scope_description,
             overall_score=entity.overall_score,
             approved_by=entity.approved_by,
             approved_at=entity.approved_at,
             completed_at=entity.completed_at,
-            extra_metadata=entity._metadata if hasattr(entity, '_metadata') else {},
+            extra_metadata=entity._metadata if hasattr(entity, "_metadata") else {},
             created_by=entity.created_by,
             updated_by=entity.updated_by,
             version=entity.version,
@@ -265,7 +270,7 @@ class SqlAlchemyAssessmentRepository(AssessmentRepository):
             due_date=model.due_date,
             status=status,
             scope_description=model.scope_description,
-            metadata=model.extra_metadata if hasattr(model, 'extra_metadata') else {},
+            metadata=model.extra_metadata if hasattr(model, "extra_metadata") else {},
             created_at=model.created_at,
             updated_at=model.updated_at,
             created_by=model.created_by,
@@ -281,20 +286,22 @@ class SqlAlchemyAssessmentRepository(AssessmentRepository):
 
         return assessment
 
-    async def _update_model(self, model: ComplianceAssessmentModel, entity: ComplianceAssessment) -> None:
+    async def _update_model(
+        self, model: ComplianceAssessmentModel, entity: ComplianceAssessment
+    ) -> None:
         """Update existing model from domain entity."""
         model.title = entity.title
         model.entity_id = entity.entity_id
         model.entity_type = entity.entity_type
         model.assessor_id = entity.assessor_id
         model.due_date = entity.due_date
-        model.status = entity.status.value if hasattr(entity.status, 'value') else entity.status
+        model.status = entity.status.value if hasattr(entity.status, "value") else entity.status
         model.scope_description = entity.scope_description
         model.overall_score = entity.overall_score
         model.approved_by = entity.approved_by
         model.approved_at = entity.approved_at
         model.completed_at = entity.completed_at
-        if hasattr(entity, '_metadata'):
+        if hasattr(entity, "_metadata"):
             model.extra_metadata = entity._metadata
         model.updated_by = entity.updated_by
         model.version = entity.version
@@ -306,7 +313,9 @@ class SqlAlchemyAssessmentRepository(AssessmentRepository):
                 model.regulation_links.remove(lr)
         for rid in new_ids:
             if rid not in existing_ids:
-                model.regulation_links.append(AssessmentRegulationModel(
-                    assessment_id=entity.id,
-                    regulation_id=rid,
-                ))
+                model.regulation_links.append(
+                    AssessmentRegulationModel(
+                        assessment_id=entity.id,
+                        regulation_id=rid,
+                    )
+                )

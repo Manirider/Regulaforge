@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import MemorySaver
@@ -72,7 +72,7 @@ _FINALIZE_OR_NOTIFY: dict[str, str] = {
 
 class AgentFactory:
     @staticmethod
-    def create_agents(llm_client: Optional[Any] = None) -> dict[str, BaseAgent]:
+    def create_agents(llm_client: Any | None = None) -> dict[str, BaseAgent]:
         return {
             "supervisor": SupervisorAgent(llm_client=llm_client),
             "monitoring": MonitoringAgent(llm_client=llm_client),
@@ -114,8 +114,12 @@ class GraphBuilder:
         )
 
         agent_nodes = [
-            "monitoring", "knowledge_graph", "risk_prediction",
-            "clause_drafting", "legal", "audit",
+            "monitoring",
+            "knowledge_graph",
+            "risk_prediction",
+            "clause_drafting",
+            "legal",
+            "audit",
         ]
         for node_name in agent_nodes:
             workflow.add_conditional_edges(
@@ -136,18 +140,18 @@ class GraphBuilder:
 class LangGraphOrchestrator:
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
-        checkpoint_saver: Optional[BaseCheckpointSaver] = None,
-        agent_factory: Optional[AgentFactory] = None,
-        graph_builder: Optional[GraphBuilder] = None,
+        llm_client: Any | None = None,
+        checkpoint_saver: BaseCheckpointSaver | None = None,
+        agent_factory: AgentFactory | None = None,
+        graph_builder: GraphBuilder | None = None,
     ) -> None:
         self.llm_client = llm_client
         factory = agent_factory or AgentFactory()
         self._agents = factory.create_agents(llm_client)
         builder = graph_builder or GraphBuilder(self._agents)
         self.checkpoint_saver = checkpoint_saver or MemorySaver()
-        self._graph: Optional[StateGraph] = None
-        self._compiled: Optional[Any] = None
+        self._graph: StateGraph | None = None
+        self._compiled: Any | None = None
 
     def get_agent(self, name: str) -> BaseAgent:
         if name not in self._agents:

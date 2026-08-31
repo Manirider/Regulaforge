@@ -5,13 +5,7 @@ from __future__ import annotations
 import re
 from typing import (
     Annotated,
-    Any,
-    AsyncIterator,
-    List,
-    Optional,
     Protocol,
-    Sequence,
-    Union,
 )
 
 from pydantic import (
@@ -20,7 +14,6 @@ from pydantic import (
     Field,
     StringConstraints,
 )
-
 
 # ─── Constrained string types ────────────────────────────────────────────
 
@@ -94,13 +87,9 @@ def validate_password_strength(password: str) -> str:
         - At least one special character
     """
     if len(password) < PASSWORD_MIN_LENGTH:
-        raise ValueError(
-            f"Password must be at least {PASSWORD_MIN_LENGTH} characters"
-        )
+        raise ValueError(f"Password must be at least {PASSWORD_MIN_LENGTH} characters")
     if len(password) > PASSWORD_MAX_LENGTH:
-        raise ValueError(
-            f"Password must not exceed {PASSWORD_MAX_LENGTH} characters"
-        )
+        raise ValueError(f"Password must not exceed {PASSWORD_MAX_LENGTH} characters")
     if not re.search(r"[A-Z]", password):
         raise ValueError("Password must contain at least one uppercase letter")
     if not re.search(r"[a-z]", password):
@@ -116,6 +105,7 @@ StrongPassword = Annotated[str, AfterValidator(validate_password_strength)]
 
 
 # ─── URL validation ──────────────────────────────────────────────────────
+
 
 def validate_url(value: str) -> str:
     """Validate a URL with proper scheme and structure."""
@@ -160,20 +150,17 @@ class FileValidationProtocol(Protocol):
     """Protocol for file-like objects that can be validated."""
 
     @property
-    def filename(self) -> str:
-        ...
+    def filename(self) -> str: ...
 
     @property
-    def content_type(self) -> str:
-        ...
+    def content_type(self) -> str: ...
 
     @property
     def size(self) -> int:
         """File size in bytes. May return 0 if unknown."""
         ...
 
-    async def read(self) -> bytes:
-        ...
+    async def read(self) -> bytes: ...
 
 
 async def verify_file_type(
@@ -192,13 +179,12 @@ async def verify_file_type(
             f"Allowed types: {', '.join(sorted(allowed_types))}"
         )
     if file.size > max_size:
-        raise ValueError(
-            f"File size {file.size} exceeds maximum {max_size} bytes"
-        )
+        raise ValueError(f"File size {file.size} exceeds maximum {max_size} bytes")
     return True
 
 
 # ─── Pagination & Sorting models ─────────────────────────────────────────
+
 
 class PaginationParams(BaseModel):
     """Standard pagination query parameters."""
@@ -210,11 +196,12 @@ class PaginationParams(BaseModel):
 class SortParams(BaseModel):
     """Standard sorting query parameters."""
 
-    sort_by: Optional[str] = Field(default=None, description="Field to sort by")
+    sort_by: str | None = Field(default=None, description="Field to sort by")
     order: str = Field(default="asc", pattern=r"^(asc|desc)$", description="Sort order")
 
 
 # ─── Range and bounded types ─────────────────────────────────────────────
+
 
 class Probability(float):
     """A float in the [0.0, 1.0] range."""
@@ -239,6 +226,7 @@ Percentage = Annotated[float, Field(ge=0.0, le=100.0)]
 
 # ─── Generic validation helpers ──────────────────────────────────────────
 
+
 def non_empty(value: str) -> str:
     if not value or not value.strip():
         raise ValueError("Value must not be empty")
@@ -256,30 +244,30 @@ PositiveInt = Annotated[int, AfterValidator(positive_int)]
 
 
 __all__ = [
-    "PhoneNumber",
-    "CountryCode",
-    "NonEmptyStr",
-    "HexColor",
-    "Slug",
-    "SemVer",
-    "PASSWORD_MIN_LENGTH",
-    "PASSWORD_MAX_LENGTH",
-    "validate_password_strength",
-    "StrongPassword",
-    "validate_url",
-    "UrlString",
-    "ALLOWED_IMAGE_TYPES",
     "ALLOWED_DOCUMENT_TYPES",
+    "ALLOWED_IMAGE_TYPES",
     "ALLOWED_ML_TYPES",
     "MAX_FILE_SIZE",
-    "verify_file_type",
-    "PaginationParams",
-    "SortParams",
-    "Probability",
+    "PASSWORD_MAX_LENGTH",
+    "PASSWORD_MIN_LENGTH",
     "ConfidenceScore",
+    "CountryCode",
+    "HexColor",
+    "NonEmptyStr",
+    "NonEmptyString",
+    "PaginationParams",
     "Percentage",
+    "PhoneNumber",
+    "PositiveInt",
+    "Probability",
+    "SemVer",
+    "Slug",
+    "SortParams",
+    "StrongPassword",
+    "UrlString",
     "non_empty",
     "positive_int",
-    "NonEmptyString",
-    "PositiveInt",
+    "validate_password_strength",
+    "validate_url",
+    "verify_file_type",
 ]

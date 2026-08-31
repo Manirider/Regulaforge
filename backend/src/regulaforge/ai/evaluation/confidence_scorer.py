@@ -4,7 +4,7 @@ Provides calibrated confidence scores based on evidence quality,
 source grounding, and prediction consistency.
 """
 
-from typing import Any, Optional
+from typing import Any
 
 
 class ConfidenceScorer:
@@ -33,7 +33,7 @@ class ConfidenceScorer:
         source_grounding: float,
         prediction_consistency: float = 1.0,
         text_ambiguity: float = 0.0,
-        historical_accuracy: Optional[float] = None,
+        historical_accuracy: float | None = None,
     ) -> dict[str, Any]:
         """Calculate overall confidence score.
 
@@ -101,11 +101,11 @@ class ConfidenceScorer:
         """Map numerical score to confidence level."""
         if score >= 0.9:
             return "very_high"
-        elif score >= 0.75:
+        if score >= 0.75:
             return "high"
-        elif score >= 0.5:
+        if score >= 0.5:
             return "medium"
-        elif score >= 0.25:
+        if score >= 0.25:
             return "low"
         return "very_low"
 
@@ -141,7 +141,11 @@ class ConfidenceScorer:
                 ev_score += 0.2
 
             # Source credibility
-            if item.get("source") in ("regulatory_body", "external_auditor", "certified_professional"):
+            if item.get("source") in (
+                "regulatory_body",
+                "external_auditor",
+                "certified_professional",
+            ):
                 ev_score += 0.1
 
             scores.append(min(ev_score, 1.0))
@@ -167,14 +171,11 @@ class ConfidenceScorer:
             return 0.3  # No source citations available
 
         grounded = sum(
-            1 for rc in response_citations
-            if any(rc in sc or sc in rc for sc in source_citations)
+            1 for rc in response_citations if any(rc in sc or sc in rc for sc in source_citations)
         )
         return grounded / len(response_citations) if response_citations else 0.5
 
-    def update_historical_accuracy(
-        self, task_type: str, was_accurate: bool
-    ) -> None:
+    def update_historical_accuracy(self, task_type: str, was_accurate: bool) -> None:
         """Update historical accuracy for a task type.
 
         Args:
@@ -188,8 +189,10 @@ class ConfidenceScorer:
         # Exponential moving average
         alpha = 0.3
         current = self._historical_accuracy[key]
-        self._historical_accuracy[key] = current * (1 - alpha) + (1.0 if was_accurate else 0.0) * alpha
+        self._historical_accuracy[key] = (
+            current * (1 - alpha) + (1.0 if was_accurate else 0.0) * alpha
+        )
 
-    def get_historical_accuracy(self, task_type: str) -> Optional[float]:
+    def get_historical_accuracy(self, task_type: str) -> float | None:
         """Get historical accuracy for a task type."""
         return self._historical_accuracy.get(task_type)

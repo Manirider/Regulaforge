@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 export function NotFoundPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-8 text-center">
-      <div className="text-7xl font-bold text-brand-600 dark:text-brand-400">404</div>
+      <div className="text-7xl font-bold text-brand-600 dark:text-brand-400">
+        404
+      </div>
       <h1 className="text-2xl font-semibold text-surface-900 dark:text-surface-100">
         Page Not Found
       </h1>

@@ -18,18 +18,18 @@ from __future__ import annotations
 import os
 import threading
 from abc import ABC, abstractmethod
-from typing import Any, Optional, Protocol, Union
+from typing import Any
 
 from pydantic import SecretStr
 
-
 # ─── Abstract provider ───────────────────────────────────────────────────
+
 
 class SecretsProvider(ABC):
     """Abstract base class for secrets providers."""
 
     @abstractmethod
-    async def get(self, key: str) -> Optional[SecretStr]:
+    async def get(self, key: str) -> SecretStr | None:
         """Retrieve a secret by its key.
 
         Args:
@@ -41,7 +41,7 @@ class SecretsProvider(ABC):
         ...
 
     @abstractmethod
-    async def get_many(self, *keys: str) -> dict[str, Optional[SecretStr]]:
+    async def get_many(self, *keys: str) -> dict[str, SecretStr | None]:
         """Retrieve multiple secrets at once.
 
         Default implementation calls ``get()`` sequentially.
@@ -63,10 +63,10 @@ class SecretsProvider(ABC):
 
     async def close(self) -> None:
         """Release any resources held by the provider."""
-        ...
 
 
 # ─── Environment variable provider ───────────────────────────────────────
+
 
 class EnvSecretsProvider(SecretsProvider):
     """Secrets provider backed by environment variables / .env files.
@@ -75,9 +75,10 @@ class EnvSecretsProvider(SecretsProvider):
     Example: ``"database/postgresql/password"`` → ``DATABASE__POSTGRESQL__PASSWORD``.
     """
 
-    def __init__(self, dotenv_path: Optional[str] = None) -> None:
+    def __init__(self, dotenv_path: str | None = None) -> None:
         try:
             from dotenv import load_dotenv
+
             load_dotenv(dotenv_path)
         except ImportError:
             pass
@@ -85,18 +86,19 @@ class EnvSecretsProvider(SecretsProvider):
     def _resolve_key(self, key: str) -> str:
         return key.upper().replace("/", "__").replace("-", "_")
 
-    async def get(self, key: str) -> Optional[SecretStr]:
+    async def get(self, key: str) -> SecretStr | None:
         env_key = self._resolve_key(key)
         value = os.getenv(env_key)
         if value is None:
             return None
         return SecretStr(value)
 
-    async def get_many(self, *keys: str) -> dict[str, Optional[SecretStr]]:
+    async def get_many(self, *keys: str) -> dict[str, SecretStr | None]:
         return {key: await self.get(key) for key in keys}
 
 
 # ─── AWS Secrets Manager provider ────────────────────────────────────────
+
 
 class AwsSecretsManagerProvider(SecretsProvider):
     """Secrets provider backed by AWS Secrets Manager.
@@ -106,8 +108,8 @@ class AwsSecretsManagerProvider(SecretsProvider):
 
     def __init__(
         self,
-        region_name: Optional[str] = None,
-        session: Optional[Any] = None,
+        region_name: str | None = None,
+        session: Any | None = None,
     ) -> None:
         try:
             import boto3
@@ -122,9 +124,10 @@ class AwsSecretsManagerProvider(SecretsProvider):
             else boto3.client("secretsmanager", region_name=region_name)
         )
 
-    async def get(self, key: str) -> Optional[SecretStr]:
+    async def get(self, key: str) -> SecretStr | None:
         try:
             import aioboto3
+
             session = aioboto3.Session()
             async with session.client(
                 "secretsmanager",
@@ -141,7 +144,7 @@ class AwsSecretsManagerProvider(SecretsProvider):
         except self._client.exceptions.ResourceNotFoundException:
             return None
 
-    async def get_many(self, *keys: str) -> dict[str, Optional[SecretStr]]:
+    async def get_many(self, *keys: str) -> dict[str, SecretStr | None]:
         return {key: await self.get(key) for key in keys}
 
     async def close(self) -> None:
@@ -150,6 +153,7 @@ class AwsSecretsManagerProvider(SecretsProvider):
 
 
 # ─── HashiCorp Vault provider ────────────────────────────────────────────
+
 
 class VaultSecretsProvider(SecretsProvider):
     """Secrets provider backed by HashiCorp Vault (KV v2 engine).
@@ -160,7 +164,7 @@ class VaultSecretsProvider(SecretsProvider):
     def __init__(
         self,
         url: str = "http://localhost:8200",
-        token: Optional[str] = None,
+        token: str | None = None,
         mount_point: str = "secret",
         **kwargs: Any,
     ) -> None:
@@ -176,7 +180,7 @@ class VaultSecretsProvider(SecretsProvider):
         if not self._client.is_authenticated():
             raise RuntimeError("Vault authentication failed")
 
-    async def get(self, key: str) -> Optional[SecretStr]:
+    async def get(self, key: str) -> SecretStr | None:
         try:
             response = self._client.secrets.kv.v2.read_secret_version(
                 path=key,
@@ -189,11 +193,12 @@ class VaultSecretsProvider(SecretsProvider):
         except Exception:
             return None
 
-    async def get_many(self, *keys: str) -> dict[str, Optional[SecretStr]]:
+    async def get_many(self, *keys: str) -> dict[str, SecretStr | None]:
         return {key: await self.get(key) for key in keys}
 
 
 # ─── Azure Key Vault provider ────────────────────────────────────────────
+
 
 class AzureKeyVaultProvider(SecretsProvider):
     """Secrets provider backed by Azure Key Vault.
@@ -204,7 +209,7 @@ class AzureKeyVaultProvider(SecretsProvider):
     def __init__(
         self,
         vault_url: str,
-        credential: Optional[Any] = None,
+        credential: Any | None = None,
     ) -> None:
         try:
             from azure.identity import DefaultAzureCredential
@@ -218,14 +223,14 @@ class AzureKeyVaultProvider(SecretsProvider):
         cred = credential or DefaultAzureCredential()
         self._client = SecretClient(vault_url=vault_url, credential=cred)
 
-    async def get(self, key: str) -> Optional[SecretStr]:
+    async def get(self, key: str) -> SecretStr | None:
         try:
             secret = self._client.get_secret(key)
             return SecretStr(secret.value)
         except Exception:
             return None
 
-    async def get_many(self, *keys: str) -> dict[str, Optional[SecretStr]]:
+    async def get_many(self, *keys: str) -> dict[str, SecretStr | None]:
         return {key: await self.get(key) for key in keys}
 
     async def close(self) -> None:
@@ -245,7 +250,7 @@ _PROVIDER_CLASSES: dict[str, type[SecretsProvider]] = {
 
 
 def get_secrets_provider(
-    provider_name: Optional[str] = None,
+    provider_name: str | None = None,
     **kwargs: Any,
 ) -> SecretsProvider:
     """Thread-safe factory that returns a secrets provider by name.
@@ -265,8 +270,7 @@ def get_secrets_provider(
     cls = _PROVIDER_CLASSES.get(name)
     if cls is None:
         raise ValueError(
-            f"Unknown secrets provider: {name!r}. "
-            f"Available: {', '.join(_PROVIDER_CLASSES)}"
+            f"Unknown secrets provider: {name!r}. Available: {', '.join(_PROVIDER_CLASSES)}"
         )
 
     with _PROVIDER_LOCK:
@@ -279,12 +283,13 @@ def get_secrets_provider(
 
 # ─── Resolution utilities ────────────────────────────────────────────────
 
+
 def resolve_secret_sync(
     value: str | SecretStr | None,
-    provider: Optional[SecretsProvider] = None,
+    provider: SecretsProvider | None = None,
     *,
-    default: Optional[str] = None,
-) -> Optional[str]:
+    default: str | None = None,
+) -> str | None:
     """Synchronously resolve a value that may be a ``"secret://path"`` reference.
 
     For async contexts, prefer ``resolve_secret()``.
@@ -297,11 +302,10 @@ def resolve_secret_sync(
 
     if isinstance(value, str) and value.startswith("secret://"):
         if provider is None:
-            raise RuntimeError(
-                "SecretsProvider required to resolve secret references"
-            )
-        key = value[len("secret://"):]
+            raise RuntimeError("SecretsProvider required to resolve secret references")
+        key = value[len("secret://") :]
         import asyncio
+
         try:
             loop = asyncio.get_running_loop()
         except RuntimeError:
@@ -319,10 +323,10 @@ def resolve_secret_sync(
 
 async def resolve_secret(
     value: str | SecretStr | None,
-    provider: Optional[SecretsProvider] = None,
+    provider: SecretsProvider | None = None,
     *,
-    default: Optional[str] = None,
-) -> Optional[str]:
+    default: str | None = None,
+) -> str | None:
     """Resolve a value that may be a ``"secret://path"`` reference.
 
     Prefer this async version in async contexts to avoid thread switching.
@@ -335,10 +339,8 @@ async def resolve_secret(
 
     if isinstance(value, str) and value.startswith("secret://"):
         if provider is None:
-            raise RuntimeError(
-                "SecretsProvider required to resolve secret references"
-            )
-        key = value[len("secret://"):]
+            raise RuntimeError("SecretsProvider required to resolve secret references")
+        key = value[len("secret://") :]
         resolved = await provider.get_str(key)
         return resolved or default
 
@@ -346,11 +348,11 @@ async def resolve_secret(
 
 
 __all__ = [
-    "SecretsProvider",
-    "EnvSecretsProvider",
     "AwsSecretsManagerProvider",
-    "VaultSecretsProvider",
     "AzureKeyVaultProvider",
+    "EnvSecretsProvider",
+    "SecretsProvider",
+    "VaultSecretsProvider",
     "get_secrets_provider",
     "resolve_secret",
     "resolve_secret_sync",

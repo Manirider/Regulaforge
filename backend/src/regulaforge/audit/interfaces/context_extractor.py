@@ -5,7 +5,7 @@ Handles extracting actor, tenant, and resource information from HTTP requests.
 """
 
 import json
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from fastapi import Request
@@ -41,10 +41,8 @@ class AuditContextExtractor:
     - Change computation for PUT/PATCH methods
     """
 
-    def __init__(self, excluded_paths: Optional[set[str]] = None) -> None:
-        self._excluded_paths: set[str] = _DEFAULT_EXCLUDED_PATHS.union(
-            excluded_paths or set()
-        )
+    def __init__(self, excluded_paths: set[str] | None = None) -> None:
+        self._excluded_paths: set[str] = _DEFAULT_EXCLUDED_PATHS.union(excluded_paths or set())
 
     def should_audit(self, request: Request) -> bool:
         """Determine whether a request should be audited based on method and path."""
@@ -57,7 +55,7 @@ class AuditContextExtractor:
         """Map HTTP method to AuditAction."""
         return _METHOD_TO_ACTION.get(method, AuditAction.UPDATE)
 
-    def extract_actor(self, request: Request) -> Optional[User]:
+    def extract_actor(self, request: Request) -> User | None:
         """Extract the authenticated user from request state."""
         user = getattr(request.state, "user", None)
         if user is not None:
@@ -67,7 +65,7 @@ class AuditContextExtractor:
             return actor
         return None
 
-    def extract_tenant_id(self, request: Request) -> Optional[UUID]:
+    def extract_tenant_id(self, request: Request) -> UUID | None:
         """Extract tenant UUID from request state or user context."""
         tenant = getattr(request.state, "tenant", None)
         if tenant is not None and isinstance(tenant, dict):
@@ -94,11 +92,7 @@ class AuditContextExtractor:
                 api_prefix_idx = i
                 break
 
-        relevant = (
-            path_segments[api_prefix_idx + 1:]
-            if api_prefix_idx >= 0
-            else path_segments
-        )
+        relevant = path_segments[api_prefix_idx + 1 :] if api_prefix_idx >= 0 else path_segments
 
         if len(relevant) >= 2:
             resource_type = relevant[0]
@@ -108,7 +102,7 @@ class AuditContextExtractor:
 
         return resource_type, resource_id
 
-    async def capture_body(self, request: Request) -> Optional[str]:
+    async def capture_body(self, request: Request) -> str | None:
         """Read the request body without consuming it."""
         try:
             body_bytes = await request.body()
@@ -116,7 +110,7 @@ class AuditContextExtractor:
         except Exception:
             return None
 
-    def compute_changes(self, request: Request, body: Optional[str]) -> Optional[dict[str, Any]]:
+    def compute_changes(self, request: Request, body: str | None) -> dict[str, Any] | None:
         """Compute change record for PUT/PATCH requests."""
         if request.method not in ("PUT", "PATCH") or not body:
             return None
@@ -133,7 +127,7 @@ class AuditContextExtractor:
         request: Request,
         status_code: int,
         duration_ms: float,
-        error: Optional[str] = None,
+        error: str | None = None,
     ) -> dict[str, Any]:
         """Build the details dict for an audit entry."""
         details: dict[str, Any] = {

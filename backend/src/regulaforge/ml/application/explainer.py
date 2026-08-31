@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -20,17 +20,19 @@ class Explainer:
         self,
         model: Any,
         x: pd.DataFrame,
-        sample_size: Optional[int] = None,
-        _model_type: Optional[str] = None,
+        sample_size: int | None = None,
+        _model_type: str | None = None,
     ) -> SHAPExplanation:
         try:
             import shap
         except ImportError:
             raise ImportError("shap is required. Install with: pip install shap")
 
-        x_sample = x.sample(n=sample_size, random_state=42) if sample_size and len(x) > sample_size else x
+        x_sample = (
+            x.sample(n=sample_size, random_state=42) if sample_size and len(x) > sample_size else x
+        )
 
-        if hasattr(model, "get_booster"):  # noqa: SIM114
+        if hasattr(model, "get_booster"):
             try:
                 explainer = shap.TreeExplainer(model)
                 shap_values = explainer.shap_values(x_sample)
@@ -59,8 +61,12 @@ class Explainer:
         explanation = SHAPExplanation(
             feature_names=feature_names,
             shap_values=shap_values.tolist() if hasattr(shap_values, "tolist") else None,
-            base_value=float(explainer.expected_value) if hasattr(explainer, "expected_value") else 0.0,
-            expected_value=float(np.mean(shap_values)) if isinstance(shap_values, np.ndarray) else 0.0,
+            base_value=float(explainer.expected_value)
+            if hasattr(explainer, "expected_value")
+            else 0.0,
+            expected_value=float(np.mean(shap_values))
+            if isinstance(shap_values, np.ndarray)
+            else 0.0,
             feature_importance=feature_importance,
             top_features=top_features,
         )
@@ -75,7 +81,7 @@ class Explainer:
         num_features: int = 10,
     ) -> LIMEExplanation:
         try:
-            import lime  # noqa: F401
+            import lime
             from lime.lime_tabular import LimeTabularExplainer
         except ImportError:
             raise ImportError("lime is required. Install with: pip install lime")
@@ -100,7 +106,9 @@ class Explainer:
         )
 
         feature_weights = dict(exp.as_list())
-        top_features = sorted(feature_weights.items(), key=lambda x: abs(x[1]), reverse=True)[:num_features]
+        top_features = sorted(feature_weights.items(), key=lambda x: abs(x[1]), reverse=True)[
+            :num_features
+        ]
         prediction = float(model.predict(instance)[0])
         proba = model.predict_proba(instance)[0]
         confidence = float(np.max(proba))
@@ -116,8 +124,8 @@ class Explainer:
         self._lime_explanations["latest"] = explanation
         return explanation
 
-    def get_latest_shap(self) -> Optional[SHAPExplanation]:
+    def get_latest_shap(self) -> SHAPExplanation | None:
         return self._shap_explanations.get("latest")
 
-    def get_latest_lime(self) -> Optional[LIMEExplanation]:
+    def get_latest_lime(self) -> LIMEExplanation | None:
         return self._lime_explanations.get("latest")

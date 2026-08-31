@@ -13,8 +13,8 @@ from __future__ import annotations
 import difflib
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from regulaforge.config.logging import get_logger
@@ -82,7 +82,7 @@ class EntityResolutionService:
 
     async def find_duplicates(
         self,
-        node_type: Optional[GraphNodeType] = None,
+        node_type: GraphNodeType | None = None,
         page_size: int = 500,
     ) -> list[ResolutionCandidate]:
         """Scan graph for potential duplicate nodes using fuzzy matching.
@@ -100,18 +100,21 @@ class EntityResolutionService:
         """
         logger.info(
             "Scanning for duplicate nodes",
-            extra={"node_type": node_type.value if node_type else "ALL", "threshold": self._threshold},
+            extra={
+                "node_type": node_type.value if node_type else "ALL",
+                "threshold": self._threshold,
+            },
         )
 
-        types_to_scan: list[GraphNodeType] = (
-            [node_type] if node_type else list(GraphNodeType)
-        )
+        types_to_scan: list[GraphNodeType] = [node_type] if node_type else list(GraphNodeType)
 
         all_nodes: list[TemporalNode] = []
         for ntype in types_to_scan:
             try:
                 nodes, _ = await self._node_repo.get_by_type(
-                    node_type=ntype, page=1, page_size=page_size,
+                    node_type=ntype,
+                    page=1,
+                    page_size=page_size,
                 )
                 all_nodes.extend(nodes)
             except Exception as e:
@@ -120,7 +123,8 @@ class EntityResolutionService:
         if len(all_nodes) > MAX_DUPLICATE_SCAN_NODES:
             logger.warning(
                 "Duplicate scan truncated: %d nodes exceeds max %d",
-                len(all_nodes), MAX_DUPLICATE_SCAN_NODES,
+                len(all_nodes),
+                MAX_DUPLICATE_SCAN_NODES,
             )
             all_nodes = all_nodes[:MAX_DUPLICATE_SCAN_NODES]
 
@@ -147,7 +151,8 @@ class EntityResolutionService:
                     if score >= self._threshold:
                         candidates.append(
                             ResolutionCandidate(
-                                source=a, target=b,
+                                source=a,
+                                target=b,
                                 similarity_score=score,
                                 match_fields=fields,
                             )
@@ -206,7 +211,7 @@ class EntityResolutionService:
         survivor: TemporalNode = source if source_priority else target
         merged: TemporalNode = target if source_priority else source
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         merged_properties: dict[str, Any] = dict(survivor.properties)
         conflict_count = 0
 
@@ -230,7 +235,8 @@ class EntityResolutionService:
         await self._node_repo.soft_delete(merged.id)
 
         merged_rel_count = await self._reparent_relationships(
-            merged_id=merged.id, survivor_id=survivor.id,
+            merged_id=merged.id,
+            survivor_id=survivor.id,
         )
 
         result = MergeResult(
@@ -262,14 +268,18 @@ class EntityResolutionService:
 
         try:
             outgoing, _ = await self._rel_repo.get_by_source(
-                source_id=merged_id, page=1, page_size=500,
+                source_id=merged_id,
+                page=1,
+                page_size=500,
             )
         except Exception:
             outgoing = []
 
         try:
             incoming, _ = await self._rel_repo.get_by_target(
-                target_id=merged_id, page=1, page_size=500,
+                target_id=merged_id,
+                page=1,
+                page_size=500,
             )
         except Exception:
             incoming = []

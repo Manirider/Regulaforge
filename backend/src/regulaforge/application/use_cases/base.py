@@ -1,7 +1,7 @@
 """Base use case with common infrastructure."""
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.application.ports.event_publisher import EventPublisher
 from regulaforge.application.ports.unit_of_work import UnitOfWork
@@ -18,8 +18,8 @@ class UseCase:
 
     def __init__(
         self,
-        event_publisher: Optional[EventPublisher] = None,
-        uow: Optional[UnitOfWork] = None,
+        event_publisher: EventPublisher | None = None,
+        uow: UnitOfWork | None = None,
     ) -> None:
         self._logger = get_logger(self.__class__.__name__)
         self._event_publisher = event_publisher
@@ -30,7 +30,7 @@ class UseCase:
         return self._logger
 
     @property
-    def uow(self) -> Optional[UnitOfWork]:
+    def uow(self) -> UnitOfWork | None:
         """Access the configured Unit of Work."""
         return self._uow
 

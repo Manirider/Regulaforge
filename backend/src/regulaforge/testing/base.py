@@ -2,17 +2,17 @@
 
 import fnmatch
 import inspect
-from abc import ABC
-from datetime import datetime, timezone
-import pytest
-from types import TracebackType
-from typing import Any, Generic, Optional, Type, TypeVar
 import uuid
+from datetime import UTC, datetime
+from types import TracebackType
+from typing import Any, Generic, TypeVar
 from uuid import UUID
+
+import pytest
 
 from regulaforge.application.ports.cache import CachePort
 from regulaforge.application.ports.event_publisher import EventPublisher
-from regulaforge.application.ports.repository import SearchableRepository, EntityNotFoundError
+from regulaforge.application.ports.repository import EntityNotFoundError, SearchableRepository
 from regulaforge.application.ports.unit_of_work import UnitOfWork
 from regulaforge.domain.entities.base import DomainEntity
 from regulaforge.domain.events.base import DomainEvent
@@ -30,7 +30,7 @@ class InMemoryRepository(SearchableRepository[T], Generic[T]):
         self.entities[entity.id] = entity
         return entity
 
-    async def get_by_id(self, entity_id: UUID) -> Optional[T]:
+    async def get_by_id(self, entity_id: UUID) -> T | None:
         return self.entities.get(entity_id)
 
     async def delete(self, entity_id: UUID) -> None:
@@ -41,27 +41,28 @@ class InMemoryRepository(SearchableRepository[T], Generic[T]):
     async def exists(self, entity_id: UUID) -> bool:
         return entity_id in self.entities
 
-    async def count(self, filters: Optional[dict[str, object]] = None) -> int:
+    async def count(self, filters: dict[str, object] | None = None) -> int:
         filtered = self._apply_filters(filters)
         return len(filtered)
 
     async def search(
         self,
-        filters: Optional[dict[str, object]] = None,
-        sort_by: Optional[str] = None,
+        filters: dict[str, object] | None = None,
+        sort_by: str | None = None,
         sort_order: str = "asc",
         page: int = 1,
         page_size: int = 20,
     ) -> tuple[list[T], int]:
         filtered = self._apply_filters(filters)
-        
+
         if sort_by:
+
             def sort_key(x: T) -> Any:
                 val = getattr(x, sort_by, None)
                 if val is None and hasattr(x, f"_{sort_by}"):
                     val = getattr(x, f"_{sort_by}")
                 return val if val is not None else ""
-            
+
             filtered.sort(key=sort_key, reverse=(sort_order.lower() == "desc"))
 
         total = len(filtered)
@@ -69,10 +70,10 @@ class InMemoryRepository(SearchableRepository[T], Generic[T]):
         end = start + page_size
         return filtered[start:end], total
 
-    def _apply_filters(self, filters: Optional[dict[str, object]]) -> list[T]:
+    def _apply_filters(self, filters: dict[str, object] | None) -> list[T]:
         if not filters:
             return list(self.entities.values())
-        
+
         results = []
         for entity in self.entities.values():
             match = True
@@ -110,10 +111,10 @@ class FakeCache(CachePort):
     def __init__(self) -> None:
         self.store: dict[str, str] = {}
 
-    async def get(self, key: str) -> Optional[str]:
+    async def get(self, key: str) -> str | None:
         return self.store.get(key)
 
-    async def set(self, key: str, value: str, ttl: Optional[int] = None) -> None:
+    async def set(self, key: str, value: str, ttl: int | None = None) -> None:
         self.store[key] = value
 
     async def delete(self, key: str) -> None:
@@ -186,14 +187,14 @@ class FakeUnitOfWork(UnitOfWork):
 
     async def __aexit__(
         self,
-        exc_type: Optional[type[BaseException]],
-        exc_val: Optional[BaseException],
-        exc_tb: Optional[TracebackType],
-    ) -> Optional[bool]:
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> bool | None:
         return None
 
 
-def create_test_entity(cls: Type[T], **overrides: Any) -> T:
+def create_test_entity(cls: type[T], **overrides: Any) -> T:
     """Helper to instantiate a domain entity with sensible default values."""
     sig = inspect.signature(cls.__init__)
     kwargs = {}
@@ -207,7 +208,7 @@ def create_test_entity(cls: Type[T], **overrides: Any) -> T:
         elif param.annotation == uuid.UUID or param.annotation == "UUID":
             kwargs[param_name] = uuid.uuid4()
         elif param.annotation == datetime or param.annotation == "datetime":
-            kwargs[param_name] = datetime.now(timezone.utc)
+            kwargs[param_name] = datetime.now(UTC)
         elif param.annotation == str:
             kwargs[param_name] = f"test_{param_name}"
         elif param.annotation == int:
@@ -216,7 +217,7 @@ def create_test_entity(cls: Type[T], **overrides: Any) -> T:
             kwargs[param_name] = False
         else:
             kwargs[param_name] = None
-    
+
     for k, v in overrides.items():
         if k not in kwargs:
             kwargs[k] = v

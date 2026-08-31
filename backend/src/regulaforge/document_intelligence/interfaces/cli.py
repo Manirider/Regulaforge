@@ -94,8 +94,12 @@ async def cmd_process(args: argparse.Namespace) -> None:
             "stage": result.stage.value,
             "ocr": {
                 "pages": len(result.ocr_result.pages) if result.ocr_result else 0,
-                "confidence": round(result.ocr_result.overall_confidence, 4) if result.ocr_result else 0.0,
-            } if result.ocr_result else None,
+                "confidence": round(result.ocr_result.overall_confidence, 4)
+                if result.ocr_result
+                else 0.0,
+            }
+            if result.ocr_result
+            else None,
             "entities": [
                 {"type": e.type.value, "text": e.text, "confidence": round(e.confidence, 4)}
                 for e in (result.ner_result.entities if result.ner_result else [])
@@ -105,7 +109,11 @@ async def cmd_process(args: argparse.Namespace) -> None:
                 for r in (result.relation_result.relations if result.relation_result else [])
             ],
             "clauses": [
-                {"type": c.clause_type.value, "text": c.text[:100], "confidence": round(c.confidence, 4)}
+                {
+                    "type": c.clause_type.value,
+                    "text": c.text[:100],
+                    "confidence": round(c.confidence, 4),
+                }
                 for c in (result.clause_result.clauses if result.clause_result else [])
             ],
             "chunks": len(result.chunking_result.chunks) if result.chunking_result else 0,
@@ -117,8 +125,10 @@ async def cmd_process(args: argparse.Namespace) -> None:
     else:
         print(f"Pipeline stage: {result.stage.value}")
         if result.ocr_result:
-            print(f"OCR: {len(result.ocr_result.pages)} pages, "
-                  f"confidence={result.ocr_result.overall_confidence:.3f}")
+            print(
+                f"OCR: {len(result.ocr_result.pages)} pages, "
+                f"confidence={result.ocr_result.overall_confidence:.3f}"
+            )
         if result.ner_result:
             print(f"Entities: {len(result.ner_result.entities)} found")
         if result.relation_result:
@@ -134,7 +144,9 @@ async def cmd_process(args: argparse.Namespace) -> None:
 async def cmd_benchmark(args: argparse.Namespace) -> None:
     from regulaforge.document_intelligence.evaluation.metrics import run_benchmark
 
-    pipeline = build_pipeline(ocr=True, layout=False, ner=True, relations=True, clauses=True, chunking=True)
+    pipeline = build_pipeline(
+        ocr=True, layout=False, ner=True, relations=True, clauses=True, chunking=True
+    )
     data_dir = Path(args.data_dir)
 
     documents: list[tuple[Path, Path, Path | None]] = []
@@ -146,14 +158,20 @@ async def cmd_benchmark(args: argparse.Namespace) -> None:
 
     print(f"Benchmarking on {len(documents)} documents...")
     bresult = await run_benchmark(pipeline, documents, num_runs=args.runs)
-    print(f"Entities — Precision={bresult.entity_metrics.precision:.3f}, "
-          f"Recall={bresult.entity_metrics.recall:.3f}, "
-          f"F1={bresult.entity_metrics.f1:.3f}")
-    print(f"Clauses  — Precision={bresult.clause_metrics.precision:.3f}, "
-          f"Recall={bresult.clause_metrics.recall:.3f}, "
-          f"F1={bresult.clause_metrics.f1:.3f}")
-    print(f"Latency: {bresult.avg_latency_ms:.1f}ms/doc, "
-          f"Throughput: {bresult.throughput_docs_per_sec:.2f} docs/sec")
+    print(
+        f"Entities — Precision={bresult.entity_metrics.precision:.3f}, "
+        f"Recall={bresult.entity_metrics.recall:.3f}, "
+        f"F1={bresult.entity_metrics.f1:.3f}"
+    )
+    print(
+        f"Clauses  — Precision={bresult.clause_metrics.precision:.3f}, "
+        f"Recall={bresult.clause_metrics.recall:.3f}, "
+        f"F1={bresult.clause_metrics.f1:.3f}"
+    )
+    print(
+        f"Latency: {bresult.avg_latency_ms:.1f}ms/doc, "
+        f"Throughput: {bresult.throughput_docs_per_sec:.2f} docs/sec"
+    )
     if bresult.errors:
         print(f"Errors ({len(bresult.errors)}):")
         for err in bresult.errors[:5]:
@@ -175,15 +193,19 @@ def main() -> None:
     process_parser.add_argument("--clauses", action="store_true", help="Enable clause detection")
 
     bench_parser = subparsers.add_parser("benchmark", help="Run benchmark")
-    bench_parser.add_argument("data_dir", type=str, help="Directory with PDFs and ground-truth CSVs")
+    bench_parser.add_argument(
+        "data_dir", type=str, help="Directory with PDFs and ground-truth CSVs"
+    )
     bench_parser.add_argument("--runs", type=int, default=1, help="Runs per document")
 
     args = parser.parse_args()
     if args.command == "process":
         import asyncio
+
         asyncio.run(cmd_process(args))
     elif args.command == "benchmark":
         import asyncio
+
         asyncio.run(cmd_benchmark(args))
     else:
         parser.print_help()

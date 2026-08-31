@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import asyncio
 import time
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from regulaforge.config.logging import get_logger
@@ -61,7 +61,7 @@ class CircuitBreaker:
         self._recovery_timeout = recovery_timeout
         self._state: str = self.CLOSED
         self._failure_count: int = 0
-        self._last_failure_time: Optional[float] = None
+        self._last_failure_time: float | None = None
 
     def __call__(self, func: Any) -> Any:
         async def wrapper(*args: Any, **kwargs: Any) -> Any:
@@ -106,10 +106,10 @@ class Neo4jAdapter(
 
     def __init__(
         self,
-        uri: Optional[str] = None,
-        user: Optional[str] = None,
-        password: Optional[str] = None,
-        database: Optional[str] = None,
+        uri: str | None = None,
+        user: str | None = None,
+        password: str | None = None,
+        database: str | None = None,
         max_connection_pool_size: int = 50,
         connection_timeout: int = 30,
         max_retries: int = 3,
@@ -118,11 +118,13 @@ class Neo4jAdapter(
         self._user = user or settings.neo4j.user
         self._password = password or settings.neo4j.password
         self._database = database or settings.neo4j.database
-        self._max_connection_pool_size = max_connection_pool_size or settings.neo4j.max_connection_pool_size
+        self._max_connection_pool_size = (
+            max_connection_pool_size or settings.neo4j.max_connection_pool_size
+        )
         self._connection_timeout = connection_timeout or settings.neo4j.connection_timeout
         self._max_retries = max_retries
 
-        self._driver: Optional[Any] = None
+        self._driver: Any | None = None
         self._circuit_breaker = CircuitBreaker(
             failure_threshold=5,
             recovery_timeout=30.0,
@@ -233,7 +235,7 @@ class Neo4jAdapter(
     # Session management
     # ------------------------------------------------------------------
 
-    async def _get_session(self, write: bool = False) -> AsyncSession:
+    async def _get_session(self, write: bool = False) -> Any:
         """Get a Neo4j session, connecting if needed."""
         if not self._driver:
             await self.connect()
@@ -246,9 +248,9 @@ class Neo4jAdapter(
             default_access_mode="WRITE" if write else "READ",
         )
 
-    async def _execute_read(self, query: str, **params: Any) -> list[AsyncRecord]:
+    async def _execute_read(self, query: str, **params: Any) -> list[dict[str, Any]]:
         """Execute a read query with retry logic."""
-        last_error: Optional[Exception] = None
+        last_error: Exception | None = None
 
         for attempt in range(1, self._max_retries + 1):
             try:
@@ -265,7 +267,9 @@ class Neo4jAdapter(
                     wait = 0.5 * (2 ** (attempt - 1))
                     logger.warning(
                         "Read query attempt %d failed, retrying in %.1fs: %s",
-                        attempt, wait, str(e),
+                        attempt,
+                        wait,
+                        str(e),
                     )
                     await asyncio.sleep(wait)
                 else:
@@ -274,9 +278,9 @@ class Neo4jAdapter(
 
         raise QueryExecutionError("Read query failed after all retries", query, last_error)
 
-    async def _execute_write(self, query: str, **params: Any) -> list[AsyncRecord]:
+    async def _execute_write(self, query: str, **params: Any) -> list[dict[str, Any]]:
         """Execute a write query with retry logic."""
-        last_error: Optional[Exception] = None
+        last_error: Exception | None = None
 
         for attempt in range(1, self._max_retries + 1):
             try:
@@ -293,7 +297,9 @@ class Neo4jAdapter(
                     wait = 0.5 * (2 ** (attempt - 1))
                     logger.warning(
                         "Write query attempt %d failed, retrying in %.1fs: %s",
-                        attempt, wait, str(e),
+                        attempt,
+                        wait,
+                        str(e),
                     )
                     await asyncio.sleep(wait)
                 else:
@@ -328,15 +334,27 @@ class Neo4jAdapter(
         if isinstance(labels, str):
             labels = [labels]
 
-        properties = {k: v for k, v in props.items() if k not in (
-            "id", "node_type", "labels", "valid_from", "valid_to",
-            "version", "created_at", "updated_at", "embedding",
-        )}
+        properties = {
+            k: v
+            for k, v in props.items()
+            if k
+            not in (
+                "id",
+                "node_type",
+                "labels",
+                "valid_from",
+                "valid_to",
+                "version",
+                "created_at",
+                "updated_at",
+                "embedding",
+            )
+        }
 
         valid_from = self._parse_datetime(props.get("valid_from"))
         valid_to = self._parse_datetime(props.get("valid_to")) if props.get("valid_to") else None
-        created_at = self._parse_datetime(props.get("created_at")) or datetime.now(timezone.utc)
-        updated_at = self._parse_datetime(props.get("updated_at")) or datetime.now(timezone.utc)
+        created_at = self._parse_datetime(props.get("created_at")) or datetime.now(UTC)
+        updated_at = self._parse_datetime(props.get("updated_at")) or datetime.now(UTC)
         version = int(props.get("version", 1))
 
         embedding = props.get("embedding")
@@ -348,7 +366,7 @@ class Neo4jAdapter(
             node_type=node_type,
             labels=labels if isinstance(labels, list) else [],
             properties=properties,
-            valid_from=valid_from or datetime.now(timezone.utc),
+            valid_from=valid_from or datetime.now(UTC),
             valid_to=valid_to,
             version=version,
             created_at=created_at,
@@ -385,10 +403,10 @@ class Neo4jAdapter(
         if not isinstance(rel_properties, dict):
             rel_properties = {}
 
-        valid_from = self._parse_datetime(props.get("valid_from")) or datetime.now(timezone.utc)
+        valid_from = self._parse_datetime(props.get("valid_from")) or datetime.now(UTC)
         valid_to = self._parse_datetime(props.get("valid_to")) if props.get("valid_to") else None
-        created_at = self._parse_datetime(props.get("created_at")) or datetime.now(timezone.utc)
-        updated_at = self._parse_datetime(props.get("updated_at")) or datetime.now(timezone.utc)
+        created_at = self._parse_datetime(props.get("created_at")) or datetime.now(UTC)
+        updated_at = self._parse_datetime(props.get("updated_at")) or datetime.now(UTC)
         version = int(props.get("version", 1))
 
         return TemporalRelationship(
@@ -405,7 +423,7 @@ class Neo4jAdapter(
         )
 
     @staticmethod
-    def _parse_datetime(value: Any) -> Optional[datetime]:
+    def _parse_datetime(value: Any) -> datetime | None:
         """Parse a datetime from various Neo4j return formats."""
         if value is None:
             return None
@@ -420,7 +438,7 @@ class Neo4jAdapter(
                 pass
         if isinstance(value, int | float):
             try:
-                return datetime.fromtimestamp(value, tz=timezone.utc)
+                return datetime.fromtimestamp(value, tz=UTC)
             except (ValueError, OSError):
                 pass
         return None
@@ -463,7 +481,7 @@ class Neo4jAdapter(
             logger.error("Failed to save node: %s", str(e))
             raise RepositoryError(f"Failed to save node {node.id}: {e}", e)
 
-    async def get_by_id(self, node_id: UUID) -> Optional[TemporalNode]:
+    async def get_by_id(self, node_id: UUID) -> TemporalNode | None:
         """Retrieve a node by ID."""
         logger.debug("Getting node by ID", extra={"node_id": str(node_id)})
 
@@ -485,7 +503,10 @@ class Neo4jAdapter(
         page_size: int = 20,
     ) -> tuple[list[TemporalNode], int]:
         """Get nodes by type with pagination."""
-        logger.debug("Getting nodes by type", extra={"type": node_type.value, "page": page, "page_size": page_size})
+        logger.debug(
+            "Getting nodes by type",
+            extra={"type": node_type.value, "page": page, "page_size": page_size},
+        )
 
         count_query = "MATCH (n {node_type: $node_type}) RETURN count(n) AS total"
         data_query = (
@@ -514,7 +535,9 @@ class Neo4jAdapter(
         page_size: int = 20,
     ) -> tuple[list[TemporalNode], int]:
         """Get nodes by label with pagination."""
-        logger.debug("Getting nodes by label", extra={"label": label, "page": page, "page_size": page_size})
+        logger.debug(
+            "Getting nodes by label", extra={"label": label, "page": page, "page_size": page_size}
+        )
 
         count_query = "MATCH (n) WHERE $label IN n.labels RETURN count(n) AS total"
         data_query = (
@@ -565,12 +588,15 @@ class Neo4jAdapter(
         self,
         node_id: UUID,
         as_of: datetime,
-    ) -> Optional[TemporalNode]:
+    ) -> TemporalNode | None:
         """Get node state at a specific point in time."""
-        logger.debug("Getting temporal snapshot", extra={
-            "node_id": str(node_id),
-            "as_of": as_of.isoformat(),
-        })
+        logger.debug(
+            "Getting temporal snapshot",
+            extra={
+                "node_id": str(node_id),
+                "as_of": as_of.isoformat(),
+            },
+        )
 
         query = (
             "MATCH (n {id: $id}) "
@@ -607,8 +633,10 @@ class Neo4jAdapter(
         """Soft-delete a node by setting valid_to."""
         logger.info("Soft-deleting node", extra={"node_id": str(node_id)})
 
-        now = datetime.now(timezone.utc).isoformat()
-        query = "MATCH (n {id: $id}) WHERE n.valid_to IS NULL SET n.valid_to = datetime($now) RETURN n"
+        now = datetime.now(UTC).isoformat()
+        query = (
+            "MATCH (n {id: $id}) WHERE n.valid_to IS NULL SET n.valid_to = datetime($now) RETURN n"
+        )
 
         try:
             records = await self._execute_write(query, id=str(node_id), now=now)
@@ -653,7 +681,7 @@ class Neo4jAdapter(
             logger.error("Failed to save relationship: %s", str(e))
             raise RepositoryError(f"Failed to save relationship {relationship.id}: {e}", e)
 
-    async def get_by_id(self, rel_id: UUID) -> Optional[TemporalRelationship]:
+    async def get_by_id(self, rel_id: UUID) -> TemporalRelationship | None:
         """Retrieve a relationship by ID."""
         logger.debug("Getting relationship by ID", extra={"rel_id": str(rel_id)})
 
@@ -670,7 +698,7 @@ class Neo4jAdapter(
     async def get_by_source(
         self,
         source_id: UUID,
-        rel_type: Optional[GraphRelationshipType] = None,
+        rel_type: GraphRelationshipType | None = None,
         page: int = 1,
         page_size: int = 20,
     ) -> tuple[list[TemporalRelationship], int]:
@@ -689,10 +717,7 @@ class Neo4jAdapter(
             )
             params = {"source_id": str(source_id), "rel_type": rel_type.value}
         else:
-            count_query = (
-                "MATCH (source {id: $source_id})-[r]->() "
-                "RETURN count(r) AS total"
-            )
+            count_query = "MATCH (source {id: $source_id})-[r]->() RETURN count(r) AS total"
             data_query = (
                 "MATCH (source {id: $source_id})-[r]->(target) "
                 "RETURN r, target "
@@ -715,7 +740,7 @@ class Neo4jAdapter(
     async def get_by_target(
         self,
         target_id: UUID,
-        rel_type: Optional[GraphRelationshipType] = None,
+        rel_type: GraphRelationshipType | None = None,
         page: int = 1,
         page_size: int = 20,
     ) -> tuple[list[TemporalRelationship], int]:
@@ -734,10 +759,7 @@ class Neo4jAdapter(
             )
             params = {"target_id": str(target_id), "rel_type": rel_type.value}
         else:
-            count_query = (
-                "MATCH ()-[r]->(target {id: $target_id}) "
-                "RETURN count(r) AS total"
-            )
+            count_query = "MATCH ()-[r]->(target {id: $target_id}) RETURN count(r) AS total"
             data_query = (
                 "MATCH (source)-[r]->(target {id: $target_id}) "
                 "RETURN r, source "
@@ -764,11 +786,14 @@ class Neo4jAdapter(
         max_depth: int = 5,
     ) -> list[list[TemporalRelationship]]:
         """Find paths between two nodes."""
-        logger.debug("Finding paths", extra={
-            "source_id": str(source_id),
-            "target_id": str(target_id),
-            "max_depth": max_depth,
-        })
+        logger.debug(
+            "Finding paths",
+            extra={
+                "source_id": str(source_id),
+                "target_id": str(target_id),
+                "max_depth": max_depth,
+            },
+        )
 
         query = (
             "MATCH path = allShortestPaths((source {id: $source_id})-[*..$max_depth]-(target {id: $target_id})) "
@@ -806,7 +831,7 @@ class Neo4jAdapter(
         self,
         rel_id: UUID,
         as_of: datetime,
-    ) -> Optional[TemporalRelationship]:
+    ) -> TemporalRelationship | None:
         """Get relationship state at a specific point in time."""
         query = (
             "MATCH ()-[r {id: $id}]-() "
@@ -821,13 +846,15 @@ class Neo4jAdapter(
             return self._record_to_temporal_relationship(records[0])
         except Exception as e:
             logger.error("Failed to get temporal snapshot for relationship: %s", str(e))
-            raise RepositoryError(f"Failed to get temporal snapshot for relationship {rel_id}: {e}", e)
+            raise RepositoryError(
+                f"Failed to get temporal snapshot for relationship {rel_id}: {e}", e
+            )
 
     async def soft_delete(self, rel_id: UUID) -> None:
         """Soft-delete a relationship."""
         logger.info("Soft-deleting relationship", extra={"rel_id": str(rel_id)})
 
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         query = (
             "MATCH ()-[r {id: $id}]-() "
             "WHERE r.valid_to IS NULL "
@@ -853,22 +880,27 @@ class Neo4jAdapter(
     async def traverse(
         self,
         start_id: UUID,
-        rel_types: Optional[list[GraphRelationshipType]] = None,
+        rel_types: list[GraphRelationshipType] | None = None,
         direction: str = "outgoing",
         max_depth: int = 5,
     ) -> dict[str, Any]:
         """Traverse the graph from a start node."""
-        logger.debug("Traversing graph", extra={
-            "start_id": str(start_id),
-            "direction": direction,
-            "max_depth": max_depth,
-        })
+        logger.debug(
+            "Traversing graph",
+            extra={
+                "start_id": str(start_id),
+                "direction": direction,
+                "max_depth": max_depth,
+            },
+        )
 
         type_filter = " | ".join(f":{t.value}" for t in rel_types) if rel_types else ""
 
         arrow = {"outgoing": "->", "incoming": "<-", "both": "-"}.get(direction, "->")
         rel_pattern = f"[r{type_filter}*1..{max_depth}]" if type_filter else f"[r*1..{max_depth}]"
-        full_pattern = f"({arrow}{rel_pattern}{arrow})" if direction == "both" else f"{arrow}{rel_pattern}"
+        full_pattern = (
+            f"({arrow}{rel_pattern}{arrow})" if direction == "both" else f"{arrow}{rel_pattern}"
+        )
 
         query = (
             f"MATCH (start {{id: $start_id}}){full_pattern}(neighbor) "
@@ -887,7 +919,9 @@ class Neo4jAdapter(
             relationships: list[dict[str, Any]] = []
 
             start_nodes_data = record.get("start_nodes", []) if isinstance(record, dict) else []
-            neighbor_nodes_data = record.get("neighbor_nodes", []) if isinstance(record, dict) else []
+            neighbor_nodes_data = (
+                record.get("neighbor_nodes", []) if isinstance(record, dict) else []
+            )
             rels_data = record.get("relationships", []) if isinstance(record, dict) else []
 
             for n_data in start_nodes_data:
@@ -927,8 +961,8 @@ class Neo4jAdapter(
     async def hybrid_search(
         self,
         query_text: str,
-        embedding: Optional[list[float]] = None,
-        filters: Optional[dict[str, Any]] = None,
+        embedding: list[float] | None = None,
+        filters: dict[str, Any] | None = None,
         top_k: int = 20,
     ) -> list[NodeWithScore]:
         """Hybrid search combining text and vector similarity."""
@@ -977,17 +1011,20 @@ class Neo4jAdapter(
         depth: int = 2,
     ) -> dict[str, Any]:
         """Get the subgraph neighborhood around a node."""
-        logger.debug("Getting neighborhood", extra={
-            "node_id": str(node_id),
-            "depth": depth,
-        })
+        logger.debug(
+            "Getting neighborhood",
+            extra={
+                "node_id": str(node_id),
+                "depth": depth,
+            },
+        )
 
         from regulaforge.knowledge_graph.infrastructure.cypher_queries import FIND_NEIGHBORHOOD
 
         params = {
             "node_id": str(node_id),
             "depth": depth,
-            "as_of": datetime.now(timezone.utc).isoformat(),
+            "as_of": datetime.now(UTC).isoformat(),
         }
 
         try:
@@ -1038,13 +1075,16 @@ class Neo4jAdapter(
         self,
         source_id: UUID,
         target_id: UUID,
-        _rel_types: Optional[list[GraphRelationshipType]] = None,
-    ) -> Optional[dict[str, Any]]:
+        _rel_types: list[GraphRelationshipType] | None = None,
+    ) -> dict[str, Any] | None:
         """Find shortest path between two nodes."""
-        logger.debug("Finding shortest path", extra={
-            "source_id": str(source_id),
-            "target_id": str(target_id),
-        })
+        logger.debug(
+            "Finding shortest path",
+            extra={
+                "source_id": str(source_id),
+                "target_id": str(target_id),
+            },
+        )
 
         from regulaforge.knowledge_graph.infrastructure.cypher_queries import FIND_PATH
 
@@ -1052,7 +1092,7 @@ class Neo4jAdapter(
             "source_id": str(source_id),
             "target_id": str(target_id),
             "max_depth": 10,
-            "as_of": datetime.now(timezone.utc).isoformat(),
+            "as_of": datetime.now(UTC).isoformat(),
         }
 
         try:
@@ -1063,7 +1103,9 @@ class Neo4jAdapter(
             record = records[0]
             return {
                 "nodes": record.get("nodes", []) if isinstance(record, dict) else [],
-                "relationships": record.get("relationships", []) if isinstance(record, dict) else [],
+                "relationships": record.get("relationships", [])
+                if isinstance(record, dict)
+                else [],
                 "depth": record.get("depth", 0) if isinstance(record, dict) else 0,
             }
         except Exception as e:
@@ -1103,7 +1145,7 @@ class Neo4jAdapter(
         """
         saved = 0
         for i in range(0, len(nodes), batch_size):
-            batch = nodes[i:i + batch_size]
+            batch = nodes[i : i + batch_size]
             tasks = [self.save(node) for node in batch]
             try:
                 results = await asyncio.gather(*tasks, return_exceptions=True)
@@ -1124,7 +1166,7 @@ class Neo4jAdapter(
         """Save multiple relationships in batch."""
         saved = 0
         for i in range(0, len(relationships), batch_size):
-            batch = relationships[i:i + batch_size]
+            batch = relationships[i : i + batch_size]
             tasks = [self.save(rel) for rel in batch]
             try:
                 results = await asyncio.gather(*tasks, return_exceptions=True)

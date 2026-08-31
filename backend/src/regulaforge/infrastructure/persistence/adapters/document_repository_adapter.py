@@ -1,6 +1,6 @@
 """SQLAlchemy-based document repository implementation."""
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -44,7 +44,9 @@ class SqlAlchemyDocumentRepository(DocumentRepository):
                     file_path=entity.file_path,
                     mime_type=entity.mime_type,
                     file_size_bytes=entity.file_size_bytes,
-                    artifact_type=entity.artifact_type.value if hasattr(entity.artifact_type, 'value') else entity.artifact_type,  # noqa: E501
+                    artifact_type=entity.artifact_type.value
+                    if hasattr(entity.artifact_type, "value")
+                    else entity.artifact_type,
                     tenant_id=entity.tenant_id,
                     uploaded_by=entity.uploaded_by,
                     description=entity.description,
@@ -67,7 +69,7 @@ class SqlAlchemyDocumentRepository(DocumentRepository):
             logger.error("Failed to save document %s: %s", entity.id, e)
             raise RepositoryError(f"Failed to save document: {e}", e)
 
-    async def get_by_id(self, document_id: UUID) -> Optional[Document]:
+    async def get_by_id(self, document_id: UUID) -> Document | None:
         try:
             model = await self._session.get(DocumentModel, document_id)
             return self._to_domain(model) if model else None
@@ -96,8 +98,8 @@ class SqlAlchemyDocumentRepository(DocumentRepository):
 
     async def search(
         self,
-        filters: Optional[dict[str, Any]] = None,
-        sort_by: Optional[str] = None,
+        filters: dict[str, Any] | None = None,
+        sort_by: str | None = None,
         sort_order: str = "asc",
         page: int = 1,
         page_size: int = 20,
@@ -126,7 +128,7 @@ class SqlAlchemyDocumentRepository(DocumentRepository):
         domains = [self._to_domain(m) for m in models if m]
         return domains, total
 
-    async def count(self, filters: Optional[dict[str, Any]] = None) -> int:
+    async def count(self, filters: dict[str, Any] | None = None) -> int:
         query = select(func.count(DocumentModel.id))
         if filters:
             query = self._apply_filters(query, filters)
@@ -136,9 +138,7 @@ class SqlAlchemyDocumentRepository(DocumentRepository):
     async def get_by_tenant(
         self, tenant_id: UUID, page: int = 1, page_size: int = 20
     ) -> tuple[list[Document], int]:
-        query = select(DocumentModel).where(
-            DocumentModel.tenant_id == tenant_id
-        )
+        query = select(DocumentModel).where(DocumentModel.tenant_id == tenant_id)
         return await self._paginate(query, page, page_size)
 
     async def get_by_artifact_type(
@@ -150,7 +150,7 @@ class SqlAlchemyDocumentRepository(DocumentRepository):
         )
         return await self._paginate(query, page, page_size)
 
-    async def get_by_checksum(self, checksum: str) -> Optional[Document]:
+    async def get_by_checksum(self, checksum: str) -> Document | None:
         result = await self._session.execute(
             select(DocumentModel).where(
                 DocumentModel.checksum == checksum,
@@ -159,9 +159,7 @@ class SqlAlchemyDocumentRepository(DocumentRepository):
         model = result.scalar_one_or_none()
         return self._to_domain(model) if model else None
 
-    async def _paginate(
-        self, query, page: int, page_size: int
-    ) -> tuple[list[Document], int]:
+    async def _paginate(self, query, page: int, page_size: int) -> tuple[list[Document], int]:
         count_query = select(func.count()).select_from(query.subquery())
         total = (await self._session.execute(count_query)).scalar() or 0
 

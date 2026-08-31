@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
@@ -106,8 +106,9 @@ class CrawlerService:
             docs_to_download: list[RegulatoryDocument] = []
             for item in discovered:
                 existing = await self._doc_repo.get_by_external_id(source_type, item.external_id)
-                if existing and (existing.file_hash_sha256
-                    and existing.file_hash_sha256 in existing_hashes):
+                if existing and (
+                    existing.file_hash_sha256 and existing.file_hash_sha256 in existing_hashes
+                ):
                     continue
                 doc = RegulatoryDocument(
                     id=uuid4(),
@@ -121,7 +122,9 @@ class CrawlerService:
                 )
                 docs_to_download.append(doc)
 
-            logger.info("New documents to download from %s: %d", source_type.value, len(docs_to_download))
+            logger.info(
+                "New documents to download from %s: %d", source_type.value, len(docs_to_download)
+            )
 
             for doc in docs_to_download:
                 await self._doc_repo.save(doc)
@@ -150,7 +153,7 @@ class CrawlerService:
                                     source_type=source_type,
                                     external_id=doc.external_id,
                                     file_hash_sha256=sha256,
-                                    timestamp=datetime.now(timezone.utc),
+                                    timestamp=datetime.now(UTC),
                                 )
                                 logger.info("Duplicate found: %s", event_dup.to_dict())
                                 return
@@ -166,11 +169,13 @@ class CrawlerService:
                             title=doc.title,
                             file_size_bytes=file_size,
                             file_hash_sha256=sha256,
-                            timestamp=datetime.now(timezone.utc),
+                            timestamp=datetime.now(UTC),
                         )
                         logger.info("Downloaded: %s", event_dl.to_dict())
 
-                        await self._etl.etl_pipeline(doc, self._raw_dir / source_type.value, self._text_dir, job)
+                        await self._etl.etl_pipeline(
+                            doc, self._raw_dir / source_type.value, self._text_dir, job
+                        )
 
                     except Exception as exc:
                         logger.exception("Failed to download %s: %s", doc.external_id, exc)
@@ -181,7 +186,7 @@ class CrawlerService:
             tasks = [download_one(d) for d in docs_to_download]
             await asyncio.gather(*tasks)
 
-            duration = (datetime.now(timezone.utc) - job.started_at).total_seconds()
+            duration = (datetime.now(UTC) - job.started_at).total_seconds()
             job.complete()
             await self._job_repo.save(job)
 
@@ -193,7 +198,7 @@ class CrawlerService:
                 documents_failed=job.documents_failed,
                 documents_duplicate=job.documents_duplicate,
                 duration_seconds=duration,
-                timestamp=datetime.now(timezone.utc),
+                timestamp=datetime.now(UTC),
             )
             logger.info("Crawl completed: %s", event_complete.to_dict())
 

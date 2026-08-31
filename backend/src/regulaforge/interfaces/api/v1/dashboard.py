@@ -5,7 +5,7 @@ format expected by the frontend. Returns static demo data until the
 full dashboard module is wired to a live database.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends
@@ -29,7 +29,7 @@ router = APIRouter(
 
 @router.get("/overview", status_code=HTTP_200_OK)
 async def get_dashboard_overview(
-    _current_user: User = Depends(get_current_user),  # noqa: B008
+    _current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Get dashboard overview data.
 
@@ -37,7 +37,7 @@ async def get_dashboard_overview(
     frontend dashboard. Currently returns demo data; will be
     replaced with live aggregation when the database is connected.
     """
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     regulations_total.labels(category="all").inc(156)
     assessments_total.labels(status="completed").inc(89)
@@ -53,16 +53,76 @@ async def get_dashboard_overview(
 
     return {
         "metrics": [
-            {"id": "1", "label": "Compliance Rate", "value": 94, "previous_value": 91, "change_percentage": 3.3, "trend": "up", "icon": "shield"},  # noqa: E501
-            {"id": "2", "label": "Open Findings", "value": 23, "previous_value": 28, "change_percentage": -17.9, "trend": "down", "icon": "alert"},  # noqa: E501
-            {"id": "3", "label": "Active Regulations", "value": 156, "previous_value": 148, "change_percentage": 5.4, "trend": "up", "icon": "clipboard"},  # noqa: E501
-            {"id": "4", "label": "Entities Monitored", "value": 48, "previous_value": 45, "change_percentage": 6.7, "trend": "up", "icon": "building"},  # noqa: E501
+            {
+                "id": "1",
+                "label": "Compliance Rate",
+                "value": 94,
+                "previous_value": 91,
+                "change_percentage": 3.3,
+                "trend": "up",
+                "icon": "shield",
+            },
+            {
+                "id": "2",
+                "label": "Open Findings",
+                "value": 23,
+                "previous_value": 28,
+                "change_percentage": -17.9,
+                "trend": "down",
+                "icon": "alert",
+            },
+            {
+                "id": "3",
+                "label": "Active Regulations",
+                "value": 156,
+                "previous_value": 148,
+                "change_percentage": 5.4,
+                "trend": "up",
+                "icon": "clipboard",
+            },
+            {
+                "id": "4",
+                "label": "Entities Monitored",
+                "value": 48,
+                "previous_value": 45,
+                "change_percentage": 6.7,
+                "trend": "up",
+                "icon": "building",
+            },
         ],
         "recent_activity": [
-            {"id": "1", "type": "regulation", "description": "GDPR update v2.1 published", "user_name": "Admin", "timestamp": _ago(now, 15), "metadata": {}},  # noqa: E501
-            {"id": "2", "type": "assessment", "description": "Q4 Compliance Assessment completed", "user_name": "John Doe", "timestamp": _ago(now, 120), "metadata": {}},  # noqa: E501
-            {"id": "3", "type": "document", "description": "SOC 2 Report uploaded", "user_name": "Jane Smith", "timestamp": _ago(now, 300), "metadata": {}},  # noqa: E501
-            {"id": "4", "type": "user", "description": "New user onboarded: Sarah Wilson", "user_name": "Admin", "timestamp": _ago(now, 1440), "metadata": {}},  # noqa: E501
+            {
+                "id": "1",
+                "type": "regulation",
+                "description": "GDPR update v2.1 published",
+                "user_name": "Admin",
+                "timestamp": _ago(now, 15),
+                "metadata": {},
+            },
+            {
+                "id": "2",
+                "type": "assessment",
+                "description": "Q4 Compliance Assessment completed",
+                "user_name": "John Doe",
+                "timestamp": _ago(now, 120),
+                "metadata": {},
+            },
+            {
+                "id": "3",
+                "type": "document",
+                "description": "SOC 2 Report uploaded",
+                "user_name": "Jane Smith",
+                "timestamp": _ago(now, 300),
+                "metadata": {},
+            },
+            {
+                "id": "4",
+                "type": "user",
+                "description": "New user onboarded: Sarah Wilson",
+                "user_name": "Admin",
+                "timestamp": _ago(now, 1440),
+                "metadata": {},
+            },
         ],
         "compliance_rate": 94,
         "open_findings": 23,
@@ -73,7 +133,7 @@ async def get_dashboard_overview(
 
 @router.get("/charts/compliance-trend", status_code=HTTP_200_OK)
 async def get_compliance_trend(
-    _current_user: User = Depends(get_current_user),  # noqa: B008
+    _current_user: User = Depends(get_current_user),
 ) -> list[dict[str, Any]]:
     return [
         {"date": "Jan", "compliance": 85, "target": 90},
@@ -93,7 +153,7 @@ async def get_compliance_trend(
 
 @router.get("/charts/risk-distribution", status_code=HTTP_200_OK)
 async def get_risk_distribution(
-    _current_user: User = Depends(get_current_user),  # noqa: B008
+    _current_user: User = Depends(get_current_user),
 ) -> list[dict[str, Any]]:
     return [
         {"name": "Low", "value": 45, "color": "#22c55e"},
@@ -105,7 +165,7 @@ async def get_risk_distribution(
 
 @router.get("/charts/findings-trend", status_code=HTTP_200_OK)
 async def get_findings_trend(
-    _current_user: User = Depends(get_current_user),  # noqa: B008
+    _current_user: User = Depends(get_current_user),
 ) -> list[dict[str, Any]]:
     return [
         {"month": "Jul", "open": 12, "closed": 8},
@@ -119,7 +179,7 @@ async def get_findings_trend(
 
 @router.get("/charts/coverage", status_code=HTTP_200_OK)
 async def get_coverage(
-    _current_user: User = Depends(get_current_user),  # noqa: B008
+    _current_user: User = Depends(get_current_user),
 ) -> list[dict[str, Any]]:
     return [
         {"name": "GDPR", "value": 92, "fill": "#6366f1"},

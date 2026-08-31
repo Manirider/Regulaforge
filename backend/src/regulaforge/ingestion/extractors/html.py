@@ -16,7 +16,8 @@ class HtmlExtractor(ExtractorBase):
     def __init__(self) -> None:
         self._bs4_available = False
         try:
-            import bs4  # noqa: F401
+            import bs4
+
             self._bs4_available = True
         except ImportError:
             self._bs4_available = False
@@ -39,7 +40,7 @@ class HtmlExtractor(ExtractorBase):
         import bs4
 
         try:
-            with open(filepath, "r", encoding="utf-8", errors="replace") as f:
+            with open(filepath, encoding="utf-8", errors="replace") as f:
                 html_content = f.read()
 
             soup = bs4.BeautifulSoup(html_content, "html.parser")

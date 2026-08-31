@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.config.logging import get_logger
 
@@ -106,11 +106,7 @@ class RetrievalEvaluator:
         true_positives = len(retrieved_set & relevant_set)
         precision = true_positives / len(retrieved) if retrieved else 0.0
         recall = true_positives / len(relevant) if relevant else 0.0
-        f1 = (
-            2 * precision * recall / (precision + recall)
-            if (precision + recall) > 0
-            else 0.0
-        )
+        f1 = 2 * precision * recall / (precision + recall) if (precision + recall) > 0 else 0.0
 
         # MRR
         mrr = 0.0
@@ -154,7 +150,7 @@ class RetrievalEvaluator:
 class GenerationEvaluator:
     """Evaluates generation quality using LLM-based or heuristic metrics."""
 
-    def __init__(self, llm_provider: Optional[Any] = None) -> None:
+    def __init__(self, llm_provider: Any | None = None) -> None:
         self._llm_provider = llm_provider
 
     async def evaluate(
@@ -178,7 +174,9 @@ class GenerationEvaluator:
         retrieved_docs: list[RetrievedDocument],
     ) -> GenerationEvalResult:
         try:
-            context = "\n".join(f"[{i + 1}] {d.text[:500]}" for i, d in enumerate(retrieved_docs[:5]))
+            context = "\n".join(
+                f"[{i + 1}] {d.text[:500]}" for i, d in enumerate(retrieved_docs[:5])
+            )
             prompt = (
                 "Evaluate the following answer for a query based on the provided context.\n\n"
                 f"Query: {query}\n\n"
@@ -189,7 +187,7 @@ class GenerationEvaluator:
                 "- relevance: How well does the answer address the query?\n"
                 "- completeness: Does the answer cover all aspects of the query?\n"
                 "- hallucination_score: How much unsupported content? (1.0 = no hallucination)\n\n"
-                "Return as JSON: {\"faithfulness\": 0.0, \"relevance\": 0.0, \"completeness\": 0.0, \"hallucination_score\": 0.0}"
+                'Return as JSON: {"faithfulness": 0.0, "relevance": 0.0, "completeness": 0.0, "hallucination_score": 0.0}'
             )
             response = await self._llm_provider.generate(prompt)
             import json
@@ -227,7 +225,8 @@ class GenerationEvaluator:
         relevance = min(1.0, relevance * 1.5)
 
         answer_length_ratio = len(generated_answer.split()) / max(
-            sum(len(d.text.split()) for d in retrieved_docs[:3]), 1,
+            sum(len(d.text.split()) for d in retrieved_docs[:3]),
+            1,
         )
         completeness = min(1.0, answer_length_ratio * 3)
 

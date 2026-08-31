@@ -4,7 +4,6 @@ import json
 import logging
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
 from uuid import UUID
 
 import pandas as pd
@@ -15,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 class FeatureRepository:
-    def __init__(self, storage_path: Optional[Path] = None) -> None:
+    def __init__(self, storage_path: Path | None = None) -> None:
         self._storage_path = storage_path or Path("./data/features")
         self._storage_path.mkdir(parents=True, exist_ok=True)
         self._cache: dict[UUID, FeatureSet] = {}
@@ -45,7 +44,7 @@ class FeatureRepository:
         path.write_text(json.dumps(data, indent=2), encoding="utf-8")
         logger.info("Saved feature set %s to %s", feature_set.id, path)
 
-    def get_feature_set(self, feature_set_id: UUID) -> Optional[FeatureSet]:
+    def get_feature_set(self, feature_set_id: UUID) -> FeatureSet | None:
         if feature_set_id in self._cache:
             return self._cache[feature_set_id]
         path = self._storage_path / f"{feature_set_id}.json"
@@ -54,6 +53,7 @@ class FeatureRepository:
         data = json.loads(path.read_text(encoding="utf-8"))
         from regulaforge.ml.domain.enums import FeatureType, TaskType
         from regulaforge.ml.domain.models import Feature
+
         features = [
             Feature(
                 name=f["name"],
@@ -95,7 +95,7 @@ class FeatureRepository:
     def load_training_data(
         self,
         feature_set_id: UUID,
-    ) -> Optional[tuple[pd.DataFrame, pd.Series]]:
+    ) -> tuple[pd.DataFrame, pd.Series] | None:
         dir_path = self._storage_path / str(feature_set_id)
         data_path = dir_path / "training_data.parquet"
         if not data_path.exists():

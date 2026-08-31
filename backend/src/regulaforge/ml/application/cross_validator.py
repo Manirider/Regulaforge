@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -24,9 +24,9 @@ class CrossValidator:
         model_type: ModelType,
         x: pd.DataFrame,
         y: pd.Series,
-        params: Optional[dict[str, Any]] = None,
+        params: dict[str, Any] | None = None,
         task_type: TaskType = TaskType.RISK_CLASSIFICATION,
-        metrics: Optional[list[str]] = None,
+        metrics: list[str] | None = None,
     ) -> list[CVResult]:
         params = params or {}
         metrics = metrics or ["accuracy", "precision", "recall", "f1", "roc_auc"]
@@ -39,12 +39,15 @@ class CrossValidator:
             recall_score,
             roc_auc_score,
         )
+
         min_class_count = min(Counter(y).values())
         n_splits = min(self.n_folds, len(x) - 1, min_class_count)
         if n_splits < 2:
             logger.warning(
                 "Insufficient data for cross-validation: n_samples=%d, min_class_count=%d, n_splits=%d. Skipping CV.",
-                len(x), min_class_count, n_splits,
+                len(x),
+                min_class_count,
+                n_splits,
             )
             return []
         kfold = StratifiedKFold(
@@ -104,19 +107,24 @@ class CrossValidator:
         std_val = np.std([r.val_score for r in results])
         logger.info(
             "CV complete: %d folds, mean=%.4f, std=%.4f",
-            len(results), mean_val, std_val,
+            len(results),
+            mean_val,
+            std_val,
         )
         return results
 
     def _build_model(self, model_type: ModelType, params: dict[str, Any]) -> Any:
         if model_type == ModelType.XGBOOST:
             import xgboost as xgb
+
             return xgb.XGBClassifier(**params, verbosity=0, enable_categorical=True)
-        elif model_type == ModelType.CATBOOST:
+        if model_type == ModelType.CATBOOST:
             from catboost import CatBoostClassifier
+
             return CatBoostClassifier(**params, verbose=False)
-        elif model_type == ModelType.LIGHTGBM:
+        if model_type == ModelType.LIGHTGBM:
             import lightgbm as lgb
+
             return lgb.LGBMClassifier(**params, verbose=-1)
         raise ValueError(f"Unsupported model type: {model_type}")
 

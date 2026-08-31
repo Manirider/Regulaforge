@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import JSON, Boolean, DateTime, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
@@ -30,37 +30,27 @@ class DocumentModel(Base, TimestampMixin):
     id: Mapped[uuid.UUID] = mapped_column(
         GUID, primary_key=True, default=uuid.uuid4, comment="Document identifier"
     )
-    title: Mapped[str] = mapped_column(
-        String(500), nullable=False, comment="Document title"
-    )
+    title: Mapped[str] = mapped_column(String(500), nullable=False, comment="Document title")
     file_name: Mapped[str] = mapped_column(
         String(500), nullable=False, comment="Original file name"
     )
-    file_path: Mapped[str] = mapped_column(
-        String(2000), nullable=False, comment="Storage path"
-    )
-    mime_type: Mapped[str] = mapped_column(
-        String(200), nullable=False, comment="MIME type"
-    )
+    file_path: Mapped[str] = mapped_column(String(2000), nullable=False, comment="Storage path")
+    mime_type: Mapped[str] = mapped_column(String(200), nullable=False, comment="MIME type")
     file_size_bytes: Mapped[int] = mapped_column(
         Integer, nullable=False, comment="File size in bytes"
     )
     artifact_type: Mapped[str] = mapped_column(
         String(50), nullable=False, comment="Artifact classification"
     )
-    tenant_id: Mapped[uuid.UUID] = mapped_column(
-        GUID, nullable=False, comment="Owning tenant"
-    )
-    uploaded_by: Mapped[uuid.UUID] = mapped_column(
-        GUID, nullable=False, comment="Uploading user"
-    )
-    description: Mapped[Optional[str]] = mapped_column(
+    tenant_id: Mapped[uuid.UUID] = mapped_column(GUID, nullable=False, comment="Owning tenant")
+    uploaded_by: Mapped[uuid.UUID] = mapped_column(GUID, nullable=False, comment="Uploading user")
+    description: Mapped[str | None] = mapped_column(
         Text, nullable=True, comment="Document description"
     )
     tags: Mapped[list[str]] = mapped_column(
         JSON, nullable=False, default=list, comment="Searchable tags"
     )
-    checksum: Mapped[Optional[str]] = mapped_column(
+    checksum: Mapped[str | None] = mapped_column(
         String(128), nullable=True, comment="File checksum (SHA-256)"
     )
     extra_metadata: Mapped[dict[str, Any]] = mapped_column(
@@ -69,16 +59,16 @@ class DocumentModel(Base, TimestampMixin):
     is_verified: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, comment="Verification status"
     )
-    verified_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+    verified_by: Mapped[uuid.UUID | None] = mapped_column(
         GUID, nullable=True, comment="Verifier user ID"
     )
-    verified_at: Mapped[Optional[datetime]] = mapped_column(
+    verified_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, comment="Verification timestamp"
     )
     processing_status: Mapped[str] = mapped_column(
         String(50), nullable=False, default="pending", comment="AI processing status"
     )
-    extracted_text: Mapped[Optional[str]] = mapped_column(
+    extracted_text: Mapped[str | None] = mapped_column(
         Text, nullable=True, comment="AI-extracted text content"
     )
 

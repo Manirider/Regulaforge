@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 import numpy as np
@@ -31,9 +31,9 @@ class ModelTrainer:
         model_type: ModelType,
         x_train: pd.DataFrame,
         y_train: pd.Series,
-        x_val: Optional[pd.DataFrame] = None,
-        y_val: Optional[pd.Series] = None,
-        hyperparameters: Optional[dict[str, Any]] = None,
+        x_val: pd.DataFrame | None = None,
+        y_val: pd.Series | None = None,
+        hyperparameters: dict[str, Any] | None = None,
         task_type: TaskType = TaskType.RISK_CLASSIFICATION,
         **kwargs: Any,
     ) -> ModelArtifact:
@@ -41,19 +41,18 @@ class ModelTrainer:
 
         if model_type == ModelType.XGBOOST:
             return self._train_xgboost(x_train, y_train, x_val, y_val, params, task_type, **kwargs)
-        elif model_type == ModelType.CATBOOST:
+        if model_type == ModelType.CATBOOST:
             return self._train_catboost(x_train, y_train, x_val, y_val, params, task_type, **kwargs)
-        elif model_type == ModelType.LIGHTGBM:
+        if model_type == ModelType.LIGHTGBM:
             return self._train_lightgbm(x_train, y_train, x_val, y_val, params, task_type, **kwargs)
-        else:
-            raise ValueError(f"Unsupported model type: {model_type}")
+        raise ValueError(f"Unsupported model type: {model_type}")
 
     def _train_xgboost(
         self,
         x_train: pd.DataFrame,
         y_train: pd.Series,
-        x_val: Optional[pd.DataFrame],
-        y_val: Optional[pd.Series],
+        x_val: pd.DataFrame | None,
+        y_val: pd.Series | None,
         params: dict[str, Any],
         task_type: TaskType,
         **kwargs: Any,
@@ -63,7 +62,9 @@ class ModelTrainer:
         except ImportError:
             raise ImportError("xgboost is required. Install with: pip install xgboost")
 
-        objective = "binary:logistic" if task_type == TaskType.RISK_CLASSIFICATION else "binary:logistic"
+        objective = (
+            "binary:logistic" if task_type == TaskType.RISK_CLASSIFICATION else "binary:logistic"
+        )
         n_classes = kwargs.get("n_classes", 2)
         if n_classes > 2:
             objective = "multi:softprob"
@@ -98,18 +99,24 @@ class ModelTrainer:
         default_params.setdefault("enable_categorical", True)
         model = xgb.XGBClassifier(**default_params)
         model.fit(
-            x_train, y_train,
+            x_train,
+            y_train,
             eval_set=eval_set,
             verbose=False,
         )
 
         duration = time.time() - start
-        feature_importance = dict(
-            zip(
-                x_train.columns,
-                model.feature_importances_.tolist(), strict=False,
+        feature_importance = (
+            dict(
+                zip(
+                    x_train.columns,
+                    model.feature_importances_.tolist(),
+                    strict=False,
+                )
             )
-        ) if hasattr(model, "feature_importances_") else None
+            if hasattr(model, "feature_importances_")
+            else None
+        )
 
         artifact = ModelArtifact(
             model_type=ModelType.XGBOOST,
@@ -126,8 +133,8 @@ class ModelTrainer:
         self,
         x_train: pd.DataFrame,
         y_train: pd.Series,
-        x_val: Optional[pd.DataFrame],
-        y_val: Optional[pd.Series],
+        x_val: pd.DataFrame | None,
+        y_val: pd.Series | None,
         params: dict[str, Any],
         task_type: TaskType,
         **kwargs: Any,
@@ -152,7 +159,8 @@ class ModelTrainer:
         start = time.time()
         model = CatBoostClassifier(**default_params)
         model.fit(
-            x_train, y_train,
+            x_train,
+            y_train,
             eval_set=(x_val, y_val) if x_val is not None and y_val is not None else None,
             verbose=False,
         )
@@ -176,8 +184,8 @@ class ModelTrainer:
         self,
         x_train: pd.DataFrame,
         y_train: pd.Series,
-        x_val: Optional[pd.DataFrame],
-        y_val: Optional[pd.Series],
+        x_val: pd.DataFrame | None,
+        y_val: pd.Series | None,
         params: dict[str, Any],
         task_type: TaskType,
         **kwargs: Any,
@@ -210,17 +218,23 @@ class ModelTrainer:
         start = time.time()
         model = lgb.LGBMClassifier(**default_params)
         model.fit(
-            x_train, y_train,
+            x_train,
+            y_train,
             eval_set=[(x_val, y_val)] if x_val is not None and y_val is not None else None,
         )
 
         duration = time.time() - start
-        feature_importance = dict(
-            zip(
-                x_train.columns,
-                model.feature_importances_.tolist(), strict=False,
+        feature_importance = (
+            dict(
+                zip(
+                    x_train.columns,
+                    model.feature_importances_.tolist(),
+                    strict=False,
+                )
             )
-        ) if hasattr(model, "feature_importances_") else None
+            if hasattr(model, "feature_importances_")
+            else None
+        )
 
         artifact = ModelArtifact(
             model_type=ModelType.LIGHTGBM,

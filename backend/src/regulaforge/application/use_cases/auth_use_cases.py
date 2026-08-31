@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.application.ports.auth import IAuthTokenService, IPasswordService, TokenPayload
@@ -39,7 +39,9 @@ def validate_password(password: str) -> None:
         raise ValueError("Password must contain at least one lowercase letter")
     if PASSWORD_REQUIRE_DIGIT and not any(c.isdigit() for c in password):
         raise ValueError("Password must contain at least one digit")
-    if PASSWORD_REQUIRE_SPECIAL and not any(c in "!@#$%^&*()_+-=[]{}|;':\",./<>?`~" for c in password):
+    if PASSWORD_REQUIRE_SPECIAL and not any(
+        c in "!@#$%^&*()_+-=[]{}|;':\",./<>?`~" for c in password
+    ):
         raise ValueError("Password must contain at least one special character")
 
 
@@ -59,14 +61,16 @@ class RegisterUserUseCase:
         email: str,
         username: str,
         password: str,
-        full_name: Optional[str] = None,
-        tenant_id: Optional[UUID] = None,
+        full_name: str | None = None,
+        tenant_id: UUID | None = None,
     ) -> User:
         existing = await self._user_repo.get_by_email(email)
         if existing is not None:
             raise ValueError("A user with this email already exists")
 
-        existing_username = await self._user_repo.search({"username": username}, page=1, page_size=1)
+        existing_username = await self._user_repo.search(
+            {"username": username}, page=1, page_size=1
+        )
         if existing_username[1] > 0:
             raise ValueError("A user with this username already exists")
 
@@ -143,7 +147,9 @@ class RefreshTokenUseCase:
         self._user_repo = user_repo
 
     async def execute(self, refresh_token: str) -> dict[str, str]:
-        payload: TokenPayload = self._jwt_service.verify_token(refresh_token, expected_type="refresh")
+        payload: TokenPayload = self._jwt_service.verify_token(
+            refresh_token, expected_type="refresh"
+        )
         if not payload.subject:
             raise ValueError("Invalid refresh token: missing subject")
 

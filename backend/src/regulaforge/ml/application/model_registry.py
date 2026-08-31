@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.ml.domain.enums import ModelStatus, ModelType, TaskType
@@ -19,7 +19,7 @@ class ModelRegistry:
     def register(
         self,
         artifact: ModelArtifact,
-        mlflow_run_id: Optional[str] = None,
+        mlflow_run_id: str | None = None,
     ) -> ModelArtifact:
         key = f"{artifact.model_type.value}_{artifact.task_type.value}"
         self._version_counter[key] = self._version_counter.get(key, 0) + 1
@@ -29,12 +29,14 @@ class ModelRegistry:
         self._models[artifact.id] = artifact
         logger.info(
             "Registered model %s v%d (%s/%s)",
-            artifact.id, artifact.version,
-            artifact.model_type.value, artifact.task_type.value,
+            artifact.id,
+            artifact.version,
+            artifact.model_type.value,
+            artifact.task_type.value,
         )
         return artifact
 
-    def promote_to_production(self, model_id: UUID) -> Optional[ModelArtifact]:
+    def promote_to_production(self, model_id: UUID) -> ModelArtifact | None:
         artifact = self._models.get(model_id)
         if artifact is None:
             logger.error("Model %s not found for promotion", model_id)
@@ -48,21 +50,21 @@ class ModelRegistry:
         logger.info("Promoted model %s to production", model_id)
         return artifact
 
-    def archive_model(self, model_id: UUID) -> Optional[ModelArtifact]:
+    def archive_model(self, model_id: UUID) -> ModelArtifact | None:
         artifact = self._models.get(model_id)
         if artifact is None:
             return None
         artifact.status = ModelStatus.ARCHIVED
         return artifact
 
-    def get_model(self, model_id: UUID) -> Optional[ModelArtifact]:
+    def get_model(self, model_id: UUID) -> ModelArtifact | None:
         return self._models.get(model_id)
 
     def get_production_model(
         self,
         model_type: ModelType,
         task_type: TaskType,
-    ) -> Optional[ModelArtifact]:
+    ) -> ModelArtifact | None:
         for artifact in self._models.values():
             if (
                 artifact.model_type == model_type
@@ -74,9 +76,9 @@ class ModelRegistry:
 
     def list_models(
         self,
-        model_type: Optional[ModelType] = None,
-        task_type: Optional[TaskType] = None,
-        status: Optional[ModelStatus] = None,
+        model_type: ModelType | None = None,
+        task_type: TaskType | None = None,
+        status: ModelStatus | None = None,
     ) -> list[ModelArtifact]:
         results = list(self._models.values())
         if model_type:

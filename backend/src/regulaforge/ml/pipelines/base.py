@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Any, Optional
+from typing import Any
 
 import pandas as pd
 
@@ -12,16 +12,13 @@ from regulaforge.ml.domain.models import FeatureSet
 class PipelineBase(ABC):
     @property
     @abstractmethod
-    def task_type(self) -> TaskType:
-        ...
+    def task_type(self) -> TaskType: ...
 
     @abstractmethod
-    def build_feature_set(self) -> FeatureSet:
-        ...
+    def build_feature_set(self) -> FeatureSet: ...
 
     @abstractmethod
-    def prepare_features(self, data: pd.DataFrame) -> pd.DataFrame:
-        ...
+    def prepare_features(self, data: pd.DataFrame) -> pd.DataFrame: ...
 
     @abstractmethod
     def run(
@@ -31,6 +28,5 @@ class PipelineBase(ABC):
         x_test: pd.DataFrame,
         y_test: pd.Series,
         model_type: ModelType = ModelType.XGBOOST,
-        hyperparameters: Optional[dict[str, Any]] = None,
-    ) -> dict[str, Any]:
-        ...
+        hyperparameters: dict[str, Any] | None = None,
+    ) -> dict[str, Any]: ...

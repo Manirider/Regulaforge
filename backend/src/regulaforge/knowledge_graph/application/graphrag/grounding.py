@@ -7,8 +7,7 @@ to ensure every GraphRAG response is traceable to its source knowledge graph nod
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.config.logging import get_logger
@@ -65,7 +64,7 @@ class GroundedResponse:
     answer: str
     citations: list[Citation] = field(default_factory=list)
     source_attributions: list[SourceAttribution] = field(default_factory=list)
-    confidence: Optional[ConfidenceScore] = None
+    confidence: ConfidenceScore | None = None
     latency_ms: float = 0.0
     model_used: str = ""
     timestamp: str = ""
@@ -108,7 +107,9 @@ class GroundingService:
                             "issuing_body": node.properties.get("issuing_body", ""),
                         }
                 except Exception as e:
-                    logger.debug("Failed to enrich attribution for %s: %s", doc.document.node_id, str(e))
+                    logger.debug(
+                        "Failed to enrich attribution for %s: %s", doc.document.node_id, str(e)
+                    )
 
             attribution = SourceAttribution(
                 node_id=doc.document.node_id,
@@ -146,12 +147,11 @@ class GroundingService:
             if format_style == "markdown":
                 formatted = (
                     f"**[{i + 1}] {attr.title}** "
-                    f"(*{attr.node_type}*" +
-                    (f", {attr.jurisdiction}" if attr.jurisdiction else "") +
-                    ")  \n"
+                    f"(*{attr.node_type}*"
+                    + (f", {attr.jurisdiction}" if attr.jurisdiction else "")
+                    + ")  \n"
                     f"> {snippet}  \n"
-                    f"`ID: {attr.node_id}` " +
-                    (f"| Score: {attr.score:.3f}" if attr.score else "")
+                    f"`ID: {attr.node_id}` " + (f"| Score: {attr.score:.3f}" if attr.score else "")
                 )
             elif format_style == "text":
                 formatted = (
@@ -205,9 +205,7 @@ class GroundingService:
         retrieval_quality = min(1.0, avg_score * 1.5)
         relevance = min(1.0, max_score * 1.2)
         high_value_types = {"REGULATION", "CLAUSE", "OBLIGATION"}
-        authority_count = sum(
-            1 for a in attributions if a.node_type in high_value_types
-        )
+        authority_count = sum(1 for a in attributions if a.node_type in high_value_types)
         source_authority = min(1.0, authority_count / max(len(attributions), 1) * 1.2)
         completeness = min(1.0, 1.0 - (score_variance * 2))
 

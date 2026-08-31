@@ -8,10 +8,10 @@ import contextlib
 import json
 import os
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, Response
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 
 from regulaforge.application.use_cases.document_use_cases import (
     DeleteDocumentUseCase,
@@ -58,15 +58,15 @@ router = APIRouter(prefix="/documents", tags=["Documents"])
 
 @router.post("", response_model=DocumentResponse, status_code=HTTP_201_CREATED)
 async def upload_document(
-    file: UploadFile = File(..., description="File to upload"),  # noqa: B008
+    file: UploadFile = File(..., description="File to upload"),
     title: str = Form(..., min_length=2, max_length=500, description="Document title"),
-    artifact_type: ArtifactType = Form(..., description="Type of evidence artifact"),  # noqa: B008
-    tenant_id: UUID = Form(..., description="Tenant ID"),  # noqa: B008
-    description: Optional[str] = Form(default=None, description="Document description"),
-    tags: Optional[str] = Form(default=None, description="Comma-separated tags"),
-    metadata: Optional[str] = Form(default=None, description="JSON metadata string"),
-    use_case: UploadDocumentUseCase = Depends(get_upload_document_uc),  # noqa: B008
-    current_user_id: UUID = Depends(get_current_user_id),  # noqa: B008
+    artifact_type: ArtifactType = Form(..., description="Type of evidence artifact"),
+    tenant_id: UUID = Form(..., description="Tenant ID"),
+    description: str | None = Form(default=None, description="Document description"),
+    tags: str | None = Form(default=None, description="Comma-separated tags"),
+    metadata: str | None = Form(default=None, description="JSON metadata string"),
+    use_case: UploadDocumentUseCase = Depends(get_upload_document_uc),
+    current_user_id: UUID = Depends(get_current_user_id),
 ) -> Any:
     """Upload a new compliance evidence document.
 
@@ -157,14 +157,16 @@ async def upload_document(
 @router.get("", response_model=DocumentListResponse)
 async def list_documents(
     page: int = Query(default=DEFAULT_PAGE, ge=1, description="Page number"),
-    page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE, description="Items per page"),
-    tenant_id: Optional[UUID] = Query(default=None, description="Filter by tenant ID"),  # noqa: B008
-    artifact_type: Optional[str] = Query(default=None, description="Filter by artifact type"),
-    processing_status: Optional[str] = Query(default=None, description="Filter by processing status"),
-    is_verified: Optional[bool] = Query(default=None, description="Filter by verification status"),
-    sort_by: Optional[str] = Query(default=None, description="Sort field"),
+    page_size: int = Query(
+        default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE, description="Items per page"
+    ),
+    tenant_id: UUID | None = Query(default=None, description="Filter by tenant ID"),
+    artifact_type: str | None = Query(default=None, description="Filter by artifact type"),
+    processing_status: str | None = Query(default=None, description="Filter by processing status"),
+    is_verified: bool | None = Query(default=None, description="Filter by verification status"),
+    sort_by: str | None = Query(default=None, description="Sort field"),
     sort_order: str = Query(default="desc", pattern="^(asc|desc)$", description="Sort order"),
-    use_case: SearchDocumentsUseCase = Depends(get_search_documents_uc),  # noqa: B008
+    use_case: SearchDocumentsUseCase = Depends(get_search_documents_uc),
 ) -> Any:
     """List documents with filtering and pagination."""
     filters = {}
@@ -199,7 +201,7 @@ async def list_documents(
 @router.get("/{document_id}", response_model=DocumentResponse)
 async def get_document(
     document_id: UUID,
-    use_case: GetDocumentUseCase = Depends(get_get_document_uc),  # noqa: B008
+    use_case: GetDocumentUseCase = Depends(get_get_document_uc),
 ) -> Any:
     """Get a document by its ID."""
     try:
@@ -216,7 +218,7 @@ async def get_document(
 async def verify_document(
     document_id: UUID,
     request: DocumentVerifyRequest,
-    use_case: VerifyDocumentUseCase = Depends(get_verify_document_uc),  # noqa: B008
+    use_case: VerifyDocumentUseCase = Depends(get_verify_document_uc),
 ) -> Any:
     """Verify a document, confirming its authenticity and integrity."""
     try:
@@ -241,7 +243,7 @@ async def verify_document(
 async def delete_document(
     document_id: UUID,
     hard_delete: bool = Query(default=False, description="Permanently delete file from storage"),
-    use_case: DeleteDocumentUseCase = Depends(get_delete_document_uc),  # noqa: B008
+    use_case: DeleteDocumentUseCase = Depends(get_delete_document_uc),
 ) -> Response:
     """Delete a document.
 

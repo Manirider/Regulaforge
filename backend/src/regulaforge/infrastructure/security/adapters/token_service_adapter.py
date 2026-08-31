@@ -5,9 +5,10 @@ allowing the application layer to depend on the abstraction
 rather than the concrete JWT implementation.
 """
 
-from typing import Any, Optional
+from typing import Any
 
 import jwt
+
 from regulaforge.application.ports.auth import IAuthTokenService, IPasswordService, TokenPayload
 from regulaforge.infrastructure.security.jwt_service import JWTService
 from regulaforge.infrastructure.security.password_service import PasswordService
@@ -26,9 +27,9 @@ class JwtTokenAdapter(IAuthTokenService):
     def create_access_token(
         self,
         subject: str,
-        tenant_id: Optional[str] = None,
-        roles: Optional[list[str]] = None,
-        additional_claims: Optional[dict[str, Any]] = None,
+        tenant_id: str | None = None,
+        roles: list[str] | None = None,
+        additional_claims: dict[str, Any] | None = None,
     ) -> str:
         return self._jwt_service.create_access_token(
             subject=subject,
@@ -40,16 +41,14 @@ class JwtTokenAdapter(IAuthTokenService):
     def create_refresh_token(
         self,
         subject: str,
-        additional_claims: Optional[dict[str, Any]] = None,
+        additional_claims: dict[str, Any] | None = None,
     ) -> str:
         return self._jwt_service.create_refresh_token(
             subject=subject,
             additional_claims=additional_claims,
         )
 
-    def verify_token(
-        self, token: str, expected_type: Optional[str] = None
-    ) -> TokenPayload:
+    def verify_token(self, token: str, expected_type: str | None = None) -> TokenPayload:
         try:
             raw = self._jwt_service.verify_token(token, expected_type=expected_type)
             return self._raw_to_payload(raw)
@@ -76,8 +75,11 @@ class JwtTokenAdapter(IAuthTokenService):
             token_type=raw.get("token_type", "access"),
             tenant_id=raw.get("tenant_id"),
             roles=raw.get("roles"),
-            extra={k: v for k, v in raw.items()
-                    if k not in ("sub", "token_type", "tenant_id", "roles", "exp", "iat", "jti")},
+            extra={
+                k: v
+                for k, v in raw.items()
+                if k not in ("sub", "token_type", "tenant_id", "roles", "exp", "iat", "jti")
+            },
         )
 
 

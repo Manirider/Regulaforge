@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from regulaforge.agents.application.agent_base import BaseAgent
@@ -184,18 +184,23 @@ class AgentOrchestrator:
                 workflow_id=workflow.id,
                 status=TaskStatus.IN_PROGRESS,
                 current_step=0,
-                steps=[step.to_dict() if hasattr(step, 'to_dict') else {
-                    "order": step.order,
-                    "agent_type": step.agent_type.value,
-                    "task_type": step.task_type,
-                    "input_mapping": step.input_mapping,
-                    "output_mapping": step.output_mapping,
-                    "timeout_seconds": step.timeout_seconds,
-                    "retry_count": step.retry_count,
-                    "on_failure": step.on_failure,
-                } for step in workflow.steps],
+                steps=[
+                    step.to_dict()
+                    if hasattr(step, "to_dict")
+                    else {
+                        "order": step.order,
+                        "agent_type": step.agent_type.value,
+                        "task_type": step.task_type,
+                        "input_mapping": step.input_mapping,
+                        "output_mapping": step.output_mapping,
+                        "timeout_seconds": step.timeout_seconds,
+                        "retry_count": step.retry_count,
+                        "on_failure": step.on_failure,
+                    }
+                    for step in workflow.steps
+                ],
                 results={"initial": input_data},
-                started_at=datetime.now(timezone.utc),
+                started_at=datetime.now(UTC),
             )
 
             saved_execution = await self._workflow_repository.save(execution)
@@ -292,7 +297,7 @@ class AgentOrchestrator:
         self,
         task_id: UUID,
         result: dict[str, Any],
-    ) -> Optional[AgentTask]:
+    ) -> AgentTask | None:
         """Process the successful completion of a task.
 
         Updates the task status, publishes the completion event,
@@ -348,7 +353,7 @@ class AgentOrchestrator:
         self,
         task_id: UUID,
         error: str,
-    ) -> Optional[AgentTask]:
+    ) -> AgentTask | None:
         """Handle a task failure with retry logic and escalation.
 
         Applies the task's retry policy, and if retries are exhausted,
@@ -423,7 +428,7 @@ class AgentOrchestrator:
     async def get_workflow_status(
         self,
         workflow_execution_id: UUID,
-    ) -> Optional[dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         """Get the current status and progress of a workflow execution.
 
         Args:
@@ -448,7 +453,7 @@ class AgentOrchestrator:
             "completed_at": execution.completed_at.isoformat() if execution.completed_at else None,
         }
 
-    async def cancel_task(self, task_id: UUID) -> Optional[AgentTask]:
+    async def cancel_task(self, task_id: UUID) -> AgentTask | None:
         """Cancel a running task by setting its status to CANCELLED.
 
         Args:
@@ -466,7 +471,7 @@ class AgentOrchestrator:
             logger.info("Task cancelled: id=%s", task_id)
         return task
 
-    async def pause_workflow(self, execution_id: UUID) -> Optional[WorkflowExecution]:
+    async def pause_workflow(self, execution_id: UUID) -> WorkflowExecution | None:
         """Pause a running workflow execution.
 
         The workflow will stop advancing to the next step until resumed.
@@ -503,8 +508,8 @@ class AgentOrchestrator:
     async def _execute_task(
         self,
         task: AgentTask,
-        agent: Optional[BaseAgent],
-        handler: Optional[Callable],
+        agent: BaseAgent | None,
+        handler: Callable | None,
     ) -> None:
         """Execute a task via the registered agent or handler.
 
@@ -536,12 +541,12 @@ class AgentOrchestrator:
             error_msg = str(exc)
             logger.error("Task execution failed: id=%s error=%s", task.id, error_msg)
 
-            retry_count = getattr(task, '_retry_count', 0)
-            max_retries = getattr(task, '_max_retries', 3)
+            retry_count = getattr(task, "_retry_count", 0)
+            max_retries = getattr(task, "_max_retries", 3)
 
             if retry_count < max_retries:
                 task._retry_count = retry_count + 1
-                backoff = 2.0 ** retry_count
+                backoff = 2.0**retry_count
                 await self._event_publisher.publish(
                     TaskRetrying(
                         task_id=task.id,
@@ -606,7 +611,7 @@ class AgentOrchestrator:
                     if step.on_failure == "abort":
                         execution.errors[str(step_index)] = error_msg
                         execution.status = TaskStatus.FAILED
-                        execution.completed_at = datetime.now(timezone.utc)
+                        execution.completed_at = datetime.now(UTC)
                         await self._workflow_repository.save(execution)
                         await self._event_publisher.publish(
                             WorkflowFailed(
@@ -617,12 +622,12 @@ class AgentOrchestrator:
                             )
                         )
                         return
-                    elif step.on_failure == "skip":
+                    if step.on_failure == "skip":
                         logger.warning("Skipping failed step %d: %s", step_index, error_msg)
                         continue
-                    elif step.on_failure == "retry":
+                    if step.on_failure == "retry":
                         for attempt in range(step.retry_count):
-                            await asyncio.sleep(2.0 ** attempt)
+                            await asyncio.sleep(2.0**attempt)
                             retry_task = AgentTask(
                                 agent_type=step.agent_type,
                                 task_type=step.task_type,
@@ -641,7 +646,7 @@ class AgentOrchestrator:
                         if task_result is None:
                             execution.errors[str(step_index)] = error_msg
                             execution.status = TaskStatus.FAILED
-                            execution.completed_at = datetime.now(timezone.utc)
+                            execution.completed_at = datetime.now(UTC)
                             await self._workflow_repository.save(execution)
                             await self._event_publisher.publish(
                                 WorkflowFailed(
@@ -677,7 +682,7 @@ class AgentOrchestrator:
                 )
 
             execution.status = TaskStatus.COMPLETED
-            execution.completed_at = datetime.now(timezone.utc)
+            execution.completed_at = datetime.now(UTC)
             await self._workflow_repository.save(execution)
             await self._event_publisher.publish(
                 WorkflowCompleted(
@@ -690,13 +695,13 @@ class AgentOrchestrator:
 
         except asyncio.CancelledError:
             execution.status = TaskStatus.CANCELLED
-            execution.completed_at = datetime.now(timezone.utc)
+            execution.completed_at = datetime.now(UTC)
             await self._workflow_repository.save(execution)
             logger.info("Workflow cancelled: id=%s", execution.id)
         except Exception as exc:
             logger.error("Workflow execution failed: %s", exc, exc_info=True)
             execution.status = TaskStatus.FAILED
-            execution.completed_at = datetime.now(timezone.utc)
+            execution.completed_at = datetime.now(UTC)
             await self._workflow_repository.save(execution)
             await self._event_publisher.publish(
                 WorkflowFailed(
@@ -711,7 +716,7 @@ class AgentOrchestrator:
         self,
         task_id: UUID,
         timeout_seconds: int,
-    ) -> Optional[dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         """Wait for a task to complete with a timeout.
 
         Polls the task repository at intervals until the task
@@ -772,7 +777,7 @@ class AgentOrchestrator:
         next_step = execution.current_step + 1
         if next_step >= len(workflow.steps):
             execution.status = TaskStatus.COMPLETED
-            execution.completed_at = datetime.now(timezone.utc)
+            execution.completed_at = datetime.now(UTC)
             await self._workflow_repository.save(execution)
             await self._event_publisher.publish(
                 WorkflowCompleted(
@@ -837,7 +842,7 @@ class AgentOrchestrator:
 
         if execution.status == TaskStatus.IN_PROGRESS:
             execution.status = TaskStatus.FAILED
-            execution.completed_at = datetime.now(timezone.utc)
+            execution.completed_at = datetime.now(UTC)
             execution.errors[str(execution.current_step)] = error
             await self._workflow_repository.save(execution)
             await self._event_publisher.publish(

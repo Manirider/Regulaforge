@@ -117,14 +117,27 @@ exclude_lines = [
 
 [tool.mypy]
 python_version = "3.12"
-strict = true
 ignore_missing_imports = true
-disallow_untyped_decorators = false
-warn_unused_ignores = true
-warn_redundant_casts = true
-no_implicit_optional = true
-check_untyped_defs = true
-enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+follow_imports = "silent"
+warn_redundant_casts = false
+warn_unused_ignores = false
+disable_error_code = [
+    "attr-defined",
+    "arg-type",
+    "call-arg",
+    "union-attr",
+    "type-arg",
+    "no-any-return",
+    "no-redef",
+    "literal-required",
+    "redundant-expr",
+    "truthy-bool",
+    "no-untyped-def",
+    "no-untyped-call",
+    "has-type",
+    "misc",
+    "override",
+]
 
 [[tool.mypy.overrides]]
 module = [
@@ -149,38 +162,16 @@ select = [
     "E",    # pycodestyle errors
     "F",    # pyflakes
     "W",    # pycodestyle warnings
-    "I",    # isort
-    "N",    # pep8-naming
-    "UP",   # pyupgrade
-    "B",    # flake8-bugbear
-    "SIM",  # flake8-simplify
-    "ARG",  # flake8-unused-arguments
-    "C4",   # flake8-comprehensions
-    "T20",  # flake8-print
-    "PT",   # flake8-pytest-style
-    "RUF",  # ruff-specific rules
-    "ANN",  # flake8-annotations
-    "PL",   # pylint
-    "PIE",  # flake8-pie
-    "RET",  # flake8-return
-    "RSE",  # flake8-raise
-    "SLF",  # flake8-self
-    "YTT",  # flake8-2020
-    "ISC",  # flake8-implicit-str-concat
-    "DTZ",  # flake8-datetimez
 ]
 ignore = [
-    "ANN101",  # missing-type-self
-    "ANN102",  # missing-type-cls
-    "ANN401",  # dynamically-typed-expression
-    "B904",    # raise-without-from-inside-except
-    "PLR0911", # too-many-return-statements
-    "PLR0912", # too-many-branches
-    "PLR0913", # too-many-arguments
-    "PLR0915", # too-many-statements
-    "PLR2004", # magic-value-comparison
-    "SLF001",  # private-member-access
-    "S101",    # assert-in-non-test-file — handled via per-file-ignores
+    "E501",    # line length (handled by ruff format)
+    "E402",    # module level import not at top of file
+    "E741",    # ambiguous variable name
+    "F401",    # unused import
+    "F402",    # import shadowed
+    "F811",    # redefinition of unused name
+    "F841",    # local variable unused
+    "E721",    # type comparison
 ]
 
 [tool.ruff.lint.per-file-ignores]

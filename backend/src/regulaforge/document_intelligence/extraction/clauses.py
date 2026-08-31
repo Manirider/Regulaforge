@@ -24,7 +24,8 @@ DEFINITION_PATTERNS: list[str] = [
 ]
 
 CLAUSE_PATTERNS: dict[ClauseType, list[str]] = {
-    ClauseType.DEFINITION: DEFINITION_PATTERNS + [
+    ClauseType.DEFINITION: DEFINITION_PATTERNS
+    + [
         r"(?i)^\s*(\"|'|`)(?:\w+\s*)+\1\s+means\s+",
         r"(?i)(?:means\s+a\s+n?|shall mean)",
         r"(?i)(?:shall\s+have\s+the\s+meaning\s+assigned)",
@@ -114,8 +115,7 @@ class ClauseResult:
 class ClauseDetector(ABC):
     @abstractmethod
     async def detect(
-        self, text: str, section_boundaries: list[tuple[int, int, str]] | None = None,
-        **kwargs: Any
+        self, text: str, section_boundaries: list[tuple[int, int, str]] | None = None, **kwargs: Any
     ) -> ClauseResult:
         """Detect clauses in document text.
 
@@ -130,13 +130,11 @@ class ClauseDetector(ABC):
         ...
 
     @abstractmethod
-    async def is_available(self) -> bool:
-        ...
+    async def is_available(self) -> bool: ...
 
     @property
     @abstractmethod
-    def name(self) -> str:
-        ...
+    def name(self) -> str: ...
 
 
 class RegexClauseDetector(ClauseDetector):
@@ -162,9 +160,7 @@ class RegexClauseDetector(ClauseDetector):
             self._compiled[ct] = [re.compile(p) for p in patterns]
 
     async def detect(
-        self, text: str,
-        section_boundaries: list[tuple[int, int, str]] | None = None,
-        **kwargs: Any
+        self, text: str, section_boundaries: list[tuple[int, int, str]] | None = None, **kwargs: Any
     ) -> ClauseResult:
         self._compile()
 
@@ -212,9 +208,5 @@ class RegexClauseDetector(ClauseDetector):
                         )
                     )
 
-        overall_conf = (
-            sum(c.confidence for c in clauses) / len(clauses)
-            if clauses
-            else 0.0
-        )
+        overall_conf = sum(c.confidence for c in clauses) / len(clauses) if clauses else 0.0
         return ClauseResult(clauses=clauses, overall_confidence=overall_conf)

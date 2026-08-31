@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Optional
 from uuid import uuid4
 
 from regulaforge.document_intelligence.application.enums import ElementType
@@ -23,7 +22,7 @@ class TableExtractionService:
     async def extract(
         self,
         source_path: str,
-        elements: Optional[list[DocumentElement]] = None,
+        elements: list[DocumentElement] | None = None,
     ) -> list[TableElement]:
         tables: list[TableElement] = []
 
@@ -40,7 +39,7 @@ class TableExtractionService:
         logger.info("Table extraction: %d tables found", len(tables))
         return tables
 
-    async def _parse_table_element(self, element: DocumentElement) -> Optional[TableElement]:
+    async def _parse_table_element(self, element: DocumentElement) -> TableElement | None:
         if not element.text.strip():
             return None
         lines = element.text.strip().split("\n")
@@ -74,12 +73,14 @@ class TableExtractionService:
 
     async def _extract_text_tables(self, source_path: str) -> list[TableElement]:
         import os
+
         tables: list[TableElement] = []
         ext = os.path.splitext(source_path)[1].lower()
 
         if ext == ".pdf":
             try:
                 import pdfplumber
+
                 with pdfplumber.open(source_path) as pdf:
                     for page_num, page in enumerate(pdf.pages):
                         pdf_tables = page.extract_tables()

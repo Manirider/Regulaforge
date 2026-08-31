@@ -6,8 +6,8 @@ and counterfactuals using async SQLAlchemy sessions.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import and_, func, select
@@ -60,13 +60,17 @@ class SqlAlchemyExplanationRepository:
                 self._session.add(model)
 
             await self._session.flush()
-            logger.debug("Explanation saved: id=%s type=%s", explanation.id, explanation.explanation_type.value)
+            logger.debug(
+                "Explanation saved: id=%s type=%s",
+                explanation.id,
+                explanation.explanation_type.value,
+            )
             return explanation
         except Exception as exc:
             logger.error("Failed to save explanation %s: %s", explanation.id, exc, exc_info=True)
             raise RuntimeError(f"Failed to save explanation: {exc}") from exc
 
-    async def get_by_id(self, explanation_id: UUID) -> Optional[Explanation]:
+    async def get_by_id(self, explanation_id: UUID) -> Explanation | None:
         """Retrieve an explanation by its UUID.
 
         Args:
@@ -121,17 +125,24 @@ class SqlAlchemyExplanationRepository:
             models = result.scalars().all()
 
             explanations = [self._to_domain(m) for m in models]
-            logger.debug("Retrieved %d explanations for prediction %s", len(explanations), prediction_id)
+            logger.debug(
+                "Retrieved %d explanations for prediction %s", len(explanations), prediction_id
+            )
             return explanations, total_count
         except ValueError:
             raise
         except Exception as exc:
-            logger.error("Failed to get explanations for prediction %s: %s", prediction_id, exc, exc_info=True)
+            logger.error(
+                "Failed to get explanations for prediction %s: %s",
+                prediction_id,
+                exc,
+                exc_info=True,
+            )
             raise RuntimeError(f"Failed to get explanations: {exc}") from exc
 
     async def search(
         self,
-        filters: Optional[dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
         page: int = DEFAULT_PAGE,
         page_size: int = DEFAULT_PAGE_SIZE,
     ) -> tuple[list[Explanation], int]:
@@ -182,7 +193,7 @@ class SqlAlchemyExplanationRepository:
             logger.error("Failed to search explanations: %s", exc, exc_info=True)
             raise RuntimeError(f"Failed to search explanations: {exc}") from exc
 
-    async def delete_old(self, before: Optional[datetime] = None) -> int:
+    async def delete_old(self, before: datetime | None = None) -> int:
         """Delete explanations older than the specified date.
 
         Args:
@@ -192,12 +203,10 @@ class SqlAlchemyExplanationRepository:
             Number of deleted records.
         """
         if before is None:
-            before = datetime.now(timezone.utc) - timedelta(days=90)
+            before = datetime.now(UTC) - timedelta(days=90)
 
         try:
-            query = select(ExplanationModel).where(
-                ExplanationModel.explanation_timestamp < before
-            )
+            query = select(ExplanationModel).where(ExplanationModel.explanation_timestamp < before)
             result = await self._session.execute(query)
             models = result.scalars().all()
 
@@ -236,7 +245,9 @@ class SqlAlchemyExplanationRepository:
             logger.debug("Counterfactual saved: id=%s", counterfactual.id)
             return counterfactual
         except Exception as exc:
-            logger.error("Failed to save counterfactual %s: %s", counterfactual.id, exc, exc_info=True)
+            logger.error(
+                "Failed to save counterfactual %s: %s", counterfactual.id, exc, exc_info=True
+            )
             raise RuntimeError(f"Failed to save counterfactual: {exc}") from exc
 
     def _build_search_query(self, filters: dict[str, Any]) -> Any:

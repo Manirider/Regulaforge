@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.graphrag.domain.models import (
     Citation,
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 class GroundednessChecker:
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
+        llm_client: Any | None = None,
     ) -> None:
         self.llm_client = llm_client
 
@@ -107,12 +107,12 @@ class GroundednessChecker:
                             "role": "system",
                             "content": (
                                 "You are a fact-checker. Determine if the given claim is supported by the context. "
-                                "Return JSON: {\"grounded\": bool, \"confidence\": float, \"supporting_text\": str|null}"  # noqa: E501
+                                'Return JSON: {"grounded": bool, "confidence": float, "supporting_text": str|null}'
                             ),
                         },
                         {
                             "role": "user",
-                            "content": f"Context:\n{context_text[:4000]}\n\nClaim: {claim}\n\nIs this claim grounded in the context?",  # noqa: E501
+                            "content": f"Context:\n{context_text[:4000]}\n\nClaim: {claim}\n\nIs this claim grounded in the context?",
                         },
                     ],
                     response_format={"type": "json_object"},
@@ -157,9 +157,7 @@ class GroundednessChecker:
             supporting_text=supporting,
         )
 
-    def _find_supporting_text(
-        self, claim_lower: str, context_text: str
-    ) -> Optional[str]:
+    def _find_supporting_text(self, claim_lower: str, context_text: str) -> str | None:
         key_terms = [w for w in claim_lower.split() if len(w) > 4]
         for paragraph in context_text.split("\n"):
             para_lower = paragraph.lower()
@@ -168,9 +166,7 @@ class GroundednessChecker:
                 return paragraph[:500]
         return None
 
-    def _check_citation_accuracy(
-        self, response: str, context: RetrievedContext
-    ) -> float:
+    def _check_citation_accuracy(self, response: str, context: RetrievedContext) -> float:
         citation_refs = re.findall(r"\[(\d+)\]", response)
         if not citation_refs:
             return 0.0
@@ -178,4 +174,6 @@ class GroundednessChecker:
         max_ref = max(int(r) for r in citation_refs)
         if max_ref <= len(context.citations):
             return 1.0
-        return len([r for r in citation_refs if int(r) <= len(context.citations)]) / len(citation_refs)
+        return len([r for r in citation_refs if int(r) <= len(context.citations)]) / len(
+            citation_refs
+        )

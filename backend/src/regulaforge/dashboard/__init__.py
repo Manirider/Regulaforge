@@ -16,11 +16,11 @@ from regulaforge.dashboard.domain.models import (
 )
 
 __all__ = [
-    "DashboardWidget",
-    "DashboardConfig",
-    "MetricCard",
     "ChartData",
     "ComplianceSnapshot",
-    "TrendReport",
     "DashboardActivity",
+    "DashboardConfig",
+    "DashboardWidget",
+    "MetricCard",
+    "TrendReport",
 ]

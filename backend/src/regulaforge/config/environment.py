@@ -21,10 +21,10 @@ import os
 import platform
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any, Final, Optional
+from typing import Any, Final
 
 
 class Environment(str, Enum):
@@ -61,7 +61,7 @@ class EnvironmentManager:
         from regulaforge.config.environment import env_manager
     """
 
-    _instance: Optional[EnvironmentManager] = None
+    _instance: EnvironmentManager | None = None
     _lock: threading.Lock = threading.Lock()
 
     def __new__(cls) -> EnvironmentManager:
@@ -79,7 +79,7 @@ class EnvironmentManager:
         self._initialized = True
 
         self._start_time = time.monotonic()
-        self._start_utc = datetime.now(timezone.utc)
+        self._start_utc = datetime.now(UTC)
         self._environment = self._detect_environment()
         self._feature_flags: dict[str, bool] = dict(_DEFAULT_FEATURE_FLAGS)
         self._metadata: dict[str, Any] = {}
@@ -133,7 +133,10 @@ class EnvironmentManager:
             raw = os.getenv(env_key)
             if raw is not None:
                 self._feature_flags[flag_name] = raw.lower().strip() in {
-                    "true", "1", "yes", "on",
+                    "true",
+                    "1",
+                    "yes",
+                    "on",
                 }
 
     def _collect_metadata(self) -> None:
@@ -244,7 +247,10 @@ class EnvironmentManager:
             raw = os.getenv(env_key)
             if raw is not None:
                 self._feature_flags[flag_name] = raw.lower().strip() in {
-                    "true", "1", "yes", "on",
+                    "true",
+                    "1",
+                    "yes",
+                    "on",
                 }
 
     # ─── Require environment guards ─────────────────────────────────────
@@ -258,8 +264,7 @@ class EnvironmentManager:
         if self._environment not in environments:
             allowed = ", ".join(e.value for e in environments)
             raise RuntimeError(
-                f"Operation requires environment(s): {allowed}. "
-                f"Current: {self._environment.value}"
+                f"Operation requires environment(s): {allowed}. Current: {self._environment.value}"
             )
 
     def __repr__(self) -> str:

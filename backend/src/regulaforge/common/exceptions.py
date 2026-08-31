@@ -23,7 +23,7 @@ Exception hierarchy::
     └── CircuitBreakerOpenError
 """
 
-from typing import Any, Optional
+from typing import Any
 
 
 class RegulaForgeError(Exception):
@@ -32,11 +32,11 @@ class RegulaForgeError(Exception):
     def __init__(
         self,
         message: str = "An unexpected error occurred",
-        cause: Optional[Exception] = None,
+        cause: Exception | None = None,
         *,
         code: str = "INTERNAL_ERROR",
         status_code: int = 500,
-        details: Optional[Any] = None,
+        details: Any | None = None,
     ) -> None:
         self.code = code
         self.status_code = status_code
@@ -69,8 +69,8 @@ class ConfigurationError(RegulaForgeError):
         *,
         code: str = "CONFIGURATION_ERROR",
         status_code: int = 500,
-        details: Optional[Any] = None,
-        cause: Optional[Exception] = None,
+        details: Any | None = None,
+        cause: Exception | None = None,
     ) -> None:
         super().__init__(message, code=code, status_code=status_code, details=details, cause=cause)
 
@@ -81,11 +81,11 @@ class RepositoryError(RegulaForgeError):
     def __init__(
         self,
         message: str = "A database error occurred",
-        cause: Optional[Exception] = None,
+        cause: Exception | None = None,
         *,
         code: str = "DATABASE_ERROR",
         status_code: int = 500,
-        details: Optional[Any] = None,
+        details: Any | None = None,
     ) -> None:
         super().__init__(message, cause, code=code, status_code=status_code, details=details)
 
@@ -96,11 +96,11 @@ class EntityNotFoundError(RepositoryError):
     def __init__(
         self,
         entity_type: str = "Entity",
-        entity_id: Optional[Any] = None,
+        entity_id: Any | None = None,
         *,
         code: str = "NOT_FOUND",
         status_code: int = 404,
-        details: Optional[Any] = None,
+        details: Any | None = None,
     ) -> None:
         self.entity_type = entity_type
         self.entity_id = str(entity_id) if entity_id is not None else None
@@ -118,11 +118,11 @@ class DuplicateEntityError(RepositoryError):
         self,
         entity_type: str = "Entity",
         field: str = "id",
-        value: Optional[Any] = None,
+        value: Any | None = None,
         *,
         code: str = "DUPLICATE_ENTITY",
         status_code: int = 409,
-        details: Optional[Any] = None,
+        details: Any | None = None,
     ) -> None:
         self.entity_type = entity_type
         self.field = field
@@ -143,7 +143,7 @@ class AuthenticationError(RegulaForgeError):
         *,
         code: str = "AUTHENTICATION_ERROR",
         status_code: int = 401,
-        details: Optional[Any] = None,
+        details: Any | None = None,
     ) -> None:
         super().__init__(message, code=code, status_code=status_code, details=details)
 
@@ -157,7 +157,7 @@ class AuthorizationError(RegulaForgeError):
         *,
         code: str = "FORBIDDEN",
         status_code: int = 403,
-        details: Optional[Any] = None,
+        details: Any | None = None,
     ) -> None:
         super().__init__(message, code=code, status_code=status_code, details=details)
 
@@ -171,7 +171,7 @@ class RateLimitError(RegulaForgeError):
         *,
         code: str = "RATE_LIMIT_EXCEEDED",
         status_code: int = 429,
-        details: Optional[Any] = None,
+        details: Any | None = None,
         retry_after: int = 60,
     ) -> None:
         self.retry_after = retry_after
@@ -187,7 +187,7 @@ class ServiceUnavailableError(RegulaForgeError):
         *,
         code: str = "SERVICE_UNAVAILABLE",
         status_code: int = 503,
-        details: Optional[Any] = None,
+        details: Any | None = None,
     ) -> None:
         super().__init__(message, code=code, status_code=status_code, details=details)
 
@@ -201,7 +201,7 @@ class ValidationError(RegulaForgeError):
         *,
         code: str = "VALIDATION_ERROR",
         status_code: int = 422,
-        details: Optional[Any] = None,
+        details: Any | None = None,
     ) -> None:
         super().__init__(message, code=code, status_code=status_code, details=details)
 
@@ -212,12 +212,12 @@ class ExternalServiceError(RegulaForgeError):
     def __init__(
         self,
         message: str = "External service error",
-        cause: Optional[Exception] = None,
+        cause: Exception | None = None,
         *,
         service_name: str = "unknown",
         code: str = "EXTERNAL_SERVICE_ERROR",
         status_code: int = 502,
-        details: Optional[Any] = None,
+        details: Any | None = None,
     ) -> None:
         self.service_name = service_name
         super().__init__(message, cause, code=code, status_code=status_code, details=details)
@@ -229,14 +229,18 @@ class AIServiceError(ExternalServiceError):
     def __init__(
         self,
         message: str = "AI service error",
-        cause: Optional[Exception] = None,
+        cause: Exception | None = None,
         *,
         code: str = "AI_SERVICE_ERROR",
         status_code: int = 502,
-        details: Optional[Any] = None,
+        details: Any | None = None,
     ) -> None:
         super().__init__(
-            message, cause, service_name="ai", code=code, status_code=status_code,
+            message,
+            cause,
+            service_name="ai",
+            code=code,
+            status_code=status_code,
             details=details,
         )
 
@@ -247,16 +251,20 @@ class LLMProviderError(ExternalServiceError):
     def __init__(
         self,
         message: str = "LLM provider error",
-        cause: Optional[Exception] = None,
+        cause: Exception | None = None,
         *,
         provider: str = "llm",
         code: str = "LLM_PROVIDER_ERROR",
         status_code: int = 502,
-        details: Optional[Any] = None,
+        details: Any | None = None,
     ) -> None:
         self.provider = provider
         super().__init__(
-            message, cause, service_name=provider, code=code, status_code=status_code,
+            message,
+            cause,
+            service_name=provider,
+            code=code,
+            status_code=status_code,
             details=details,
         )
 
@@ -267,14 +275,18 @@ class EventPublishError(ExternalServiceError):
     def __init__(
         self,
         message: str = "Failed to publish event",
-        cause: Optional[Exception] = None,
+        cause: Exception | None = None,
         *,
         code: str = "EVENT_PUBLISH_ERROR",
         status_code: int = 500,
-        details: Optional[Any] = None,
+        details: Any | None = None,
     ) -> None:
         super().__init__(
-            message, cause, service_name="event_bus", code=code, status_code=status_code,
+            message,
+            cause,
+            service_name="event_bus",
+            code=code,
+            status_code=status_code,
             details=details,
         )
 
@@ -288,7 +300,7 @@ class RetryExhaustedError(RegulaForgeError):
         *,
         code: str = "RETRY_EXHAUSTED",
         status_code: int = 503,
-        details: Optional[Any] = None,
+        details: Any | None = None,
         attempts: int = 0,
     ) -> None:
         self.attempts = attempts
@@ -304,7 +316,7 @@ class CircuitBreakerOpenError(RegulaForgeError):
         *,
         code: str = "CIRCUIT_BREAKER_OPEN",
         status_code: int = 503,
-        details: Optional[Any] = None,
+        details: Any | None = None,
         retry_after: float = 30.0,
     ) -> None:
         self.retry_after = retry_after
@@ -320,7 +332,7 @@ class ForbiddenError(AuthorizationError):
         *,
         code: str = "FORBIDDEN",
         status_code: int = 403,
-        details: Optional[Any] = None,
+        details: Any | None = None,
     ) -> None:
         super().__init__(message, code=code, status_code=status_code, details=details)
 
@@ -334,7 +346,7 @@ class NotFoundError(RegulaForgeError):
         *,
         code: str = "NOT_FOUND",
         status_code: int = 404,
-        details: Optional[Any] = None,
+        details: Any | None = None,
     ) -> None:
         super().__init__(message, code=code, status_code=status_code, details=details)
 
@@ -348,29 +360,29 @@ class ConflictError(RegulaForgeError):
         *,
         code: str = "CONFLICT",
         status_code: int = 409,
-        details: Optional[Any] = None,
+        details: Any | None = None,
     ) -> None:
         super().__init__(message, code=code, status_code=status_code, details=details)
 
 
 __all__ = [
-    "RegulaForgeError",
-    "ConfigurationError",
-    "RepositoryError",
-    "EntityNotFoundError",
-    "DuplicateEntityError",
+    "AIServiceError",
     "AuthenticationError",
     "AuthorizationError",
-    "ForbiddenError",
-    "NotFoundError",
+    "CircuitBreakerOpenError",
+    "ConfigurationError",
     "ConflictError",
+    "DuplicateEntityError",
+    "EntityNotFoundError",
+    "EventPublishError",
+    "ExternalServiceError",
+    "ForbiddenError",
+    "LLMProviderError",
+    "NotFoundError",
     "RateLimitError",
+    "RegulaForgeError",
+    "RepositoryError",
+    "RetryExhaustedError",
     "ServiceUnavailableError",
     "ValidationError",
-    "ExternalServiceError",
-    "AIServiceError",
-    "LLMProviderError",
-    "EventPublishError",
-    "RetryExhaustedError",
-    "CircuitBreakerOpenError",
 ]

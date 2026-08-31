@@ -7,9 +7,8 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timezone
-import logging
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 
 from regulaforge.config.logging import get_logger
 
@@ -75,9 +74,9 @@ class Task:
         name: str,
         func: Callable[[], Awaitable[Any]],
         task_type: str,
-        interval_seconds: Optional[float] = None,
-        cron_expression: Optional[str] = None,
-        delay_seconds: Optional[float] = None,
+        interval_seconds: float | None = None,
+        cron_expression: str | None = None,
+        delay_seconds: float | None = None,
         retries: int = 3,
         retry_delay_seconds: float = 5.0,
     ) -> None:
@@ -90,14 +89,14 @@ class Task:
         self.retries = retries
         self.retry_delay_seconds = retry_delay_seconds
 
-        self.last_run: Optional[datetime] = None
-        self.last_success: Optional[datetime] = None
-        self.last_failure: Optional[datetime] = None
+        self.last_run: datetime | None = None
+        self.last_success: datetime | None = None
+        self.last_failure: datetime | None = None
         self.run_count = 0
         self.success_count = 0
         self.failure_count = 0
         self.is_running = False
-        self._created_at = datetime.now(timezone.utc)
+        self._created_at = datetime.now(UTC)
 
 
 class TaskScheduler:
@@ -106,7 +105,7 @@ class TaskScheduler:
     def __init__(self) -> None:
         self._tasks: dict[str, Task] = {}
         self._running = False
-        self._loop_task: Optional[asyncio.Task[None]] = None
+        self._loop_task: asyncio.Task[None] | None = None
         self._metrics = {
             "runs": 0,
             "successes": 0,
@@ -236,7 +235,7 @@ class TaskScheduler:
         """Main scheduling evaluation loop running once per second."""
         while self._running:
             try:
-                now = datetime.now(timezone.utc)
+                now = datetime.now(UTC)
                 tasks_snapshot = list(self._tasks.values())
                 for task in tasks_snapshot:
                     if task.is_running:
@@ -244,9 +243,9 @@ class TaskScheduler:
 
                     should_run = False
                     if task.task_type == "interval":
-                        if task.last_run is None:
-                            should_run = True
-                        elif (now - task.last_run).total_seconds() >= (task.interval_seconds or 0):
+                        if task.last_run is None or (now - task.last_run).total_seconds() >= (
+                            task.interval_seconds or 0
+                        ):
                             should_run = True
                     elif task.task_type == "cron":
                         if task.last_run is None or (now - task.last_run).total_seconds() >= 59:
@@ -254,7 +253,9 @@ class TaskScheduler:
                                 should_run = True
                     elif task.task_type == "once":
                         if task.last_run is None:
-                            if (now - task._created_at).total_seconds() >= (task.delay_seconds or 0):
+                            if (now - task._created_at).total_seconds() >= (
+                                task.delay_seconds or 0
+                            ):
                                 should_run = True
 
                     if should_run:
@@ -276,9 +277,11 @@ class TaskScheduler:
         attempts = task.retries + 1
         for attempt in range(attempts):
             try:
-                logger.debug("Executing task '%s' (attempt %d/%d)", task.name, attempt + 1, attempts)
+                logger.debug(
+                    "Executing task '%s' (attempt %d/%d)", task.name, attempt + 1, attempts
+                )
                 await task.func()
-                task.last_success = datetime.now(timezone.utc)
+                task.last_success = datetime.now(UTC)
                 task.success_count += 1
                 self._metrics["successes"] += 1
                 task.is_running = False
@@ -297,7 +300,7 @@ class TaskScheduler:
                 if attempt < task.retries:
                     await asyncio.sleep(task.retry_delay_seconds)
                 else:
-                    task.last_failure = datetime.now(timezone.utc)
+                    task.last_failure = datetime.now(UTC)
                     task.failure_count += 1
                     self._metrics["failures"] += 1
 

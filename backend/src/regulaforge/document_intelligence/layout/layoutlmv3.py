@@ -11,9 +11,9 @@ The image processor and model are loaded on first use (lazy initialisation).
 
 from __future__ import annotations
 
-import asyncio
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from regulaforge.document_intelligence.domain.enums import ElementCategory
 from regulaforge.document_intelligence.domain.models import (
@@ -83,8 +83,9 @@ class LayoutLmAnalyzer(LayoutAnalyzer):
         if self._available is not None:
             return self._available
         try:
-            import torch  # noqa: F401
-            import transformers  # noqa: F401
+            import torch
+            import transformers
+
             self._available = True
         except ImportError:
             self._available = False
@@ -99,7 +100,8 @@ class LayoutLmAnalyzer(LayoutAnalyzer):
         )
 
         self._processor = LayoutLMv3ImageProcessor.from_pretrained(
-            self._model_name, apply_ocr=False,
+            self._model_name,
+            apply_ocr=False,
         )
         self._model = LayoutLMv3Model.from_pretrained(
             self._model_name,
@@ -113,8 +115,8 @@ class LayoutLmAnalyzer(LayoutAnalyzer):
         self, image_path: Path, page_number: int = 1, **kwargs: Any
     ) -> PageLayout:
         self._load()
-        from PIL import Image
         import torch
+        from PIL import Image
 
         image = Image.open(image_path).convert("RGB")
         width, height = image.size
@@ -125,13 +127,14 @@ class LayoutLmAnalyzer(LayoutAnalyzer):
         with torch.no_grad():
             outputs = self._model(pixel_values=pixel_values)
 
-        features = outputs.pooler_output if hasattr(outputs, "pooler_output") else outputs.last_hidden_state
+        features = (
+            outputs.pooler_output
+            if hasattr(outputs, "pooler_output")
+            else outputs.last_hidden_state
+        )
 
         elements = self._element_classifier(features, (width, height))
-        page_confidence = (
-            sum(e.confidence for e in elements) / len(elements)
-            if elements else 0.5
-        )
+        page_confidence = sum(e.confidence for e in elements) / len(elements) if elements else 0.5
 
         return PageLayout(
             page_number=page_number,
@@ -141,9 +144,7 @@ class LayoutLmAnalyzer(LayoutAnalyzer):
             confidence=page_confidence,
         )
 
-    async def analyze(
-        self, image_paths: list[Path], **kwargs: Any
-    ) -> LayoutResult:
+    async def analyze(self, image_paths: list[Path], **kwargs: Any) -> LayoutResult:
         pages: list[PageLayout] = []
         confidences: list[float] = []
 

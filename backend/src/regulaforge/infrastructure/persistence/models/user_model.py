@@ -2,7 +2,6 @@
 
 import uuid
 from datetime import datetime
-from typing import Optional
 
 from sqlalchemy import (
     Boolean,
@@ -43,13 +42,11 @@ class UserModel(Base, TimestampMixin, VersionMixin):
     email: Mapped[str] = mapped_column(
         String(255), nullable=False, comment="User email address (used for login)"
     )
-    username: Mapped[str] = mapped_column(
-        String(150), nullable=False, comment="Unique username"
-    )
-    password_hash: Mapped[Optional[str]] = mapped_column(
+    username: Mapped[str] = mapped_column(String(150), nullable=False, comment="Unique username")
+    password_hash: Mapped[str | None] = mapped_column(
         String(255), nullable=True, comment="BCrypt password hash"
     )
-    full_name: Mapped[Optional[str]] = mapped_column(
+    full_name: Mapped[str | None] = mapped_column(
         String(255), nullable=True, comment="User display name"
     )
     is_active: Mapped[bool] = mapped_column(
@@ -58,25 +55,25 @@ class UserModel(Base, TimestampMixin, VersionMixin):
     is_superuser: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, comment="System-wide administrator flag"
     )
-    tenant_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    tenant_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID,
         ForeignKey("tenants.id", ondelete="SET NULL"),
         nullable=True,
         comment="Owning tenant identifier",
     )
-    last_login_at: Mapped[Optional[datetime]] = mapped_column(
+    last_login_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, comment="Last successful login timestamp (UTC)"
     )
     failed_login_attempts: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, comment="Consecutive failed login count"
     )
-    locked_until: Mapped[Optional[datetime]] = mapped_column(
+    locked_until: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, comment="Account lockout expiration (UTC)"
     )
-    created_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
         GUID, nullable=True, comment="User who created this record"
     )
-    updated_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(
         GUID, nullable=True, comment="User who last updated this record"
     )
 

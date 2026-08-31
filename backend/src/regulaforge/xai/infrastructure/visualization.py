@@ -125,7 +125,13 @@ class ExplanationVisualizer:
         for f in features:
             feature_names.append(f.feature_name)
             contributions.append(f.contribution)
-            colors.append("#ef4444" if f.direction == "positive" else "#22c55e" if f.direction == "negative" else "#6b7280")  # noqa: E501
+            colors.append(
+                "#ef4444"
+                if f.direction == "positive"
+                else "#22c55e"
+                if f.direction == "negative"
+                else "#6b7280"
+            )
 
         total_effect = sum(contributions)
 
@@ -142,7 +148,7 @@ class ExplanationVisualizer:
 
         layout = {
             "title": f"Force Plot: {explanation.explanation_type.value.upper()} "
-                     f"(Total Effect: {total_effect:+.4f})",
+            f"(Total Effect: {total_effect:+.4f})",
             "xaxis": {"title": "Contribution (SHAP value)"},
             "yaxis": {"title": "Features", "autorange": "reversed"},
             "showlegend": False,
@@ -184,7 +190,13 @@ class ExplanationVisualizer:
         for f in sorted_features:
             feature_names.append(f.feature_name)
             abs_importance.append(abs(f.contribution))
-            colors.append("#ef4444" if f.direction == "positive" else "#22c55e" if f.direction == "negative" else "#6b7280")  # noqa: E501
+            colors.append(
+                "#ef4444"
+                if f.direction == "positive"
+                else "#22c55e"
+                if f.direction == "negative"
+                else "#6b7280"
+            )
 
         trace = {
             "type": "bar",
@@ -317,10 +329,7 @@ class ExplanationVisualizer:
                     all_features[f.feature_name] = []
                 all_features[f.feature_name].append(abs(f.contribution))
 
-        feature_avg = {
-            name: np.mean(vals) if vals else 0.0
-            for name, vals in all_features.items()
-        }
+        feature_avg = {name: np.mean(vals) if vals else 0.0 for name, vals in all_features.items()}
         top_features = sorted(feature_avg, key=feature_avg.get, reverse=True)[:max_features]
 
         z_matrix: list[list[float]] = []
@@ -335,7 +344,7 @@ class ExplanationVisualizer:
             "type": "heatmap",
             "z": z_matrix,
             "x": top_features,
-            "y": [f"Exp {i+1}" for i in range(len(explanation_matrix))],
+            "y": [f"Exp {i + 1}" for i in range(len(explanation_matrix))],
             "colorscale": "Reds",
             "hoverongaps": False,
             "colorbar": {"title": "|Importance|"},
@@ -380,10 +389,7 @@ class ExplanationVisualizer:
         y_positions = list(range(len(features)))
         contributions = [f.contribution for f in features]
         feature_names = [f.feature_name for f in features]
-        colors = [
-            "#ef4444" if c > 0 else "#22c55e" if c < 0 else "#6b7280"
-            for c in contributions
-        ]
+        colors = ["#ef4444" if c > 0 else "#22c55e" if c < 0 else "#6b7280" for c in contributions]
         sizes = [8 + abs(c) * 20 for c in contributions]
 
         trace = {
@@ -398,8 +404,7 @@ class ExplanationVisualizer:
                 "line": {"width": 1, "color": "#374151"},
             },
             "text": [
-                f"{name}: {c:+.4f}"
-                for name, c in zip(feature_names, contributions, strict=False)
+                f"{name}: {c:+.4f}" for name, c in zip(feature_names, contributions, strict=False)
             ],
             "hoverinfo": "text",
             "name": "Feature Contributions",

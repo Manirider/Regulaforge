@@ -1,7 +1,6 @@
 """Document repository interface."""
 
 from abc import ABC, abstractmethod
-from typing import Optional
 from uuid import UUID
 
 from regulaforge.domain.entities.document import Document
@@ -45,7 +44,7 @@ class DocumentRepository(SearchableRepository[Document], ABC):
         ...
 
     @abstractmethod
-    async def get_by_checksum(self, checksum: str) -> Optional[Document]:
+    async def get_by_checksum(self, checksum: str) -> Document | None:
         """Find a document by its checksum.
 
         Args:

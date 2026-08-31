@@ -9,8 +9,8 @@ from __future__ import annotations
 import asyncio
 import math
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
 
 from regulaforge.config.logging import get_logger
 
@@ -103,7 +103,9 @@ class LatencyBenchmarker:
         Returns:
             BenchmarkResult with latency stats and throughput.
         """
-        logger.info("Benchmarking '%s' with %d queries (concurrency=%d)", name, len(queries), concurrency)
+        logger.info(
+            "Benchmarking '%s' with %d queries (concurrency=%d)", name, len(queries), concurrency
+        )
 
         if self._warmup > 0 and queries:
             await self._warmup_phase(fn, queries[0])
@@ -140,9 +142,14 @@ class LatencyBenchmarker:
             return BenchmarkResult(
                 component=name,
                 latency=LatencyStats(
-                    p50_ms=0.0, p90_ms=0.0, p99_ms=0.0,
-                    mean_ms=0.0, min_ms=0.0, max_ms=0.0,
-                    stddev_ms=0.0, total_requests=0,
+                    p50_ms=0.0,
+                    p90_ms=0.0,
+                    p99_ms=0.0,
+                    mean_ms=0.0,
+                    min_ms=0.0,
+                    max_ms=0.0,
+                    stddev_ms=0.0,
+                    total_requests=0,
                 ),
                 throughput_qps=0.0,
                 error_rate=1.0 if errors > 0 else 0.0,
@@ -171,7 +178,12 @@ class LatencyBenchmarker:
 
         logger.info(
             "Benchmark '%s': P50=%.1fms P90=%.1fms P99=%.1fms QPS=%.1f errors=%d",
-            name, stats.p50_ms, stats.p90_ms, stats.p99_ms, throughput, errors,
+            name,
+            stats.p50_ms,
+            stats.p90_ms,
+            stats.p99_ms,
+            throughput,
+            errors,
         )
 
         return BenchmarkResult(
@@ -204,7 +216,10 @@ class LatencyBenchmarker:
 
         for name, fn in stages:
             result = await self.benchmark_stage(
-                name, fn, queries=queries, concurrency=concurrency,
+                name,
+                fn,
+                queries=queries,
+                concurrency=concurrency,
             )
             stage_results.append(result)
 
@@ -217,7 +232,8 @@ class LatencyBenchmarker:
             total_queries=len(queries),
             total_time_ms=round(total_time_ms, 2),
             overall_throughput_qps=round(
-                total_calls / (total_time_ms / 1000) if total_time_ms > 0 else 0.0, 2,
+                total_calls / (total_time_ms / 1000) if total_time_ms > 0 else 0.0,
+                2,
             ),
             stage_results=stage_results,
             error_count=int(total_errors),
@@ -227,7 +243,7 @@ class LatencyBenchmarker:
         """Format a benchmark report as human-readable text."""
         lines = [
             "=" * 60,
-            f"  GraphRAG Benchmark Report",
+            "  GraphRAG Benchmark Report",
             f"  Pipeline: {report.pipeline}",
             f"  Queries: {report.total_queries} | Errors: {report.error_count}",
             f"  Total Time: {report.total_time_ms:.1f}ms | Throughput: {report.overall_throughput_qps:.1f} QPS",
@@ -235,10 +251,12 @@ class LatencyBenchmarker:
         ]
         for sr in report.stage_results:
             s = sr.latency
-            lines.extend([
-                f"\n  Stage: {sr.component}",
-                f"    P50: {s.p50_ms:.1f}ms | P90: {s.p90_ms:.1f}ms | P99: {s.p99_ms:.1f}ms",
-                f"    Mean: {s.mean_ms:.1f}ms | Min: {s.min_ms:.1f}ms | Max: {s.max_ms:.1f}ms",
-                f"    StdDev: {s.stddev_ms:.1f}ms | Throughput: {sr.throughput_qps:.1f} QPS | Error Rate: {sr.error_rate:.2%}",
-            ])
+            lines.extend(
+                [
+                    f"\n  Stage: {sr.component}",
+                    f"    P50: {s.p50_ms:.1f}ms | P90: {s.p90_ms:.1f}ms | P99: {s.p99_ms:.1f}ms",
+                    f"    Mean: {s.mean_ms:.1f}ms | Min: {s.min_ms:.1f}ms | Max: {s.max_ms:.1f}ms",
+                    f"    StdDev: {s.stddev_ms:.1f}ms | Throughput: {sr.throughput_qps:.1f} QPS | Error Rate: {sr.error_rate:.2%}",
+                ]
+            )
         return "\n".join(lines)

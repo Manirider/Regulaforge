@@ -7,13 +7,13 @@ per-source and per-category breakdowns.
 """
 
 from regulaforge.ingestion.monitoring.metrics import (
-    IngestionMetrics,
     CrawlMetricsCollector,
     DocumentMetricsCollector,
+    IngestionMetrics,
 )
 
 __all__ = [
-    "IngestionMetrics",
     "CrawlMetricsCollector",
     "DocumentMetricsCollector",
+    "IngestionMetrics",
 ]

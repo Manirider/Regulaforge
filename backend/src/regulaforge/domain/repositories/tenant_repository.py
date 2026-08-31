@@ -5,7 +5,6 @@ isolation lookups.
 """
 
 from abc import abstractmethod
-from typing import Optional
 
 from regulaforge.domain.entities.tenant import Tenant
 from regulaforge.domain.repositories.base import SearchableRepository
@@ -19,7 +18,7 @@ class TenantRepository(SearchableRepository[Tenant]):
     """
 
     @abstractmethod
-    async def get_by_slug(self, slug: str) -> Optional[Tenant]:
+    async def get_by_slug(self, slug: str) -> Tenant | None:
         """Retrieve a tenant by its URL-friendly slug.
 
         Args:

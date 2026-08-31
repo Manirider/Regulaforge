@@ -5,7 +5,7 @@ orchestration lifecycle, enabling event-driven communication
 and observability across the system.
 """
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.domain.events.base import DomainEvent
@@ -19,7 +19,7 @@ class TaskCreated(DomainEvent):
         task_id: UUID,
         agent_type: str,
         task_type: str,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
         **_kwargs: Any,
     ) -> None:
         super().__init__(
@@ -42,7 +42,7 @@ class TaskAssigned(DomainEvent):
         task_id: UUID,
         agent_type: str,
         handler_name: str,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
         **_kwargs: Any,
     ) -> None:
         super().__init__(
@@ -66,7 +66,7 @@ class TaskCompleted(DomainEvent):
         agent_type: str,
         task_type: str,
         output_summary: str,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
         **_kwargs: Any,
     ) -> None:
         super().__init__(
@@ -91,7 +91,7 @@ class TaskFailed(DomainEvent):
         agent_type: str,
         task_type: str,
         error_message: str,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
         **_kwargs: Any,
     ) -> None:
         super().__init__(
@@ -117,7 +117,7 @@ class TaskRetrying(DomainEvent):
         attempt: int,
         max_retries: int,
         error_message: str,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
         **_kwargs: Any,
     ) -> None:
         super().__init__(
@@ -142,7 +142,7 @@ class WorkflowStarted(DomainEvent):
         execution_id: UUID,
         workflow_id: UUID,
         workflow_name: str,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
         **_kwargs: Any,
     ) -> None:
         super().__init__(
@@ -167,7 +167,7 @@ class WorkflowStepCompleted(DomainEvent):
         step_order: int,
         agent_type: str,
         task_id: UUID,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
         **_kwargs: Any,
     ) -> None:
         super().__init__(
@@ -192,7 +192,7 @@ class WorkflowCompleted(DomainEvent):
         execution_id: UUID,
         workflow_id: UUID,
         step_count: int,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
         **_kwargs: Any,
     ) -> None:
         super().__init__(
@@ -216,7 +216,7 @@ class WorkflowFailed(DomainEvent):
         workflow_id: UUID,
         failed_step: int,
         error_message: str,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
         **_kwargs: Any,
     ) -> None:
         super().__init__(
@@ -240,7 +240,7 @@ class AgentHeartbeat(DomainEvent):
         agent_type: str,
         status: str,
         active_tasks: int,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
         **_kwargs: Any,
     ) -> None:
         super().__init__(
@@ -263,8 +263,8 @@ class AgentError(DomainEvent):
         self,
         agent_type: str,
         error_message: str,
-        task_id: Optional[UUID] = None,
-        correlation_id: Optional[str] = None,
+        task_id: UUID | None = None,
+        correlation_id: str | None = None,
         **_kwargs: Any,
     ) -> None:
         super().__init__(
@@ -288,7 +288,7 @@ class AgentOverloaded(DomainEvent):
         agent_type: str,
         current_tasks: int,
         max_concurrent: int,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
         **_kwargs: Any,
     ) -> None:
         super().__init__(

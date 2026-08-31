@@ -22,7 +22,9 @@ export function LoginPage() {
   const loginMutation = useLogin();
   const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || "/dashboard";
+  const from =
+    (location.state as { from?: { pathname: string } })?.from?.pathname ||
+    "/dashboard";
 
   const {
     register,
@@ -53,7 +55,9 @@ export function LoginPage() {
         </div>
 
         <Card padding="lg">
-          <CardTitle className="mb-6 text-center">Sign in to your account</CardTitle>
+          <CardTitle className="mb-6 text-center">
+            Sign in to your account
+          </CardTitle>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <Input
@@ -78,7 +82,11 @@ export function LoginPage() {
                 className="absolute right-3 top-[38px] text-surface-400 hover:text-surface-600 dark:hover:text-surface-300"
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
               </button>
             </div>
 

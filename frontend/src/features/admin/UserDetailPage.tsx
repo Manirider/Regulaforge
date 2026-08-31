@@ -1,12 +1,7 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  UserCheck,
-  UserX,
-  Shield,
-} from "lucide-react";
+import { ArrowLeft, UserCheck, UserX, Shield } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
@@ -74,12 +69,19 @@ export function UserDetailPage() {
   });
 
   if (isLoading) return <PageSpinner />;
-  if (!user) return <div className="py-12 text-center text-surface-500">User not found</div>;
+  if (!user)
+    return (
+      <div className="py-12 text-center text-surface-500">User not found</div>
+    );
 
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="sm" onClick={() => navigate("/admin/users")}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate("/admin/users")}
+        >
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
@@ -121,28 +123,44 @@ export function UserDetailPage() {
           <dl className="space-y-4">
             <div className="flex justify-between">
               <dt className="text-sm text-surface-500">User ID</dt>
-              <dd className="text-sm font-mono text-surface-900 dark:text-surface-100">{user.id}</dd>
+              <dd className="text-sm font-mono text-surface-900 dark:text-surface-100">
+                {user.id}
+              </dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-sm text-surface-500">Username</dt>
-              <dd className="text-sm text-surface-900 dark:text-surface-100">{user.username}</dd>
+              <dd className="text-sm text-surface-900 dark:text-surface-100">
+                {user.username}
+              </dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-sm text-surface-500">Email</dt>
-              <dd className="text-sm text-surface-900 dark:text-surface-100">{user.email}</dd>
+              <dd className="text-sm text-surface-900 dark:text-surface-100">
+                {user.email}
+              </dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-sm text-surface-500">Status</dt>
-              <dd><StatusBadge status={user.is_active ? "active" : "inactive"} /></dd>
+              <dd>
+                <StatusBadge status={user.is_active ? "active" : "inactive"} />
+              </dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-sm text-surface-500">Superuser</dt>
-              <dd>{user.is_superuser ? <Badge variant="info">Yes</Badge> : <Badge>No</Badge>}</dd>
+              <dd>
+                {user.is_superuser ? (
+                  <Badge variant="info">Yes</Badge>
+                ) : (
+                  <Badge>No</Badge>
+                )}
+              </dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-sm text-surface-500">Last Login</dt>
               <dd className="text-sm text-surface-900 dark:text-surface-100">
-                {user.last_login_at ? formatDateTime(user.last_login_at) : "Never"}
+                {user.last_login_at
+                  ? formatDateTime(user.last_login_at)
+                  : "Never"}
               </dd>
             </div>
             <div className="flex justify-between">
@@ -157,7 +175,11 @@ export function UserDetailPage() {
         <Card>
           <CardHeader>
             <CardTitle>Roles</CardTitle>
-            <Button size="sm" onClick={() => setShowRoleModal(true)} leftIcon={<Shield className="h-4 w-4" />}>
+            <Button
+              size="sm"
+              onClick={() => setShowRoleModal(true)}
+              leftIcon={<Shield className="h-4 w-4" />}
+            >
               Assign Role
             </Button>
           </CardHeader>
@@ -185,7 +207,9 @@ export function UserDetailPage() {
               Cancel
             </Button>
             <Button
-              onClick={() => selectedRole && assignRoleMutation.mutate(selectedRole)}
+              onClick={() =>
+                selectedRole && assignRoleMutation.mutate(selectedRole)
+              }
               disabled={!selectedRole}
               isLoading={assignRoleMutation.isPending}
             >

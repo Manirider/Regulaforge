@@ -1,7 +1,6 @@
 """AssessableEntity repository interface."""
 
 from abc import ABC, abstractmethod
-from typing import Optional
 from uuid import UUID
 
 from regulaforge.domain.entities.entity import AssessableEntity
@@ -45,9 +44,7 @@ class EntityRepository(SearchableRepository[AssessableEntity], ABC):
         ...
 
     @abstractmethod
-    async def get_by_name(
-        self, name: str, tenant_id: UUID
-    ) -> Optional[AssessableEntity]:
+    async def get_by_name(self, name: str, tenant_id: UUID) -> AssessableEntity | None:
         """Find an entity by name within a tenant.
 
         Args:
@@ -60,9 +57,7 @@ class EntityRepository(SearchableRepository[AssessableEntity], ABC):
         ...
 
     @abstractmethod
-    async def get_hierarchy(
-        self, entity_id: UUID
-    ) -> list[AssessableEntity]:
+    async def get_hierarchy(self, entity_id: UUID) -> list[AssessableEntity]:
         """Get the hierarchy (parent chain) of an entity.
 
         Args:

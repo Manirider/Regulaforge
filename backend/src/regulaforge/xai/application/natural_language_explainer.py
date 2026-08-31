@@ -7,8 +7,6 @@ officers, executives, and regulators.
 
 from __future__ import annotations
 
-from typing import Optional
-
 from regulaforge.application.ports.llm_provider import (
     LLMMessage,
     LLMProvider,
@@ -33,7 +31,7 @@ class NaturalLanguageExplainer:
 
     def __init__(
         self,
-        llm_provider: Optional[LLMProvider] = None,
+        llm_provider: LLMProvider | None = None,
     ) -> None:
         self._llm = llm_provider
         logger.info(
@@ -98,9 +96,7 @@ class NaturalLanguageExplainer:
                     f"(value: {f.feature_value}, impact: {abs(f.contribution):.3f})"
                 )
             else:
-                risk_factors.append(
-                    f"No significant risk impact from '{f.feature_name}'"
-                )
+                risk_factors.append(f"No significant risk impact from '{f.feature_name}'")
 
         return risk_factors
 
@@ -118,13 +114,14 @@ class NaturalLanguageExplainer:
         """
         recommendations: list[str] = []
         high_risk_features = [
-            f for f in explanation.features
+            f
+            for f in explanation.features
             if f.direction == "positive" and abs(f.contribution) > 0.1
         ]
 
-        for feature in sorted(
-            high_risk_features, key=lambda f: abs(f.contribution), reverse=True
-        )[:3]:
+        for feature in sorted(high_risk_features, key=lambda f: abs(f.contribution), reverse=True)[
+            :3
+        ]:
             recommendations.append(
                 f"Review and consider reducing '{feature.feature_name}' "
                 f"(current value: {feature.feature_value}) to lower risk by "
@@ -132,9 +129,7 @@ class NaturalLanguageExplainer:
             )
 
         if not recommendations:
-            recommendations.append(
-                "No high-impact risk factors detected. Continue monitoring."
-            )
+            recommendations.append("No high-impact risk factors detected. Continue monitoring.")
 
         return recommendations
 
@@ -194,7 +189,9 @@ class NaturalLanguageExplainer:
                     matched = True
                     break
             if not matched and "GDPR Article 5" not in citations:
-                citations.append("GDPR Article 5 - Principles relating to processing of personal data")
+                citations.append(
+                    "GDPR Article 5 - Principles relating to processing of personal data"
+                )
 
         return citations[:5]
 
@@ -209,10 +206,10 @@ class NaturalLanguageExplainer:
             raise RuntimeError("LLM provider is not configured")
 
         audience_prompts = {
-            "technical": "You are a senior ML engineer explaining a model's decision. Use precise technical terms, feature names, and SHAP values. Be specific about numerical contributions.",  # noqa: E501
-            "compliance_officer": "You are a compliance analyst explaining a model's decision for regulatory review. Focus on regulatory implications, risk factors, and compliance impact.",  # noqa: E501
-            "executive": "You are a business consultant explaining an AI decision to C-suite executives. Focus on business impact, strategic implications, and actionable recommendations. Avoid technical jargon.",  # noqa: E501
-            "regulator": "You are an expert witness providing formal testimony about an AI model's decision. Use precise, evidence-based language. Reference specific features and their regulatory significance.",  # noqa: E501
+            "technical": "You are a senior ML engineer explaining a model's decision. Use precise technical terms, feature names, and SHAP values. Be specific about numerical contributions.",
+            "compliance_officer": "You are a compliance analyst explaining a model's decision for regulatory review. Focus on regulatory implications, risk factors, and compliance impact.",
+            "executive": "You are a business consultant explaining an AI decision to C-suite executives. Focus on business impact, strategic implications, and actionable recommendations. Avoid technical jargon.",
+            "regulator": "You are an expert witness providing formal testimony about an AI model's decision. Use precise, evidence-based language. Reference specific features and their regulatory significance.",
         }
 
         system_prompt = audience_prompts.get(
@@ -223,7 +220,7 @@ class NaturalLanguageExplainer:
         detail_instruction = {
             "basic": "Provide a brief 2-3 sentence summary focusing only on the most important factor.",
             "detailed": "Provide a thorough explanation covering key factors, their impact, and context.",
-            "comprehensive": "Provide an exhaustive analysis including all feature contributions, interactions, statistical confidence, and detailed recommendations.",  # noqa: E501
+            "comprehensive": "Provide an exhaustive analysis including all feature contributions, interactions, statistical confidence, and detailed recommendations.",
         }.get(detail_level, "Provide a detailed explanation.")
 
         features_text = "\n".join(
@@ -264,9 +261,7 @@ class NaturalLanguageExplainer:
             key_factors=[f.feature_name for f in explanation.features[:5]],
             risk_level_statement=self._extract_risk_statement(content),
             recommended_actions=self.generate_recommendations(explanation),
-            citations=self.cite_regulations(
-                [f.feature_name for f in explanation.features[:5]]
-            ),
+            citations=self.cite_regulations([f.feature_name for f in explanation.features[:5]]),
             uncertainty_statement=(
                 f"Explanation confidence: {explanation.confidence:.0%}"
                 if explanation.confidence < 0.9
@@ -286,9 +281,7 @@ class NaturalLanguageExplainer:
         risk_factors_for_citations = [f.feature_name for f in explanation.features[:5]]
         citations = self.cite_regulations(risk_factors_for_citations)
 
-        explanation_text = self._build_template_text(
-            explanation, audience, detail_level
-        )
+        explanation_text = self._build_template_text(explanation, audience, detail_level)
 
         risk_level = self._assess_risk_level(explanation.features)
         risk_statement = (
@@ -341,15 +334,19 @@ class NaturalLanguageExplainer:
                     f"Key risk drivers: {', '.join(f.feature_name for f in positive[:3])}."
                 )
             if negative:
-                lines.append(
-                    f"Risk mitigators: {', '.join(f.feature_name for f in negative[:3])}."
-                )
+                lines.append(f"Risk mitigators: {', '.join(f.feature_name for f in negative[:3])}.")
             return " ".join(lines)
 
         if audience == "compliance_officer":
             lines = ["Compliance Explanation"]
             for f in top_features:
-                impact = "increases" if f.direction == "positive" else "decreases" if f.direction == "negative" else "does not significantly affect"  # noqa: E501
+                impact = (
+                    "increases"
+                    if f.direction == "positive"
+                    else "decreases"
+                    if f.direction == "negative"
+                    else "does not significantly affect"
+                )
                 lines.append(
                     f"Feature '{f.feature_name}' (value: {f.feature_value}) "
                     f"{impact} the risk score by {abs(f.contribution):.3f}."
@@ -370,7 +367,9 @@ class NaturalLanguageExplainer:
                 )
             if detail_level == "comprehensive":
                 lines.append("")
-                lines.append("This explanation is based on quantitative analysis of model behavior.")
+                lines.append(
+                    "This explanation is based on quantitative analysis of model behavior."
+                )
             return "\n".join(lines)
 
         # technical (default)
@@ -391,8 +390,7 @@ class NaturalLanguageExplainer:
         lines = text.lower().split("\n")
         for line in lines:
             if "risk" in line and any(
-                level in line
-                for level in ["critical", "high", "medium", "low", "negligible"]
+                level in line for level in ["critical", "high", "medium", "low", "negligible"]
             ):
                 return line.strip()
         return "Risk level assessment not explicitly stated."
@@ -402,12 +400,8 @@ class NaturalLanguageExplainer:
         if not features:
             return "unknown"
 
-        total_positive = sum(
-            f.contribution for f in features if f.direction == "positive"
-        )
-        total_negative = abs(
-            sum(f.contribution for f in features if f.direction == "negative")
-        )
+        total_positive = sum(f.contribution for f in features if f.direction == "positive")
+        total_negative = abs(sum(f.contribution for f in features if f.direction == "negative"))
 
         net_risk = total_positive - total_negative
         if net_risk > 0.5:

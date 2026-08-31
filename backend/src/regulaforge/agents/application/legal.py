@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.agents.application.base_agent import BaseAgent
 from regulaforge.agents.domain.enums import AgentRole
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 class LegalAgent(BaseAgent):
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
+        llm_client: Any | None = None,
     ) -> None:
         super().__init__(
             role=AgentRole.LEGAL,
@@ -68,20 +68,26 @@ class LegalAgent(BaseAgent):
             input_text=question,
         )
 
-        opinion = await self.call_tool("get_legal_opinion", {
-            "question": question,
-            "jurisdiction": jurisdiction,
-        })
+        opinion = await self.call_tool(
+            "get_legal_opinion",
+            {
+                "question": question,
+                "jurisdiction": jurisdiction,
+            },
+        )
 
-        compliance = await self.call_tool("check_compliance", {
-            "scenario": question,
-            "regulations": task.input_data.get("regulations", "general"),
-        })
+        compliance = await self.call_tool(
+            "check_compliance",
+            {
+                "scenario": question,
+                "regulations": task.input_data.get("regulations", "general"),
+            },
+        )
 
         self.add_reasoning_step(
             description="Legal analysis complete",
             output_text=f"Opinion confidence: {opinion.get('confidence', 0)}, "
-                        f"Compliant: {compliance.get('compliant', 'unknown')}",
+            f"Compliant: {compliance.get('compliant', 'unknown')}",
             confidence=opinion.get("confidence", 0.8),
         )
 
@@ -133,7 +139,11 @@ class LegalAgent(BaseAgent):
     ) -> dict[str, Any]:
         return {
             "summary": "Regulation imposes compliance requirements on regulated entities",
-            "key_requirements": ["Reporting obligations", "Capital adequacy", "Governance standards"],
+            "key_requirements": [
+                "Reporting obligations",
+                "Capital adequacy",
+                "Governance standards",
+            ],
             "penalties": ["Monetary fines", "License suspension", "Criminal liability"],
             "effective_date": "2024-01-01",
             "confidence": 0.85,
@@ -166,5 +176,8 @@ class LegalAgent(BaseAgent):
             ),
             "confidence": 0.85,
             "applicable_laws": ["Banking Regulation Act, 1949", "RBI Act, 1934"],
-            "caveats": ["Subject to change based on regulatory updates", "Legal review recommended for specific cases"],
+            "caveats": [
+                "Subject to change based on regulatory updates",
+                "Legal review recommended for specific cases",
+            ],
         }

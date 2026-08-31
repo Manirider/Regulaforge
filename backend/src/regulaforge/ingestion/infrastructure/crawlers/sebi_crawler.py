@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlencode, urljoin
 
@@ -23,11 +23,12 @@ from regulaforge.ingestion.infrastructure.crawlers.base_crawler import (
 logger = __import__("logging").getLogger(__name__)
 
 SEBI_BASE = "https://www.sebi.gov.in"
-SEBI_CIRCULARS_URL = "https://www.sebi.gov.in/sebiweb/home/HomeAction.do?dllHome=yes&dllSec=Circulars"
+SEBI_CIRCULARS_URL = (
+    "https://www.sebi.gov.in/sebiweb/home/HomeAction.do?dllHome=yes&dllSec=Circulars"
+)
 
 
 class SEBICrawler(BaseCrawler):
-
     async def discover_documents(
         self,
         config: CrawlSourceConfig,
@@ -72,11 +73,15 @@ class SEBICrawler(BaseCrawler):
                         seen_ids.add(external_id)
 
                         date_text = ""
-                        date_tag = item.find("span", {"class": re.compile(r"date|time")}) or item.find("small")
+                        date_tag = item.find(
+                            "span", {"class": re.compile(r"date|time")}
+                        ) or item.find("small")
                         if date_tag:
                             date_text = date_tag.get_text(strip=True)
 
-                        published_date = self._parse_date(date_text, ["%d-%m-%Y", "%Y-%m-%d", "%d/%m/%Y", "%B %d, %Y"]) or datetime.now(timezone.utc)  # noqa: E501
+                        published_date = self._parse_date(
+                            date_text, ["%d-%m-%Y", "%Y-%m-%d", "%d/%m/%Y", "%B %d, %Y"]
+                        ) or datetime.now(UTC)
                         category = self._categorize(title)
                         doc = DiscoveredDocument(
                             external_id=external_id,
@@ -112,7 +117,9 @@ class SEBICrawler(BaseCrawler):
 
         async with aiohttp.ClientSession() as session:
             try:
-                file_size, sha256 = await self._download_file_with_retry(session, doc.url, target_path, config)
+                file_size, sha256 = await self._download_file_with_retry(
+                    session, doc.url, target_path, config
+                )
                 return target_path, file_size, sha256
             except RetryExhausted:
                 raise

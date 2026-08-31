@@ -27,17 +27,30 @@ def create_agents_cli(subparsers: Any) -> None:
     workflow_parser.add_argument("--output", choices=["text", "json"], default="text")
 
     direct_parser = sub.add_parser("run", help="Run a single agent directly")
-    direct_parser.add_argument("--agent", required=True,
-                               choices=["supervisor", "monitoring", "knowledge_graph",
-                                        "risk_prediction", "clause_drafting", "legal",
-                                        "audit", "notification", "human_approval"])
+    direct_parser.add_argument(
+        "--agent",
+        required=True,
+        choices=[
+            "supervisor",
+            "monitoring",
+            "knowledge_graph",
+            "risk_prediction",
+            "clause_drafting",
+            "legal",
+            "audit",
+            "notification",
+            "human_approval",
+        ],
+    )
     direct_parser.add_argument("--title", required=True)
     direct_parser.add_argument("--description", required=True)
     direct_parser.add_argument("--input", default="{}")
 
     approve_parser = sub.add_parser("approve", help="Resolve a human approval request")
     approve_parser.add_argument("--request-id", required=True)
-    approve_parser.add_argument("--decision", required=True, choices=["approve", "reject", "request_changes"])
+    approve_parser.add_argument(
+        "--decision", required=True, choices=["approve", "reject", "request_changes"]
+    )
     approve_parser.add_argument("--notes", default=None)
 
     sub.add_parser("status", help="List all agent statuses")
@@ -84,7 +97,6 @@ async def _run_direct(args: Any) -> None:
     await agent.run(task)
 
 
-
 async def _run_approve(args: Any) -> None:
     from regulaforge.agents.interfaces.api import get_orchestrator
 
@@ -97,6 +109,7 @@ async def _run_status(_args: Any) -> None:
 
     orch = get_orchestrator()
     from regulaforge.agents.domain.enums import AgentRole
+
     agents = {}
     for role in AgentRole:
         agent = orch.get_agent(role)

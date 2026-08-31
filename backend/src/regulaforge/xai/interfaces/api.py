@@ -8,7 +8,7 @@ the ExplanationService in the application layer.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
@@ -30,7 +30,7 @@ router = APIRouter(
     dependencies=[Depends(get_current_user)],
 )
 
-_service: Optional[ExplanationService] = None
+_service: ExplanationService | None = None
 
 
 def set_explanation_service(service: ExplanationService) -> None:
@@ -69,7 +69,7 @@ class ExplainRequest(BaseModel):
     prediction_id: str = Field(..., description="UUID of the prediction to explain")
     model_id: str = Field(..., description="Model identifier from the model registry")
     features: dict[str, float] = Field(..., description="Feature name to value mapping")
-    feature_names: Optional[list[str]] = Field(None, description="Names of features in order")
+    feature_names: list[str] | None = Field(None, description="Names of features in order")
     explanation_types: list[str] = Field(
         default=["shap", "lime"],
         description="Types of explanations to generate",
@@ -90,8 +90,8 @@ class ExplainRequest(BaseModel):
 class ExplainResponse(BaseModel):
     prediction_id: str
     explanations: list[dict[str, Any]]
-    natural_language: Optional[dict[str, Any]] = None
-    counterfactual: Optional[dict[str, Any]] = None
+    natural_language: dict[str, Any] | None = None
+    counterfactual: dict[str, Any] | None = None
     visualizations: dict[str, Any] = Field(default_factory=dict)
     generated_at: str
 
@@ -113,7 +113,7 @@ class CounterfactualRequest(BaseModel):
     model_id: str = Field(..., description="Model identifier from the model registry")
     X_sample: dict[str, float] = Field(..., description="Original input sample as feature dict")
     desired_outcome: float = Field(..., description="Desired target outcome")
-    feature_ranges: Optional[dict[str, list[float]]] = Field(
+    feature_ranges: dict[str, list[float]] | None = Field(
         None,
         description="Feature bounds as {feature_name: [min, max]}",
     )
@@ -171,7 +171,7 @@ class FeatureImportanceResponse(BaseModel):
 )
 async def explain_prediction(
     request: ExplainRequest,
-    service: ExplanationService = Depends(get_explanation_service),  # noqa: B008
+    service: ExplanationService = Depends(get_explanation_service),
 ) -> dict[str, Any]:
     try:
         exp_types: list[ExplanationType] = []
@@ -182,7 +182,7 @@ async def explain_prediction(
                 raise HTTPException(
                     status_code=422,
                     detail=f"Invalid explanation type: {et_str}. "
-                           f"Valid types: {[t.value for t in ExplanationType]}",
+                    f"Valid types: {[t.value for t in ExplanationType]}",
                 )
 
         exp_request = ExplanationRequest(
@@ -219,8 +219,8 @@ async def explain_prediction(
     summary="Get a specific explanation by ID",
 )
 async def get_explanation(
-    explanation_id: UUID = Path(..., description="UUID of the explanation"),  # noqa: B008
-    service: ExplanationService = Depends(get_explanation_service),  # noqa: B008
+    explanation_id: UUID = Path(..., description="UUID of the explanation"),
+    service: ExplanationService = Depends(get_explanation_service),
 ) -> dict[str, Any]:
     explanation = await service.get_explanation(explanation_id)
     if explanation is None:
@@ -236,10 +236,10 @@ async def get_explanation(
     summary="List all explanations for a given prediction",
 )
 async def get_prediction_explanations(
-    prediction_id: UUID = Path(..., description="UUID of the prediction"),  # noqa: B008
+    prediction_id: UUID = Path(..., description="UUID of the prediction"),
     page: int = Query(1, ge=1, description="Page number"),
     page_size: int = Query(20, ge=1, le=100, description="Items per page"),
-    service: ExplanationService = Depends(get_explanation_service),  # noqa: B008
+    service: ExplanationService = Depends(get_explanation_service),
 ) -> dict[str, Any]:
     try:
         explanations = []
@@ -265,7 +265,7 @@ async def get_prediction_explanations(
 )
 async def generate_counterfactual(
     request: CounterfactualRequest,
-    service: ExplanationService = Depends(get_explanation_service),  # noqa: B008
+    service: ExplanationService = Depends(get_explanation_service),
 ) -> dict[str, Any]:
     try:
         feature_ranges = None
@@ -298,7 +298,7 @@ async def generate_counterfactual(
 )
 async def what_if(
     request: WhatIfRequest,
-    service: ExplanationService = Depends(get_explanation_service),  # noqa: B008
+    service: ExplanationService = Depends(get_explanation_service),
 ) -> dict[str, Any]:
     try:
         result = await service.what_if(
@@ -321,7 +321,7 @@ async def what_if(
 async def get_feature_importance(
     model_name: str = Path(..., description="Name of the model"),
     top_n: int = Query(20, ge=1, le=100, description="Number of top features"),
-    service: ExplanationService = Depends(get_explanation_service),  # noqa: B008
+    service: ExplanationService = Depends(get_explanation_service),
 ) -> list[dict[str, Any]]:
     try:
         importance = await service.get_feature_importance_overall(
@@ -340,7 +340,7 @@ async def get_feature_importance(
 )
 async def compare_explanations(
     request: CompareRequest,
-    service: ExplanationService = Depends(get_explanation_service),  # noqa: B008
+    service: ExplanationService = Depends(get_explanation_service),
 ) -> dict[str, Any]:
     try:
         prediction_ids = [UUID(pid) for pid in request.prediction_ids]
@@ -361,12 +361,12 @@ async def compare_explanations(
     summary="Get visualization data for an explanation",
 )
 async def get_visualization(
-    explanation_id: UUID = Path(..., description="UUID of the explanation"),  # noqa: B008
+    explanation_id: UUID = Path(..., description="UUID of the explanation"),
     plot_type: str = Path(
         ...,
         description="Type of plot: waterfall, force, bar, dependence, heatmap, summary",
     ),
-    service: ExplanationService = Depends(get_explanation_service),  # noqa: B008
+    service: ExplanationService = Depends(get_explanation_service),
 ) -> dict[str, Any]:
     explanation = await service.get_explanation(explanation_id)
     if explanation is None:
@@ -382,31 +382,37 @@ async def get_visualization(
     try:
         if plot_type == "waterfall":
             return visualizer.generate_waterfall_plot(explanation)
-        elif plot_type == "force":
+        if plot_type == "force":
             return visualizer.generate_force_plot(explanation)
-        elif plot_type == "bar":
+        if plot_type == "bar":
             return visualizer.generate_bar_chart(explanation.features)
-        elif plot_type == "dependence":
+        if plot_type == "dependence":
             if not explanation.features:
-                raise HTTPException(status_code=422, detail="No features available for dependence plot")
+                raise HTTPException(
+                    status_code=422, detail="No features available for dependence plot"
+                )
             top_feature = max(explanation.features, key=lambda f: abs(f.contribution))
             shap_arr = [f.contribution for f in explanation.features]
-            x_arr = [[f.feature_value if isinstance(f.feature_value, int | float) else 0.0 for f in explanation.features]]  # noqa: E501
+            x_arr = [
+                [
+                    f.feature_value if isinstance(f.feature_value, int | float) else 0.0
+                    for f in explanation.features
+                ]
+            ]
             return visualizer.generate_dependence_plot(
                 feature=top_feature.feature_name,
                 shap_values=shap_arr,
                 X=x_arr,
             )
-        elif plot_type == "heatmap":
+        if plot_type == "heatmap":
             return visualizer.generate_heatmap([explanation])
-        elif plot_type == "summary":
+        if plot_type == "summary":
             return visualizer.generate_summary_plot(explanation)
-        else:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Invalid plot type: {plot_type}. "
-                       f"Valid types: waterfall, force, bar, dependence, heatmap, summary",
-            )
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid plot type: {plot_type}. "
+            f"Valid types: waterfall, force, bar, dependence, heatmap, summary",
+        )
     except HTTPException:
         raise
     except Exception as exc:

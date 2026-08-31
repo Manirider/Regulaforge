@@ -4,7 +4,7 @@ Represents any entity that can be assessed for compliance:
 organizations, departments, products, services, systems, processes, etc.
 """
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.domain.entities.base import DomainEntity
@@ -23,10 +23,10 @@ class AssessableEntity(DomainEntity):
         name: str,
         entity_type: EntityType,
         tenant_id: UUID,
-        description: Optional[str] = None,
-        parent_entity_id: Optional[UUID] = None,
-        tags: Optional[list[str]] = None,
-        attributes: Optional[dict[str, Any]] = None,
+        description: str | None = None,
+        parent_entity_id: UUID | None = None,
+        tags: list[str] | None = None,
+        attributes: dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
@@ -36,8 +36,8 @@ class AssessableEntity(DomainEntity):
         self._name: str = name
         self._entity_type: EntityType = entity_type
         self._tenant_id: UUID = tenant_id
-        self._description: Optional[str] = description
-        self._parent_entity_id: Optional[UUID] = parent_entity_id
+        self._description: str | None = description
+        self._parent_entity_id: UUID | None = parent_entity_id
         self._tags: list[str] = tags or []
         self._attributes: dict[str, Any] = attributes or {}
         self._active: bool = True
@@ -66,11 +66,11 @@ class AssessableEntity(DomainEntity):
         return self._tenant_id
 
     @property
-    def description(self) -> Optional[str]:
+    def description(self) -> str | None:
         return self._description
 
     @property
-    def parent_entity_id(self) -> Optional[UUID]:
+    def parent_entity_id(self) -> UUID | None:
         return self._parent_entity_id
 
     @property
@@ -85,33 +85,35 @@ class AssessableEntity(DomainEntity):
     def is_active(self) -> bool:
         return self._active
 
-    def deactivate(self, by: Optional[UUID] = None) -> None:
+    def deactivate(self, by: UUID | None = None) -> None:
         """Deactivate this entity."""
         self._active = False
         self.mark_updated(by)
 
-    def activate(self, by: Optional[UUID] = None) -> None:
+    def activate(self, by: UUID | None = None) -> None:
         """Reactivate this entity."""
         self._active = True
         self.mark_updated(by)
 
-    def update_attributes(self, attributes: dict[str, Any], by: Optional[UUID] = None) -> None:
+    def update_attributes(self, attributes: dict[str, Any], by: UUID | None = None) -> None:
         """Update entity attributes."""
         self._attributes.update(attributes)
         self.mark_updated(by)
 
     def to_dict(self) -> dict[str, Any]:
         base = super().to_dict()
-        base.update({
-            "name": self._name,
-            "entity_type": self._entity_type.value,
-            "tenant_id": str(self._tenant_id),
-            "description": self._description,
-            "parent_entity_id": str(self._parent_entity_id) if self._parent_entity_id else None,
-            "tags": self._tags,
-            "attributes": self._attributes,
-            "is_active": self._active,
-        })
+        base.update(
+            {
+                "name": self._name,
+                "entity_type": self._entity_type.value,
+                "tenant_id": str(self._tenant_id),
+                "description": self._description,
+                "parent_entity_id": str(self._parent_entity_id) if self._parent_entity_id else None,
+                "tags": self._tags,
+                "attributes": self._attributes,
+                "is_active": self._active,
+            }
+        )
         return base
 
     def __repr__(self) -> str:

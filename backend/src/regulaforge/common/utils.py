@@ -9,11 +9,10 @@ import re
 import threading
 import time
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timezone
-from typing import Any, Optional, ParamSpec, TypeVar, overload
+from datetime import UTC, datetime
+from typing import Any, ParamSpec, TypeVar, overload
 
 from regulaforge.common.types import LoggerProtocol
-
 
 P = ParamSpec("P")
 T = TypeVar("T")
@@ -22,32 +21,31 @@ F = TypeVar("F", bound=Callable[..., Any])
 
 # ─── Timing ──────────────────────────────────────────────────────────────
 
+
 @overload
 def timed(
     func: None = None,
     *,
-    logger: Optional[LoggerProtocol] = None,
+    logger: LoggerProtocol | None = None,
     level: str = "info",
     message: str = "Completed in {duration:.3f}s",
-) -> _TimedContext:
-    ...
+) -> _TimedContext: ...
 
 
 @overload
 def timed(
     func: F,
     *,
-    logger: Optional[LoggerProtocol] = None,
+    logger: LoggerProtocol | None = None,
     level: str = "info",
     message: str = "Completed in {duration:.3f}s",
-) -> F:
-    ...
+) -> F: ...
 
 
 def timed(
-    func: Optional[F] = None,
+    func: F | None = None,
     *,
-    logger: Optional[LoggerProtocol] = None,
+    logger: LoggerProtocol | None = None,
     level: str = "info",
     message: str = "Completed in {duration:.3f}s",
 ) -> Any:
@@ -56,8 +54,7 @@ def timed(
     Usage as decorator::
 
         @timed(logger=my_logger)
-        async def my_function():
-            ...
+        async def my_function(): ...
 
     Usage as context manager::
 
@@ -65,6 +62,7 @@ def timed(
             ...
     """
     if func is not None:
+
         @functools.wraps(func)
         async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
             start = time.monotonic()
@@ -95,7 +93,7 @@ class _TimedContext:
 
     def __init__(
         self,
-        logger: Optional[LoggerProtocol] = None,
+        logger: LoggerProtocol | None = None,
         level: str = "info",
         message: str = "Completed in {duration:.3f}s",
     ) -> None:
@@ -112,13 +110,14 @@ class _TimedContext:
         _log(self._logger, self._level, self._message.format(duration=duration))
 
 
-def _log(logger: Optional[LoggerProtocol], level: str, msg: str) -> None:
+def _log(logger: LoggerProtocol | None, level: str, msg: str) -> None:
     if logger is None:
         return
     getattr(logger, level, logger.info)(msg)
 
 
 # ─── Async retry ─────────────────────────────────────────────────────────
+
 
 def retry(
     max_attempts: int = 3,
@@ -127,20 +126,20 @@ def retry(
     backoff_factor: float = 2.0,
     jitter: bool = True,
     exceptions: tuple[type[Exception], ...] = (Exception,),
-    logger: Optional[LoggerProtocol] = None,
+    logger: LoggerProtocol | None = None,
 ) -> Callable[[Callable[P, Awaitable[T]]], Callable[P, Awaitable[T]]]:
     """Decorator for async functions with exponential backoff retry.
 
     Usage::
 
         @retry(max_attempts=3, logger=logger)
-        async def fetch_data(url: str) -> dict:
-            ...
+        async def fetch_data(url: str) -> dict: ...
     """
+
     def decorator(func: Callable[P, Awaitable[T]]) -> Callable[P, Awaitable[T]]:
         @functools.wraps(func)
         async def wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
-            last_exception: Optional[Exception] = None
+            last_exception: Exception | None = None
             for attempt in range(1, max_attempts + 1):
                 try:
                     return await func(*args, **kwargs)
@@ -157,15 +156,21 @@ def retry(
                     if logger:
                         logger.warning(
                             "Attempt %d/%d failed: %s. Retrying in %.2fs...",
-                            attempt, max_attempts, e, delay,
+                            attempt,
+                            max_attempts,
+                            e,
+                            delay,
                         )
                     await asyncio.sleep(delay)
             raise RuntimeError("Retry loop fell through") from last_exception
+
         return wrapper
+
     return decorator
 
 
 # ─── Singleton via metaclass ─────────────────────────────────────────────
+
 
 class _SingletonMeta(type):
     """Thread-safe metaclass for the singleton pattern."""
@@ -188,13 +193,13 @@ def singleton(cls: type[T]) -> type[T]:
     Usage::
 
         @singleton
-        class DatabasePool:
-            ...
+        class DatabasePool: ...
     """
     return _SingletonMeta(cls.__name__, cls.__bases__, dict(cls.__dict__))
 
 
 # ─── Ensure awaitable ───────────────────────────────────────────────────
+
 
 async def ensure_awaitable(value: T | Awaitable[T]) -> T:
     """Return the value directly if not awaitable; otherwise await.
@@ -207,6 +212,7 @@ async def ensure_awaitable(value: T | Awaitable[T]) -> T:
 
 
 # ─── String utilities ────────────────────────────────────────────────────
+
 
 def slugify(text: str) -> str:
     """Convert arbitrary text to a URL-safe slug.
@@ -226,19 +232,20 @@ def truncate(text: str, max_length: int = 120, suffix: str = "...") -> str:
     return text[: max_length - len(suffix)].rstrip() + suffix
 
 
-def format_datetime_iso(dt: Optional[datetime] = None) -> str:
+def format_datetime_iso(dt: datetime | None = None) -> str:
     """Format a datetime as ISO 8601 string in UTC.
 
     Defaults to current UTC time if no datetime provided.
     """
     if dt is None:
-        dt = datetime.now(timezone.utc)
+        dt = datetime.now(UTC)
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
     return dt.isoformat()
 
 
 # ─── Async utilities ─────────────────────────────────────────────────────
+
 
 async def gather_with_concurrency(
     n: int,
@@ -266,11 +273,12 @@ def exponential_backoff(
 
     ``delay = min(base * 2^attempt, cap) * random.uniform(0, 1)``
     """
-    delay = min(base * (2 ** attempt), cap)
+    delay = min(base * (2**attempt), cap)
     return delay * random.uniform(0, 1)
 
 
 # ─── Environment helpers ─────────────────────────────────────────────────
+
 
 def str_to_bool(value: str | bool) -> bool:
     """Convert a string or boolean to a boolean.
@@ -284,7 +292,7 @@ def str_to_bool(value: str | bool) -> bool:
 
 
 def create_response(
-    data: Optional[Any] = None,
+    data: Any | None = None,
     message: str = "Success",
     status: str = "ok",
 ) -> dict[str, Any]:
@@ -297,15 +305,15 @@ def create_response(
 
 
 __all__ = [
-    "timed",
-    "retry",
-    "singleton",
+    "create_response",
     "ensure_awaitable",
-    "slugify",
-    "truncate",
+    "exponential_backoff",
     "format_datetime_iso",
     "gather_with_concurrency",
-    "exponential_backoff",
+    "retry",
+    "singleton",
+    "slugify",
     "str_to_bool",
-    "create_response",
+    "timed",
+    "truncate",
 ]

@@ -40,6 +40,7 @@ from regulaforge.document_intelligence.extraction.relations import RelationExtra
 from regulaforge.document_intelligence.layout.base import LayoutAnalyzer, LayoutResult
 from regulaforge.document_intelligence.ocr.base import OcrEngine, OcrResult
 
+
 async def _run_blocking(fn: Any, *args: Any, **kwargs: Any) -> Any:
     loop = asyncio.get_running_loop()
     return await loop.run_in_executor(None, lambda: fn(*args, **kwargs))
@@ -143,12 +144,8 @@ class DocumentPipeline:
                 if not await self._ocr.is_available():
                     result.errors["ocr"] = "OCR engine not available"
                 else:
-                    pages = image_paths or await _run_blocking(
-                        self._render_pages, file_path
-                    )
-                    result.ocr_result = await self._ocr.recognize_multi(
-                        pages, **kwargs
-                    )
+                    pages = image_paths or await _run_blocking(self._render_pages, file_path)
+                    result.ocr_result = await self._ocr.recognize_multi(pages, **kwargs)
                     ocr_text = result.ocr_result.full_text
                     result.stage = ProcessingStage.OCR_COMPLETE
 
@@ -156,12 +153,8 @@ class DocumentPipeline:
                 if not await self._layout.is_available():
                     result.errors["layout"] = "Layout analyzer not available"
                 else:
-                    pages = image_paths or await _run_blocking(
-                        self._render_pages, file_path
-                    )
-                    result.layout_result = await self._layout.analyze(
-                        pages, **kwargs
-                    )
+                    pages = image_paths or await _run_blocking(self._render_pages, file_path)
+                    result.layout_result = await self._layout.analyze(pages, **kwargs)
                     result.stage = ProcessingStage.LAYOUT_ANALYZED
 
             if self._config.run_ner and self._ner and ocr_text:
@@ -184,9 +177,7 @@ class DocumentPipeline:
                 if not await self._clauses.is_available():
                     result.errors["clauses"] = "Clause detector not available"
                 else:
-                    result.clause_result = await self._clauses.detect(
-                        ocr_text, **kwargs
-                    )
+                    result.clause_result = await self._clauses.detect(ocr_text, **kwargs)
                     result.stage = ProcessingStage.CLAUSES_IDENTIFIED
 
             if self._config.run_chunking and self._chunker and ocr_text:
@@ -194,9 +185,7 @@ class DocumentPipeline:
                     result.errors["chunking"] = "Chunker not available"
                 else:
                     chunk_kwargs = {**self._config.chunking_kwargs, **kwargs}
-                    result.chunking_result = await self._chunker.chunk(
-                        ocr_text, **chunk_kwargs
-                    )
+                    result.chunking_result = await self._chunker.chunk(ocr_text, **chunk_kwargs)
                     result.stage = ProcessingStage.CHUNKED
 
             pages: list[DocumentPage] = []
@@ -254,6 +243,7 @@ class DocumentPipeline:
         if file_path.suffix.lower() == ".pdf":
             try:
                 import fitz
+
                 doc = fitz.open(str(file_path))
                 paths: list[Path] = []
                 for i in range(doc.page_count):

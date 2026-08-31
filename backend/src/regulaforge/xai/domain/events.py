@@ -5,7 +5,7 @@ lifecycle, enabling event-driven communication and observability
 across the compliance platform.
 """
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.domain.events.base import DomainEvent
@@ -21,7 +21,7 @@ class ExplanationGenerated(DomainEvent):
         model_name: str,
         explanation_type: str,
         confidence: float,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
         **_kwargs: Any,
     ) -> None:
         super().__init__(
@@ -48,7 +48,7 @@ class CounterfactualGenerated(DomainEvent):
         outcome_change: str,
         distance: float,
         viability: float,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
         **_kwargs: Any,
     ) -> None:
         super().__init__(
@@ -73,7 +73,7 @@ class ExplanationFailed(DomainEvent):
         prediction_id: UUID,
         explanation_type: str,
         error_message: str,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
         **_kwargs: Any,
     ) -> None:
         super().__init__(

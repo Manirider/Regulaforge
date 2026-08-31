@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Awaitable, Callable
-from typing import Any, Optional, TypedDict
+from typing import Any, TypedDict
 
 from regulaforge.agents.application.audit import AuditAgent
 from regulaforge.agents.application.base_agent import BaseAgent
@@ -31,17 +31,17 @@ logger = logging.getLogger(__name__)
 
 class AgentWorkflowState(TypedDict, total=False):
     task: Task
-    supervisor_state: Optional[AgentState]
-    monitoring_state: Optional[AgentState]
-    knowledge_graph_state: Optional[AgentState]
-    risk_prediction_state: Optional[AgentState]
-    clause_drafting_state: Optional[AgentState]
-    legal_state: Optional[AgentState]
-    audit_state: Optional[AgentState]
-    notification_state: Optional[AgentState]
-    human_approval_state: Optional[AgentState]
-    routing_decision: Optional[RoutingDecision]
-    current_agent: Optional[AgentRole]
+    supervisor_state: AgentState | None
+    monitoring_state: AgentState | None
+    knowledge_graph_state: AgentState | None
+    risk_prediction_state: AgentState | None
+    clause_drafting_state: AgentState | None
+    legal_state: AgentState | None
+    audit_state: AgentState | None
+    notification_state: AgentState | None
+    human_approval_state: AgentState | None
+    routing_decision: RoutingDecision | None
+    current_agent: AgentRole | None
     errors: list[str]
     start_time: float
     agent_results: dict[str, Any]
@@ -50,7 +50,7 @@ class AgentWorkflowState(TypedDict, total=False):
 class AgentOrchestrator:
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
+        llm_client: Any | None = None,
     ) -> None:
         self.llm_client = llm_client
         self.supervisor = SupervisorAgent(llm_client=llm_client)
@@ -98,7 +98,8 @@ class AgentOrchestrator:
 
         logger.info(
             "Starting workflow for task %s: %s",
-            task.id, task.title,
+            task.id,
+            task.title,
         )
 
         try:
@@ -141,7 +142,9 @@ class AgentOrchestrator:
             state["errors"].append("No routing decision from supervisor")
             return state
 
-        route_map: dict[RoutingDecision, Callable[[AgentWorkflowState], Awaitable[AgentWorkflowState]]] = {
+        route_map: dict[
+            RoutingDecision, Callable[[AgentWorkflowState], Awaitable[AgentWorkflowState]]
+        ] = {
             RoutingDecision.ROUTE_TO_MONITORING: self._run_monitoring,
             RoutingDecision.ROUTE_TO_KNOWLEDGE_GRAPH: self._run_knowledge_graph,
             RoutingDecision.ROUTE_TO_RISK_PREDICTION: self._run_risk_prediction,
@@ -182,7 +185,9 @@ class AgentOrchestrator:
                 "passed": agent_state.evaluation.passed if agent_state.evaluation else False,
                 "confidence": {
                     "overall": agent_state.confidence.overall,
-                } if agent_state.confidence else {},
+                }
+                if agent_state.confidence
+                else {},
                 "feedback": agent_state.evaluation.feedback if agent_state.evaluation else [],
             },
             "reasoning": [
@@ -190,8 +195,7 @@ class AgentOrchestrator:
                 for s in agent_state.reasoning_trace
             ],
             "tool_calls": [
-                {"tool": tc.tool_name, "error": tc.error}
-                for tc in agent_state.tool_calls
+                {"tool": tc.tool_name, "error": tc.error} for tc in agent_state.tool_calls
             ],
             "fallback_used": agent_state.fallback_used,
         }
@@ -207,42 +211,66 @@ class AgentOrchestrator:
 
     async def _run_monitoring(self, state: AgentWorkflowState) -> AgentWorkflowState:
         return await self._run_agent(
-            state, self.monitoring, "monitoring", "monitoring_state",
+            state,
+            self.monitoring,
+            "monitoring",
+            "monitoring_state",
         )
 
     async def _run_knowledge_graph(self, state: AgentWorkflowState) -> AgentWorkflowState:
         return await self._run_agent(
-            state, self.knowledge_graph, "knowledge_graph", "knowledge_graph_state",
+            state,
+            self.knowledge_graph,
+            "knowledge_graph",
+            "knowledge_graph_state",
         )
 
     async def _run_risk_prediction(self, state: AgentWorkflowState) -> AgentWorkflowState:
         return await self._run_agent(
-            state, self.risk_prediction, "risk_prediction", "risk_prediction_state",
+            state,
+            self.risk_prediction,
+            "risk_prediction",
+            "risk_prediction_state",
         )
 
     async def _run_clause_drafting(self, state: AgentWorkflowState) -> AgentWorkflowState:
         return await self._run_agent(
-            state, self.clause_drafting, "clause_drafting", "clause_drafting_state",
+            state,
+            self.clause_drafting,
+            "clause_drafting",
+            "clause_drafting_state",
         )
 
     async def _run_legal(self, state: AgentWorkflowState) -> AgentWorkflowState:
         return await self._run_agent(
-            state, self.legal, "legal", "legal_state",
+            state,
+            self.legal,
+            "legal",
+            "legal_state",
         )
 
     async def _run_audit(self, state: AgentWorkflowState) -> AgentWorkflowState:
         return await self._run_agent(
-            state, self.audit, "audit", "audit_state",
+            state,
+            self.audit,
+            "audit",
+            "audit_state",
         )
 
     async def _run_notification(self, state: AgentWorkflowState) -> AgentWorkflowState:
         return await self._run_agent(
-            state, self.notification, "notification", "notification_state",
+            state,
+            self.notification,
+            "notification",
+            "notification_state",
         )
 
     async def _run_human_approval(self, state: AgentWorkflowState) -> AgentWorkflowState:
         return await self._run_agent(
-            state, self.human_approval, "human_approval", "human_approval_state",
+            state,
+            self.human_approval,
+            "human_approval",
+            "human_approval_state",
         )
 
     async def _finalize(
@@ -262,7 +290,10 @@ class AgentOrchestrator:
 
         logger.info(
             "Workflow completed for task %s: status=%s, time=%.2fs, errors=%d",
-            task.id, task.status.value, elapsed, len(state["errors"]),
+            task.id,
+            task.status.value,
+            elapsed,
+            len(state["errors"]),
         )
 
         return state
@@ -271,7 +302,7 @@ class AgentOrchestrator:
         self,
         request_id: str,
         decision: str,
-        notes: Optional[str] = None,
+        notes: str | None = None,
     ) -> dict[str, Any]:
         return self.human_approval.resolve_approval(request_id, decision, notes)
 

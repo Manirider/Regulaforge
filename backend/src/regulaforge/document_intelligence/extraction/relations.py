@@ -35,17 +35,14 @@ class RelationExtractor(ABC):
     @abstractmethod
     async def extract(
         self, entities: list[ExtractedEntity], text: str, **kwargs: Any
-    ) -> RelationResult:
-        ...
+    ) -> RelationResult: ...
 
     @abstractmethod
-    async def is_available(self) -> bool:
-        ...
+    async def is_available(self) -> bool: ...
 
     @property
     @abstractmethod
-    def name(self) -> str:
-        ...
+    def name(self) -> str: ...
 
 
 class RuleBasedRelationExtractor(RelationExtractor):
@@ -69,7 +66,7 @@ class RuleBasedRelationExtractor(RelationExtractor):
         relations: list[ExtractedRelation] = []
 
         for i, src in enumerate(entities):
-            for dst in entities[i + 1:]:
+            for dst in entities[i + 1 :]:
                 rel_type = self._match_rule(src.type, dst.type)
                 if rel_type and self._within_distance(src, dst):
                     relations.append(
@@ -88,11 +85,7 @@ class RuleBasedRelationExtractor(RelationExtractor):
                         )
                     )
 
-        overall_conf = (
-            sum(r.confidence for r in relations) / len(relations)
-            if relations
-            else 0.0
-        )
+        overall_conf = sum(r.confidence for r in relations) / len(relations) if relations else 0.0
         return RelationResult(relations=relations, overall_confidence=overall_conf)
 
     def _within_distance(self, a: ExtractedEntity, b: ExtractedEntity) -> bool:

@@ -6,8 +6,8 @@ and the continuous monitoring loop used by the RegulationMonitorAgent.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID, uuid4
 
 from regulaforge.config.logging import get_logger
@@ -28,8 +28,8 @@ class RiskMonitor:
 
     def __init__(
         self,
-        alert_repository: Optional[Any] = None,
-        event_publisher: Optional[Any] = None,
+        alert_repository: Any | None = None,
+        event_publisher: Any | None = None,
     ) -> None:
         self._alert_repo = alert_repository
         self._event_publisher = event_publisher
@@ -56,63 +56,71 @@ class RiskMonitor:
             thresholds = settings.risk_score_thresholds
 
             if risk_score.overall_score >= thresholds["critical"]:
-                alerts.append(self._create_alert(
-                    entity_id=risk_score.entity_id,
-                    alert_type="critical_threshold_breach",
-                    severity=RiskLevel.CRITICAL,
-                    message=(
-                        f"Critical risk threshold breached: "
-                        f"score {risk_score.overall_score:.1f} >= {thresholds['critical']}"
-                    ),
-                    details={
-                        "current_score": risk_score.overall_score,
-                        "threshold": thresholds["critical"],
-                        "threshold_level": "critical",
-                        "category_scores": risk_score.category_scores,
-                    },
-                ))
+                alerts.append(
+                    self._create_alert(
+                        entity_id=risk_score.entity_id,
+                        alert_type="critical_threshold_breach",
+                        severity=RiskLevel.CRITICAL,
+                        message=(
+                            f"Critical risk threshold breached: "
+                            f"score {risk_score.overall_score:.1f} >= {thresholds['critical']}"
+                        ),
+                        details={
+                            "current_score": risk_score.overall_score,
+                            "threshold": thresholds["critical"],
+                            "threshold_level": "critical",
+                            "category_scores": risk_score.category_scores,
+                        },
+                    )
+                )
 
             if risk_score.overall_score >= thresholds["high"]:
-                alerts.append(self._create_alert(
-                    entity_id=risk_score.entity_id,
-                    alert_type="high_threshold_breach",
-                    severity=RiskLevel.HIGH,
-                    message=(
-                        f"High risk threshold breached: "
-                        f"score {risk_score.overall_score:.1f} >= {thresholds['high']}"
-                    ),
-                    details={
-                        "current_score": risk_score.overall_score,
-                        "threshold": thresholds["high"],
-                        "threshold_level": "high",
-                        "category_scores": risk_score.category_scores,
-                    },
-                ))
+                alerts.append(
+                    self._create_alert(
+                        entity_id=risk_score.entity_id,
+                        alert_type="high_threshold_breach",
+                        severity=RiskLevel.HIGH,
+                        message=(
+                            f"High risk threshold breached: "
+                            f"score {risk_score.overall_score:.1f} >= {thresholds['high']}"
+                        ),
+                        details={
+                            "current_score": risk_score.overall_score,
+                            "threshold": thresholds["high"],
+                            "threshold_level": "high",
+                            "category_scores": risk_score.category_scores,
+                        },
+                    )
+                )
 
             for category, cat_score in risk_score.category_scores.items():
                 if cat_score >= thresholds["critical"]:
-                    alerts.append(self._create_alert(
-                        entity_id=risk_score.entity_id,
-                        alert_type=f"category_{category}_critical",
-                        severity=RiskLevel.CRITICAL,
-                        message=(
-                            f"Critical risk in category '{category}': "
-                            f"score {cat_score:.1f} >= {thresholds['critical']}"
-                        ),
-                        details={
-                            "category": category,
-                            "current_score": cat_score,
-                            "threshold": thresholds["critical"],
-                        },
-                    ))
+                    alerts.append(
+                        self._create_alert(
+                            entity_id=risk_score.entity_id,
+                            alert_type=f"category_{category}_critical",
+                            severity=RiskLevel.CRITICAL,
+                            message=(
+                                f"Critical risk in category '{category}': "
+                                f"score {cat_score:.1f} >= {thresholds['critical']}"
+                            ),
+                            details={
+                                "category": category,
+                                "current_score": cat_score,
+                                "threshold": thresholds["critical"],
+                            },
+                        )
+                    )
 
             logger.debug(
                 "Threshold check for entity %s: %d alerts generated",
-                risk_score.entity_id, len(alerts),
+                risk_score.entity_id,
+                len(alerts),
             )
 
             if alerts and self._event_publisher:
                 from regulaforge.risk_engine.domain.events import RiskAlertGenerated
+
                 for alert in alerts:
                     event = RiskAlertGenerated(
                         alert_id=alert.id,
@@ -126,7 +134,9 @@ class RiskMonitor:
 
         except Exception as exc:
             logger.error(
-                "Threshold check failed: %s", exc, exc_info=True,
+                "Threshold check failed: %s",
+                exc,
+                exc_info=True,
             )
 
         return alerts
@@ -152,23 +162,23 @@ class RiskMonitor:
                 RiskLevel.CRITICAL: RiskLevel.CRITICAL,
             }
 
-            new_severity = escalation_map.get(
-                alert.severity, RiskLevel.CRITICAL
-            )
+            new_severity = escalation_map.get(alert.severity, RiskLevel.CRITICAL)
             if new_severity == alert.severity:
                 logger.debug(
                     "Alert %s already at maximum severity (%s)",
-                    alert.id, alert.severity.value,
+                    alert.id,
+                    alert.severity.value,
                 )
                 return alert
 
             alert.severity = new_severity
-            alert.details["escalated_at"] = datetime.now(timezone.utc).isoformat()
+            alert.details["escalated_at"] = datetime.now(UTC).isoformat()
             alert.details["previous_severity"] = alert.severity.value
             alert.details["escalation_reason"] = "Auto-escalation: unresolved alert"
 
             if self._event_publisher:
                 from regulaforge.risk_engine.domain.events import RiskAlertGenerated
+
                 event = RiskAlertGenerated(
                     alert_id=alert.id,
                     entity_id=alert.entity_id,
@@ -180,19 +190,23 @@ class RiskMonitor:
                 await self._event_publisher.publish(event)
 
             logger.info(
-                "Alert %s escalated to %s", alert.id, new_severity.value,
+                "Alert %s escalated to %s",
+                alert.id,
+                new_severity.value,
             )
             return alert
         except Exception as exc:
             logger.error(
                 "Alert escalation failed for %s: %s",
-                alert.id, exc, exc_info=True,
+                alert.id,
+                exc,
+                exc_info=True,
             )
             raise RuntimeError(f"Alert escalation failed: {exc}") from exc
 
     async def get_active_alerts(
         self,
-        entity_id: Optional[UUID] = None,
+        entity_id: UUID | None = None,
     ) -> list[RiskAlert]:
         """Get all active (unresolved) alerts.
 
@@ -208,9 +222,7 @@ class RiskMonitor:
         try:
             return await self._alert_repo.get_active(entity_id=entity_id)
         except Exception as exc:
-            logger.error(
-                "Failed to fetch active alerts: %s", exc, exc_info=True
-            )
+            logger.error("Failed to fetch active alerts: %s", exc, exc_info=True)
             raise RuntimeError(f"Failed to fetch active alerts: {exc}") from exc
 
     async def acknowledge_alert(
@@ -245,7 +257,9 @@ class RiskMonitor:
             await self._alert_repo.save(alert)
 
             logger.info(
-                "Alert %s acknowledged by user %s", alert_id, user_id,
+                "Alert %s acknowledged by user %s",
+                alert_id,
+                user_id,
             )
             return alert
         except ValueError:
@@ -253,14 +267,16 @@ class RiskMonitor:
         except Exception as exc:
             logger.error(
                 "Failed to acknowledge alert %s: %s",
-                alert_id, exc, exc_info=True,
+                alert_id,
+                exc,
+                exc_info=True,
             )
             raise RuntimeError(f"Failed to acknowledge alert: {exc}") from exc
 
     async def resolve_alert(
         self,
         alert_id: UUID,
-        resolution_notes: Optional[str] = None,
+        resolution_notes: str | None = None,
     ) -> RiskAlert:
         """Resolve an alert, marking it as closed.
 
@@ -291,7 +307,9 @@ class RiskMonitor:
             await self._alert_repo.save(alert)
 
             logger.info(
-                "Alert %s resolved: %s", alert_id, resolution_notes or "no notes",
+                "Alert %s resolved: %s",
+                alert_id,
+                resolution_notes or "no notes",
             )
             return alert
         except ValueError:
@@ -299,7 +317,9 @@ class RiskMonitor:
         except Exception as exc:
             logger.error(
                 "Failed to resolve alert %s: %s",
-                alert_id, exc, exc_info=True,
+                alert_id,
+                exc,
+                exc_info=True,
             )
             raise RuntimeError(f"Failed to resolve alert: {exc}") from exc
 
@@ -321,17 +341,18 @@ class RiskMonitor:
             logger.warning("No alert repository configured")
             return []
         try:
-            since = datetime.now(timezone.utc) - timedelta(days=days)
+            since = datetime.now(UTC) - timedelta(days=days)
             return await self._alert_repo.get_by_entity_since(
-                entity_id, since=since,
+                entity_id,
+                since=since,
             )
         except Exception as exc:
             logger.error(
-                "Failed to fetch alert history: %s", exc, exc_info=True,
+                "Failed to fetch alert history: %s",
+                exc,
+                exc_info=True,
             )
-            raise RuntimeError(
-                f"Failed to fetch alert history: {exc}"
-            ) from exc
+            raise RuntimeError(f"Failed to fetch alert history: {exc}") from exc
 
     async def monitoring_cycle(
         self,
@@ -362,18 +383,23 @@ class RiskMonitor:
                             entity_id=score.entity_id,
                         )
                         for existing_alert in existing:
-                            if (existing_alert.alert_type == alert.alert_type
-                                    and not existing_alert.is_acknowledged):
+                            if (
+                                existing_alert.alert_type == alert.alert_type
+                                and not existing_alert.is_acknowledged
+                            ):
                                 await self.escalate_alert(existing_alert)
 
             logger.info(
                 "Monitoring cycle complete: %d scores checked, %d alerts generated",
-                len(risk_scores), len(all_alerts),
+                len(risk_scores),
+                len(all_alerts),
             )
             return all_alerts
         except Exception as exc:
             logger.error(
-                "Monitoring cycle failed: %s", exc, exc_info=True,
+                "Monitoring cycle failed: %s",
+                exc,
+                exc_info=True,
             )
             raise RuntimeError(f"Monitoring cycle failed: {exc}") from exc
 
@@ -396,5 +422,5 @@ class RiskMonitor:
             severity=severity,
             message=message,
             details=details,
-            triggered_at=datetime.now(timezone.utc),
+            triggered_at=datetime.now(UTC),
         )

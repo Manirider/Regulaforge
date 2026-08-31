@@ -14,29 +14,58 @@ import type { Document } from "@/types/document";
 import type { PaginatedResponse } from "@/types/api";
 
 const columns: Column<Document>[] = [
-  { key: "title", header: "Title", render: (d) => (
-    <div className="flex items-center gap-3">
-      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400">
-        <FileText className="h-4 w-4" />
+  {
+    key: "title",
+    header: "Title",
+    render: (d) => (
+      <div className="flex items-center gap-3">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400">
+          <FileText className="h-4 w-4" />
+        </div>
+        <div>
+          <p className="font-medium text-surface-900 dark:text-surface-100">
+            {d.title}
+          </p>
+          <p className="text-xs text-surface-500">{d.artifact_type}</p>
+        </div>
       </div>
-      <div>
-        <p className="font-medium text-surface-900 dark:text-surface-100">{d.title}</p>
-        <p className="text-xs text-surface-500">{d.artifact_type}</p>
-      </div>
-    </div>
-  )},
-  { key: "processing_status", header: "Status", render: (d) => (
-    <StatusBadge status={d.processing_status} />
-  )},
-  { key: "is_verified", header: "Verified", render: (d) => (
-    d.is_verified ? <Badge variant="success">Verified</Badge> : <Badge variant="warning">Pending</Badge>
-  )},
-  { key: "file_size", header: "Size", render: (d) => (
-    <span className="text-sm text-surface-500">{formatBytes(d.file_size)}</span>
-  ), className: "hidden md:table-cell" },
-  { key: "created_at", header: "Uploaded", render: (d) => (
-    <span className="text-sm text-surface-500">{formatDate(d.created_at)}</span>
-  ), className: "hidden lg:table-cell" },
+    ),
+  },
+  {
+    key: "processing_status",
+    header: "Status",
+    render: (d) => <StatusBadge status={d.processing_status} />,
+  },
+  {
+    key: "is_verified",
+    header: "Verified",
+    render: (d) =>
+      d.is_verified ? (
+        <Badge variant="success">Verified</Badge>
+      ) : (
+        <Badge variant="warning">Pending</Badge>
+      ),
+  },
+  {
+    key: "file_size",
+    header: "Size",
+    render: (d) => (
+      <span className="text-sm text-surface-500">
+        {formatBytes(d.file_size)}
+      </span>
+    ),
+    className: "hidden md:table-cell",
+  },
+  {
+    key: "created_at",
+    header: "Uploaded",
+    render: (d) => (
+      <span className="text-sm text-surface-500">
+        {formatDate(d.created_at)}
+      </span>
+    ),
+    className: "hidden lg:table-cell",
+  },
 ];
 
 export function DocumentsPage() {
@@ -51,7 +80,10 @@ export function DocumentsPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["documents", page, activeTab],
     queryFn: async () => {
-      const { data } = await apiClient.get<PaginatedResponse<Document>>("/documents", { params });
+      const { data } = await apiClient.get<PaginatedResponse<Document>>(
+        "/documents",
+        { params },
+      );
       return data;
     },
   });
@@ -67,7 +99,10 @@ export function DocumentsPage() {
             Upload and manage compliance documents
           </p>
         </div>
-        <Button onClick={() => navigate("/documents/upload")} leftIcon={<Plus className="h-4 w-4" />}>
+        <Button
+          onClick={() => navigate("/documents/upload")}
+          leftIcon={<Plus className="h-4 w-4" />}
+        >
           Upload Document
         </Button>
       </div>
@@ -83,7 +118,10 @@ export function DocumentsPage() {
               { id: "failed", label: "Failed" },
             ]}
             activeTab={activeTab}
-            onTabChange={(tab) => { setActiveTab(tab); setPage(1); }}
+            onTabChange={(tab) => {
+              setActiveTab(tab);
+              setPage(1);
+            }}
           />
         </div>
 

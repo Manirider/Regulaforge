@@ -8,9 +8,9 @@ guidelines (RBI, SEBI, IRDAI).
 from __future__ import annotations
 
 import math
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from statistics import mean, stdev
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID, uuid4
 
 from regulaforge.config.logging import get_logger
@@ -46,7 +46,7 @@ class RiskCalculator:
 
     def __init__(
         self,
-        category_weights: Optional[dict[str, float]] = None,
+        category_weights: dict[str, float] | None = None,
     ) -> None:
         self._category_weights = category_weights or dict(DEFAULT_CATEGORY_WEIGHTS)
         self._validate_weights()
@@ -58,9 +58,7 @@ class RiskCalculator:
     def _validate_weights(self) -> None:
         total = sum(self._category_weights.values())
         if abs(total - 1.0) > 0.01:
-            logger.warning(
-                "Category weights sum to %.4f (expected 1.0)", total
-            )
+            logger.warning("Category weights sum to %.4f (expected 1.0)", total)
 
     def _score_to_level(self, score: float) -> RiskLevel:
         thresholds = settings.risk_score_thresholds
@@ -117,14 +115,16 @@ class RiskCalculator:
                 category_scores=category_scores,
                 risk_level=self._score_to_level(overall),
                 confidence_interval=ci,
-                prediction_date=datetime.now(timezone.utc),
+                prediction_date=datetime.now(UTC),
                 model_version="rule_based_v1",
                 features_used=list(category_scores.keys()),
             )
 
             logger.debug(
                 "Assessment risk calculated: entity=%s score=%.2f level=%s",
-                risk_score.entity_id, risk_score.overall_score, risk_score.risk_level.value,
+                risk_score.entity_id,
+                risk_score.overall_score,
+                risk_score.risk_level.value,
             )
             return risk_score
         except Exception as exc:
@@ -134,7 +134,7 @@ class RiskCalculator:
     def calculate_entity_risk(
         self,
         entity_id: UUID,
-        as_of: Optional[datetime] = None,
+        as_of: datetime | None = None,
     ) -> RiskProfile:
         """Calculate full risk profile for an entity.
 
@@ -147,7 +147,7 @@ class RiskCalculator:
             trend, peer comparison, and recommendations.
         """
         try:
-            as_of = as_of or datetime.now(timezone.utc)
+            as_of = as_of or datetime.now(UTC)
 
             risk_score = RiskScore(
                 id=uuid4(),
@@ -209,7 +209,7 @@ class RiskCalculator:
     def calculate_portfolio_risk(
         self,
         tenant_id: UUID,
-        filters: Optional[dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
     ) -> PortfolioRiskSummary:
         """Aggregate risk summary across a portfolio of entities.
 
@@ -267,7 +267,7 @@ class RiskCalculator:
                 regulation_id=regulation_id,
                 regulation_title="Unknown Regulation",
                 change_description="Regulatory change impact assessment pending",
-                effective_date=datetime.now(timezone.utc),
+                effective_date=datetime.now(UTC),
                 impacted_entities=[],
                 risk_score_delta=0.0,
                 affected_obligations=[],
@@ -278,17 +278,11 @@ class RiskCalculator:
                 ],
             )
 
-            logger.debug(
-                "Regulatory change impact calculated for %s", regulation_id
-            )
+            logger.debug("Regulatory change impact calculated for %s", regulation_id)
             return impact
         except Exception as exc:
-            logger.error(
-                "Failed to calculate regulatory impact: %s", exc, exc_info=True
-            )
-            raise RuntimeError(
-                f"Regulatory impact calculation failed: {exc}"
-            ) from exc
+            logger.error("Failed to calculate regulatory impact: %s", exc, exc_info=True)
+            raise RuntimeError(f"Regulatory impact calculation failed: {exc}") from exc
 
     def aggregate_risk_scores(
         self,
@@ -313,9 +307,7 @@ class RiskCalculator:
         try:
             method_map = {
                 "weighted": lambda s: sum(
-                    w * s for w, s in zip(
-                        self._normalize_weights(len(scores)), s, strict=False
-                    )
+                    w * s for w, s in zip(self._normalize_weights(len(scores)), s, strict=False)
                 ),
                 "average": mean,
                 "max": max,
@@ -324,8 +316,7 @@ class RiskCalculator:
 
             if method not in method_map:
                 raise ValueError(
-                    f"Unknown aggregation method: {method}. "
-                    f"Supported: {list(method_map.keys())}"
+                    f"Unknown aggregation method: {method}. Supported: {list(method_map.keys())}"
                 )
 
             result = method_map[method](scores)
@@ -352,7 +343,7 @@ class RiskCalculator:
         scores: list[float],
         mean_score: float,
         z_value: float = 1.96,
-    ) -> Optional[tuple[float, float]]:
+    ) -> tuple[float, float] | None:
         if len(scores) < 2:
             return None
         try:
@@ -365,7 +356,7 @@ class RiskCalculator:
             return None
 
     @staticmethod
-    def _severity_to_score(severity: Optional[Any]) -> float:
+    def _severity_to_score(severity: Any | None) -> float:
         if severity is None:
             return 0.0
         sev_str = str(severity).lower()

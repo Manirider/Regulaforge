@@ -28,13 +28,20 @@ def create_ml_cli(subparsers: Any) -> None:
     sub = parser.add_subparsers(dest="ml_command")
 
     train_parser = sub.add_parser("train", help="Train a model")
-    train_parser.add_argument("--model-type", required=True, choices=["xgboost", "catboost", "lightgbm"])
-    train_parser.add_argument("--task-type", default="risk_classification",
-                              choices=["risk_classification", "compliance_prediction"])
+    train_parser.add_argument(
+        "--model-type", required=True, choices=["xgboost", "catboost", "lightgbm"]
+    )
+    train_parser.add_argument(
+        "--task-type",
+        default="risk_classification",
+        choices=["risk_classification", "compliance_prediction"],
+    )
     train_parser.add_argument("--output", choices=["text", "json"], default="text")
 
     optimize_parser = sub.add_parser("optimize", help="Run hyperparameter optimization")
-    optimize_parser.add_argument("--model-type", required=True, choices=["xgboost", "catboost", "lightgbm"])
+    optimize_parser.add_argument(
+        "--model-type", required=True, choices=["xgboost", "catboost", "lightgbm"]
+    )
     optimize_parser.add_argument("--n-trials", type=int, default=20)
     optimize_parser.add_argument("--output", choices=["text", "json"], default="text")
 
@@ -48,11 +55,15 @@ def create_ml_cli(subparsers: Any) -> None:
     explain_parser.add_argument("--output", choices=["text", "json"], default="text")
 
     cv_parser = sub.add_parser("cv", help="Run cross-validation")
-    cv_parser.add_argument("--model-type", required=True, choices=["xgboost", "catboost", "lightgbm"])
+    cv_parser.add_argument(
+        "--model-type", required=True, choices=["xgboost", "catboost", "lightgbm"]
+    )
     cv_parser.add_argument("--folds", type=int, default=5)
 
     registry_parser = sub.add_parser("registry", help="List model registry")
-    registry_parser.add_argument("--model-type", default=None, choices=["xgboost", "catboost", "lightgbm"])
+    registry_parser.add_argument(
+        "--model-type", default=None, choices=["xgboost", "catboost", "lightgbm"]
+    )
     registry_parser.add_argument("--status", default=None)
 
     promote_parser = sub.add_parser("promote", help="Promote model to production")
@@ -133,6 +144,7 @@ async def handle_ml_command(args: Any) -> None:
 
     elif cmd == "evaluate":
         from uuid import UUID
+
         model = engine["trainer"].get_model(UUID(args.model_id))
         x_test = pd.DataFrame({"feature_1": [1, 2], "feature_2": [3, 4]})
         y_test = pd.Series([0, 1])
@@ -152,6 +164,7 @@ async def handle_ml_command(args: Any) -> None:
 
     elif cmd == "explain":
         from uuid import UUID
+
         model = engine["trainer"].get_model(UUID(args.model_id))
         x = pd.DataFrame({"feature_1": [1, 2, 3], "feature_2": [4, 5, 6]})
         if args.method == "shap":
@@ -174,14 +187,18 @@ async def handle_ml_command(args: Any) -> None:
                 pass
 
     elif cmd == "cv":
-        x = pd.DataFrame({
-            "feature_1": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-            "feature_2": [11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-        })
+        x = pd.DataFrame(
+            {
+                "feature_1": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+                "feature_2": [11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+            }
+        )
         y = pd.Series([0, 1, 0, 1, 0, 1, 0, 1, 0, 1])
         validator = CrossValidator(n_folds=args.folds)
         results = validator.cross_validate(
-            model_type=ModelType(args.model_type), x=x, y=y,
+            model_type=ModelType(args.model_type),
+            x=x,
+            y=y,
         )
         validator.summary(results)
 
@@ -192,6 +209,7 @@ async def handle_ml_command(args: Any) -> None:
 
     elif cmd == "promote":
         from uuid import UUID
+
         result = engine["registry"].promote_to_production(UUID(args.model_id))
         if result:
             pass
@@ -200,23 +218,30 @@ async def handle_ml_command(args: Any) -> None:
 
     elif cmd == "monitor":
         from uuid import UUID
+
         x_ref = pd.DataFrame({"feature_1": [1, 2, 3], "feature_2": [4, 5, 6]})
         x_cur = pd.DataFrame({"feature_1": [1.1, 2.2, 3.3], "feature_2": [4.5, 5.5, 6.5]})
         engine["monitor"].set_reference_data(x_ref)
         engine["monitor"].detect_drift(
-            model_id=UUID(args.model_id), x_current=x_cur,
+            model_id=UUID(args.model_id),
+            x_current=x_cur,
         )
 
     elif cmd == "retrain":
         from uuid import UUID
+
         job = engine["retrainer"].create_retraining_job(
-            model_id=UUID(args.model_id), trigger_reason=args.reason,
+            model_id=UUID(args.model_id),
+            trigger_reason=args.reason,
         )
         x_train = pd.DataFrame({"feature_1": [1, 2, 3, 4, 5], "feature_2": [6, 7, 8, 9, 10]})
         y = pd.Series([0, 1, 0, 1, 0])
         job = engine["retrainer"].execute_retraining(
-            job_id=job.id, x_train=x_train, y_train=y,
-            model_type=ModelType.XGBOOST, task_type=TaskType.RISK_CLASSIFICATION,
+            job_id=job.id,
+            x_train=x_train,
+            y_train=y,
+            model_type=ModelType.XGBOOST,
+            task_type=TaskType.RISK_CLASSIFICATION,
         )
 
     elif cmd == "features":

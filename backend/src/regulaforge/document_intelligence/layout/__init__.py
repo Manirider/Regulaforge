@@ -9,12 +9,12 @@ from regulaforge.document_intelligence.layout.base import (
     LayoutAnalyzer,
     LayoutResult,
 )
-from regulaforge.document_intelligence.layout.layoutlmv3 import LayoutLmAnalyzer
 from regulaforge.document_intelligence.layout.docling_analyzer import DoclingAnalyzer
+from regulaforge.document_intelligence.layout.layoutlmv3 import LayoutLmAnalyzer
 
 __all__ = [
-    "LayoutAnalyzer",
-    "LayoutResult",
-    "LayoutLmAnalyzer",
     "DoclingAnalyzer",
+    "LayoutAnalyzer",
+    "LayoutLmAnalyzer",
+    "LayoutResult",
 ]

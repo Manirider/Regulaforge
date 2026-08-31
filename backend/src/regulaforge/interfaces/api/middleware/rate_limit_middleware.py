@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from typing import Optional
 
 from fastapi import FastAPI, Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -43,13 +42,15 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         default_capacity: int = 60,
         default_refill_rate: float = 1.0,
         refill_interval: float = 1.0,
-        excluded_paths: Optional[list[str]] = None,
+        excluded_paths: list[str] | None = None,
     ) -> None:
         super().__init__(app)
         self._default_capacity = default_capacity
         self._default_refill_rate = default_refill_rate
         self._refill_interval = refill_interval
-        self._excluded_paths = set(excluded_paths or ["/health", "/metrics", "/docs", "/redoc", "/openapi.json"])
+        self._excluded_paths = set(
+            excluded_paths or ["/health", "/metrics", "/docs", "/redoc", "/openapi.json"]
+        )
         self._buckets: dict[str, InMemoryTokenBucket] = {}
 
     def _get_key(self, request: Request) -> str:
@@ -71,7 +72,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         key = self._get_key(request)
         bucket = self._buckets.get(key)
         if bucket is None:
-            bucket = InMemoryTokenBucket(self._default_capacity, self._default_refill_rate, self._refill_interval)
+            bucket = InMemoryTokenBucket(
+                self._default_capacity, self._default_refill_rate, self._refill_interval
+            )
             self._buckets[key] = bucket
 
         allowed, remaining, retry_after = bucket.consume()
@@ -99,12 +102,13 @@ def add_rate_limit_middleware(
     app: FastAPI,
     capacity: int = settings.security.rate_limit_per_minute,
     refill_rate: float = 1.0,
-    excluded_paths: Optional[list[str]] = None,
+    excluded_paths: list[str] | None = None,
 ) -> None:
     app.add_middleware(
         RateLimitMiddleware,
         default_capacity=capacity,
         default_refill_rate=refill_rate,
-        excluded_paths=excluded_paths or ["/health", "/metrics", "/docs", "/redoc", "/openapi.json"],
+        excluded_paths=excluded_paths
+        or ["/health", "/metrics", "/docs", "/redoc", "/openapi.json"],
     )
     logger.info("Rate limit middleware registered (capacity=%d/min)", capacity)

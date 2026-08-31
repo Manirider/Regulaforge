@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -35,26 +35,21 @@ class CrossEncoder:
                 self.device,
             )
         except ImportError:
-            logger.warning(
-                "sentence-transformers not installed; using fallback scoring"
-            )
+            logger.warning("sentence-transformers not installed; using fallback scoring")
             self._model = None
 
     def rerank(
         self,
         query: str,
         candidates: list[dict[str, Any]],
-        top_k: Optional[int] = None,
+        top_k: int | None = None,
     ) -> list[dict[str, Any]]:
         self._lazy_load()
 
         if not candidates:
             return []
 
-        texts = [
-            self._truncate(c["text"]) if self._model else c["text"]
-            for c in candidates
-        ]
+        texts = [self._truncate(c["text"]) if self._model else c["text"] for c in candidates]
 
         if self._model is not None:
             scores = self._model.predict([(query, t) for t in texts])
@@ -64,11 +59,13 @@ class CrossEncoder:
 
         reranked = []
         for i, cand in enumerate(candidates):
-            reranked.append({
-                "id": cand["id"],
-                "score": float(scores[i]),
-                "original_rank": i,
-            })
+            reranked.append(
+                {
+                    "id": cand["id"],
+                    "score": float(scores[i]),
+                    "original_rank": i,
+                }
+            )
 
         reranked.sort(key=lambda x: x["score"], reverse=True)
 
@@ -77,9 +74,7 @@ class CrossEncoder:
 
         return reranked
 
-    def _fallback_score(
-        self, query: str, texts: list[str]
-    ) -> list[float]:
+    def _fallback_score(self, query: str, texts: list[str]) -> list[float]:
         query_terms = set(query.lower().split())
         scores = []
         for text in texts:

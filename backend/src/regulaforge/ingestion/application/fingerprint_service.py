@@ -23,11 +23,15 @@ class FingerprintCalculator:
     def _shingles(self, tokens: list[str]) -> list[str]:
         if len(tokens) < self.SHINGLE_SIZE:
             return [" ".join(tokens)] if tokens else []
-        return [" ".join(tokens[i : i + self.SHINGLE_SIZE]) for i in range(len(tokens) - self.SHINGLE_SIZE + 1)]
+        return [
+            " ".join(tokens[i : i + self.SHINGLE_SIZE])
+            for i in range(len(tokens) - self.SHINGLE_SIZE + 1)
+        ]
 
     def _hash_shingle(self, shingle: str) -> int:
         return int.from_bytes(
-            hashlib.md5(shingle.encode("utf-8")).digest()[:8], byteorder="big",
+            hashlib.md5(shingle.encode("utf-8")).digest()[:8],
+            byteorder="big",
         )
 
     def compute_simhash(self, text: str) -> int | None:
@@ -101,7 +105,7 @@ class DeduplicationService:
         for ef in existing_fingerprints:
             if ef.content_hash == new_content_hash:
                 return True
-            if new_simhash is not None and ef.simhash is not None:  # noqa: SIM102
+            if new_simhash is not None and ef.simhash is not None:
                 if self._fp.similarity(new_simhash, ef.simhash) >= threshold:
                     return True
         return False

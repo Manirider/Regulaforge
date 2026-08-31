@@ -8,9 +8,9 @@ domain models.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 
@@ -34,12 +34,12 @@ class RiskScore:
 
     id: UUID
     entity_id: UUID
-    assessment_id: Optional[UUID] = None
+    assessment_id: UUID | None = None
     overall_score: float = 0.0
     category_scores: dict[str, float] = field(default_factory=dict)
     risk_level: RiskLevel = RiskLevel.NEGLIGIBLE
-    confidence_interval: Optional[tuple[float, float]] = None
-    prediction_date: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    confidence_interval: tuple[float, float] | None = None
+    prediction_date: datetime = field(default_factory=lambda: datetime.now(UTC))
     model_version: str = "rule_based_v1"
     features_used: list[str] = field(default_factory=list)
 
@@ -62,7 +62,10 @@ class RiskScore:
         if not isinstance(self.risk_level, RiskLevel):
             raise ValueError("risk_level must be a RiskLevel enum")
         if self.confidence_interval is not None:
-            if not isinstance(self.confidence_interval, tuple) or len(self.confidence_interval) != 2:
+            if (
+                not isinstance(self.confidence_interval, tuple)
+                or len(self.confidence_interval) != 2
+            ):
                 raise ValueError("confidence_interval must be a tuple of (lower, upper) or None")
             lower, upper = self.confidence_interval
             if not isinstance(lower, int | float) or not isinstance(upper, int | float):
@@ -84,7 +87,9 @@ class RiskScore:
             "overall_score": self.overall_score,
             "category_scores": dict(self.category_scores),
             "risk_level": self.risk_level.value,
-            "confidence_interval": list(self.confidence_interval) if self.confidence_interval else None,
+            "confidence_interval": list(self.confidence_interval)
+            if self.confidence_interval
+            else None,
             "prediction_date": self.prediction_date.isoformat(),
             "model_version": self.model_version,
             "features_used": list(self.features_used),
@@ -143,7 +148,7 @@ class RiskTrend:
     risk_scores_over_time: list[dict[str, Any]] = field(default_factory=list)
     trend_direction: str = "stable"
     volatility: float = 0.0
-    seasonality: Optional[dict[str, Any]] = None
+    seasonality: dict[str, Any] | None = None
     forecast: list[dict[str, Any]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
@@ -192,10 +197,10 @@ class RiskAlert:
     severity: RiskLevel
     message: str
     details: dict[str, Any] = field(default_factory=dict)
-    triggered_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    acknowledged_at: Optional[datetime] = None
-    acknowledged_by: Optional[UUID] = None
-    resolved_at: Optional[datetime] = None
+    triggered_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    acknowledged_at: datetime | None = None
+    acknowledged_by: UUID | None = None
+    resolved_at: datetime | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, UUID):
@@ -228,11 +233,11 @@ class RiskAlert:
         return self.acknowledged_at is not None
 
     def acknowledge(self, user_id: UUID) -> None:
-        self.acknowledged_at = datetime.now(timezone.utc)
+        self.acknowledged_at = datetime.now(UTC)
         self.acknowledged_by = user_id
 
     def resolve(self) -> None:
-        self.resolved_at = datetime.now(timezone.utc)
+        self.resolved_at = datetime.now(UTC)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -264,7 +269,7 @@ class RiskProfile:
     entity_type: str
     current_score: RiskScore
     risk_factors: list[RiskFactor] = field(default_factory=list)
-    historical_trend: Optional[RiskTrend] = None
+    historical_trend: RiskTrend | None = None
     peer_comparison: dict[str, Any] = field(default_factory=dict)
     regulatory_changes_impact: dict[str, Any] = field(default_factory=dict)
     recommendations: list[str] = field(default_factory=list)
@@ -314,14 +319,18 @@ class PortfolioRiskSummary:
     high_risk_count: int = 0
     critical_risk_count: int = 0
     top_risk_factors: list[dict[str, Any]] = field(default_factory=list)
-    trend_summary: Optional[dict[str, Any]] = None
+    trend_summary: dict[str, Any] | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.total_entities, int) or self.total_entities < 0:
             raise ValueError("total_entities must be a non-negative integer")
         if not isinstance(self.risk_distribution, dict):
             raise ValueError("risk_distribution must be a dict")
-        if not isinstance(self.average_score, int | float) or self.average_score < 0.0 or self.average_score > 100.0:
+        if (
+            not isinstance(self.average_score, int | float)
+            or self.average_score < 0.0
+            or self.average_score > 100.0
+        ):
             raise ValueError("average_score must be between 0 and 100")
         if not isinstance(self.high_risk_count, int) or self.high_risk_count < 0:
             raise ValueError("high_risk_count must be a non-negative integer")

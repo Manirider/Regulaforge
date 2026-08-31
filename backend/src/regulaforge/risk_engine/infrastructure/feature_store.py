@@ -7,8 +7,8 @@ input. Caches computed features in Redis for performance.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from regulaforge.config.logging import get_logger
@@ -31,10 +31,10 @@ class FeatureStore:
 
     def __init__(
         self,
-        db_session: Optional[Any] = None,
-        cache_client: Optional[Any] = None,
-        entity_repository: Optional[Any] = None,
-        assessment_repository: Optional[Any] = None,
+        db_session: Any | None = None,
+        cache_client: Any | None = None,
+        entity_repository: Any | None = None,
+        assessment_repository: Any | None = None,
     ) -> None:
         self._db = db_session
         self._cache = cache_client
@@ -104,19 +104,22 @@ class FeatureStore:
                 "peer_average_score": 50.0,
                 "peer_percentile_rank": 50.0,
                 # Timestamps
-                "feature_timestamp": datetime.now(timezone.utc).isoformat(),
+                "feature_timestamp": datetime.now(UTC).isoformat(),
             }
 
             await self._set_cache(cache_key, features)
             logger.debug(
                 "Entity features assembled for %s: %d features",
-                entity_id, len(features),
+                entity_id,
+                len(features),
             )
             return features
         except Exception as exc:
             logger.error(
                 "Failed to assemble features for entity %s: %s",
-                entity_id, exc, exc_info=True,
+                entity_id,
+                exc,
+                exc_info=True,
             )
             raise RuntimeError(f"Feature assembly failed: {exc}") from exc
 
@@ -155,22 +158,23 @@ class FeatureStore:
                 "recent_alert_count_7d": 0,
                 "recent_alert_count_30d": 0,
                 "avg_regulations_per_entity": 0,
-                "feature_timestamp": datetime.now(timezone.utc).isoformat(),
+                "feature_timestamp": datetime.now(UTC).isoformat(),
             }
 
             await self._set_cache(cache_key, features)
             logger.debug(
                 "Portfolio features assembled for tenant %s: %d features",
-                tenant_id, len(features),
+                tenant_id,
+                len(features),
             )
             return features
         except Exception as exc:
             logger.error(
-                "Failed to assemble portfolio features: %s", exc, exc_info=True,
+                "Failed to assemble portfolio features: %s",
+                exc,
+                exc_info=True,
             )
-            raise RuntimeError(
-                f"Portfolio feature assembly failed: {exc}"
-            ) from exc
+            raise RuntimeError(f"Portfolio feature assembly failed: {exc}") from exc
 
     async def get_regulatory_features(
         self,
@@ -200,23 +204,23 @@ class FeatureStore:
                 "complexity_score": 0.5,
                 "amendment_count": 0,
                 "referenced_regulation_count": 0,
-                "feature_timestamp": datetime.now(timezone.utc).isoformat(),
+                "feature_timestamp": datetime.now(UTC).isoformat(),
             }
 
             await self._set_cache(cache_key, features)
             logger.debug(
                 "Regulatory features assembled for %s: %d features",
-                regulation_id, len(features),
+                regulation_id,
+                len(features),
             )
             return features
         except Exception as exc:
             logger.error(
                 "Failed to assemble regulatory features: %s",
-                exc, exc_info=True,
+                exc,
+                exc_info=True,
             )
-            raise RuntimeError(
-                f"Regulatory feature assembly failed: {exc}"
-            ) from exc
+            raise RuntimeError(f"Regulatory feature assembly failed: {exc}") from exc
 
     async def get_entity_features_array(
         self,
@@ -234,10 +238,7 @@ class FeatureStore:
             import numpy as np
 
             features = await self.get_entity_features(entity_id)
-            numeric_features = [
-                v for v in features.values()
-                if isinstance(v, int | float)
-            ]
+            numeric_features = [v for v in features.values() if isinstance(v, int | float)]
             return np.array([numeric_features], dtype=np.float32)
         except ImportError:
             logger.warning("numpy not available, returning feature dict")
@@ -245,7 +246,9 @@ class FeatureStore:
         except Exception as exc:
             logger.error(
                 "Failed to create feature array for %s: %s",
-                entity_id, exc, exc_info=True,
+                entity_id,
+                exc,
+                exc_info=True,
             )
             raise RuntimeError(f"Feature array creation failed: {exc}") from exc
 
@@ -268,7 +271,8 @@ class FeatureStore:
         except Exception as exc:
             logger.warning(
                 "Cache invalidation failed for %s: %s",
-                entity_id, exc,
+                entity_id,
+                exc,
             )
 
     async def invalidate_portfolio_cache(
@@ -283,16 +287,15 @@ class FeatureStore:
         except Exception as exc:
             logger.warning(
                 "Cache invalidation failed for tenant %s: %s",
-                tenant_id, exc,
+                tenant_id,
+                exc,
             )
 
     # ------------------------------------------------------------------
     # Cache operations
     # ------------------------------------------------------------------
 
-    async def _get_from_cache(
-        self, key: str
-    ) -> Optional[dict[str, Any]]:
+    async def _get_from_cache(self, key: str) -> dict[str, Any] | None:
         if self._cache is None:
             return None
         try:
@@ -300,20 +303,20 @@ class FeatureStore:
                 data = await self._cache.get(key)
                 if data is not None:
                     import json
+
                     return json.loads(data) if isinstance(data, str | bytes) else data
             return None
         except Exception as exc:
             logger.debug("Cache get failed for %s: %s", key, exc)
             return None
 
-    async def _set_cache(
-        self, key: str, value: dict[str, Any]
-    ) -> None:
+    async def _set_cache(self, key: str, value: dict[str, Any]) -> None:
         if self._cache is None:
             return
         try:
             if hasattr(self._cache, "set"):
                 import json
+
                 await self._cache.set(
                     key,
                     json.dumps(value, default=str),

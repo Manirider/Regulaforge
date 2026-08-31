@@ -62,11 +62,14 @@ class DocumentStore:
 
     def store_metadata(self, source: CrawlSourceType, doc_id: str, meta: dict) -> Path:
         import json
+
         target = self.source_meta_dir(source) / f"{doc_id}.json"
         target.write_text(json.dumps(meta, indent=2, default=str), encoding="utf-8")
         return target
 
-    def store_version(self, source: CrawlSourceType, doc_id: str, version: int, content: bytes) -> Path:
+    def store_version(
+        self, source: CrawlSourceType, doc_id: str, version: int, content: bytes
+    ) -> Path:
         ver_dir = self.source_version_dir(source) / doc_id
         ver_dir.mkdir(parents=True, exist_ok=True)
         target = ver_dir / f"v{version}.pdf"

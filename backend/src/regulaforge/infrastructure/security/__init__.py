@@ -10,7 +10,12 @@ Components:
 - adapters: Port adapter implementations wrapping services
 """
 
-from regulaforge.infrastructure.security.jwt_service import JWTService, TokenConfig, TokenCreator, TokenVerifier
+from regulaforge.infrastructure.security.jwt_service import (
+    JWTService,
+    TokenConfig,
+    TokenCreator,
+    TokenVerifier,
+)
 from regulaforge.infrastructure.security.password_service import PasswordService
 from regulaforge.infrastructure.security.rate_limiter import TokenBucketRateLimiter
 

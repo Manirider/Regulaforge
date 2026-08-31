@@ -1,7 +1,7 @@
 """SQLAlchemy model for Tenant aggregate."""
 
 import uuid
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import (
     JSON,
@@ -34,13 +34,11 @@ class TenantModel(Base, TimestampMixin, VersionMixin):
     id: Mapped[uuid.UUID] = mapped_column(
         GUID, primary_key=True, default=uuid.uuid4, comment="Unique tenant identifier"
     )
-    name: Mapped[str] = mapped_column(
-        String(200), nullable=False, comment="Organization name"
-    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False, comment="Organization name")
     slug: Mapped[str] = mapped_column(
         String(100), nullable=False, comment="URL-friendly unique identifier"
     )
-    domain: Mapped[Optional[str]] = mapped_column(
+    domain: Mapped[str | None] = mapped_column(
         String(255), nullable=True, comment="Organization domain for SSO/email matching"
     )
     settings: Mapped[dict[str, Any]] = mapped_column(
@@ -49,10 +47,10 @@ class TenantModel(Base, TimestampMixin, VersionMixin):
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, comment="Whether the tenant is active"
     )
-    created_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
         GUID, nullable=True, comment="User who created this tenant"
     )
-    updated_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(
         GUID, nullable=True, comment="User who last updated this tenant"
     )
 

@@ -27,25 +27,60 @@ const categoryLabels: Record<string, string> = {
 };
 
 const columns: Column<Regulation>[] = [
-  { key: "code", header: "Code", render: (r) => (
-    <span className="font-mono text-sm font-medium text-brand-600 dark:text-brand-400">{r.code}</span>
-  )},
-  { key: "title", header: "Title", render: (r) => (
-    <div>
-      <p className="font-medium text-surface-900 dark:text-surface-100">{r.title}</p>
-      <p className="text-xs text-surface-500">{r.issuing_body}</p>
-    </div>
-  )},
-  { key: "category", header: "Category", render: (r) => (
-    <Badge variant="default" size="sm">{categoryLabels[r.category] || r.category}</Badge>
-  ), className: "hidden lg:table-cell" },
-  { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
-  { key: "effective_date", header: "Effective", render: (r) => (
-    <span className="text-sm text-surface-500">{formatDate(r.effective_date)}</span>
-  ), className: "hidden md:table-cell" },
-  { key: "version", header: "Ver.", render: (r) => (
-    <span className="text-sm text-surface-500">v{r.version}</span>
-  ), className: "hidden md:table-cell" },
+  {
+    key: "code",
+    header: "Code",
+    render: (r) => (
+      <span className="font-mono text-sm font-medium text-brand-600 dark:text-brand-400">
+        {r.code}
+      </span>
+    ),
+  },
+  {
+    key: "title",
+    header: "Title",
+    render: (r) => (
+      <div>
+        <p className="font-medium text-surface-900 dark:text-surface-100">
+          {r.title}
+        </p>
+        <p className="text-xs text-surface-500">{r.issuing_body}</p>
+      </div>
+    ),
+  },
+  {
+    key: "category",
+    header: "Category",
+    render: (r) => (
+      <Badge variant="default" size="sm">
+        {categoryLabels[r.category] || r.category}
+      </Badge>
+    ),
+    className: "hidden lg:table-cell",
+  },
+  {
+    key: "status",
+    header: "Status",
+    render: (r) => <StatusBadge status={r.status} />,
+  },
+  {
+    key: "effective_date",
+    header: "Effective",
+    render: (r) => (
+      <span className="text-sm text-surface-500">
+        {formatDate(r.effective_date)}
+      </span>
+    ),
+    className: "hidden md:table-cell",
+  },
+  {
+    key: "version",
+    header: "Ver.",
+    render: (r) => (
+      <span className="text-sm text-surface-500">v{r.version}</span>
+    ),
+    className: "hidden md:table-cell",
+  },
 ];
 
 export function RegulationsPage() {
@@ -63,7 +98,10 @@ export function RegulationsPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["regulations", page, search, statusFilter],
     queryFn: async () => {
-      const { data } = await apiClient.get<PaginatedResponse<Regulation>>("/regulations", { params });
+      const { data } = await apiClient.get<PaginatedResponse<Regulation>>(
+        "/regulations",
+        { params },
+      );
       return data;
     },
   });
@@ -79,7 +117,10 @@ export function RegulationsPage() {
             Browse and manage regulatory requirements
           </p>
         </div>
-        <Button onClick={() => navigate("/regulations/new")} leftIcon={<Plus className="h-4 w-4" />}>
+        <Button
+          onClick={() => navigate("/regulations/new")}
+          leftIcon={<Plus className="h-4 w-4" />}
+        >
           Add Regulation
         </Button>
       </div>
@@ -95,7 +136,11 @@ export function RegulationsPage() {
                 { id: "repealed", label: "Repealed" },
               ]}
               activeTab={activeTab}
-              onTabChange={(tab) => { setActiveTab(tab); setStatusFilter(tab === "all" ? "" : tab); setPage(1); }}
+              onTabChange={(tab) => {
+                setActiveTab(tab);
+                setStatusFilter(tab === "all" ? "" : tab);
+                setPage(1);
+              }}
             />
             <div className="flex gap-2">
               <div className="relative">
@@ -104,7 +149,10 @@ export function RegulationsPage() {
                   type="search"
                   placeholder="Search regulations..."
                   value={search}
-                  onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
                   className="w-48 rounded-lg border border-surface-300 bg-surface-50 py-2 pl-10 pr-4 text-sm dark:border-surface-600 dark:bg-surface-800 lg:w-64"
                   aria-label="Search regulations"
                 />

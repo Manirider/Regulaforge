@@ -273,6 +273,7 @@ RETURN r
 # Query builder helpers
 # ---------------------------------------------------------------------------
 
+
 def build_create_node_query(node_type: str) -> str:
     """Return the appropriate CREATE query for a given node type."""
     type_map = {
@@ -298,11 +299,23 @@ def build_temporal_filter(
 # Schema Management
 # ---------------------------------------------------------------------------
 
+
 def build_schema_setup_queries() -> list[str]:
     """Return parameterized schema setup queries for all node and relationship types."""
     queries: list[str] = []
-    node_labels = ["REGULATION", "CLAUSE", "OBLIGATION", "ENTITY", "AMENDMENT",
-                   "EVENT", "RISK_FACTOR", "CONTROL", "POLICY", "PROCEDURE", "EVIDENCE"]
+    node_labels = [
+        "REGULATION",
+        "CLAUSE",
+        "OBLIGATION",
+        "ENTITY",
+        "AMENDMENT",
+        "EVENT",
+        "RISK_FACTOR",
+        "CONTROL",
+        "POLICY",
+        "PROCEDURE",
+        "EVIDENCE",
+    ]
     for label in node_labels:
         queries.append(
             f"CREATE CONSTRAINT unique_{label.lower()}_id IF NOT EXISTS "
@@ -313,22 +326,21 @@ def build_schema_setup_queries() -> list[str]:
             f"FOR (n:{label}) ON (n.valid_from)"
         )
         queries.append(
-            f"CREATE INDEX {label.lower()}_version IF NOT EXISTS "
-            f"FOR (n:{label}) ON (n.version)"
+            f"CREATE INDEX {label.lower()}_version IF NOT EXISTS FOR (n:{label}) ON (n.version)"
         )
     queries.append(
         "CREATE CONSTRAINT unique_rel_id IF NOT EXISTS "
         "FOR ()-[r:RELATIONSHIP]-() REQUIRE r.id IS UNIQUE"
     )
     queries.append(
-        "CREATE INDEX rel_type_index IF NOT EXISTS "
-        "FOR ()-[r:RELATIONSHIP]-() ON (r.rel_type)"
+        "CREATE INDEX rel_type_index IF NOT EXISTS FOR ()-[r:RELATIONSHIP]-() ON (r.rel_type)"
     )
     queries.append(
         "CREATE INDEX rel_valid_from_index IF NOT EXISTS "
         "FOR ()-[r:RELATIONSHIP]-() ON (r.valid_from)"
     )
     return queries
+
 
 # ---------------------------------------------------------------------------
 # Version Comparison

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.agents.application.base_agent import BaseAgent
 from regulaforge.agents.domain.enums import AgentRole
@@ -17,9 +17,9 @@ logger = logging.getLogger(__name__)
 class KnowledgeGraphAgent(BaseAgent):
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
-        neo4j_client: Optional[Any] = None,
-        qdrant_client: Optional[Any] = None,
+        llm_client: Any | None = None,
+        neo4j_client: Any | None = None,
+        qdrant_client: Any | None = None,
     ) -> None:
         super().__init__(
             role=AgentRole.KNOWLEDGE_GRAPH,
@@ -35,7 +35,10 @@ class KnowledgeGraphAgent(BaseAgent):
             name="query_graph",
             description="Query the Neo4j knowledge graph for entities and relationships",
             parameters={
-                "query": {"type": "string", "description": "Graph query (entity name, relationship type)"},
+                "query": {
+                    "type": "string",
+                    "description": "Graph query (entity name, relationship type)",
+                },
                 "max_depth": {"type": "integer", "description": "Maximum traversal depth"},
             },
             function=self._query_graph_logic,
@@ -72,19 +75,28 @@ class KnowledgeGraphAgent(BaseAgent):
         )
 
         if query_type == "vector":
-            results = await self.call_tool("vector_search", {
-                "query": query,
-                "top_k": task.input_data.get("top_k", 10),
-            })
+            results = await self.call_tool(
+                "vector_search",
+                {
+                    "query": query,
+                    "top_k": task.input_data.get("top_k", 10),
+                },
+            )
         elif query_type == "relationships":
-            results = await self.call_tool("get_entity_relationships", {
-                "entity_name": query,
-            })
+            results = await self.call_tool(
+                "get_entity_relationships",
+                {
+                    "entity_name": query,
+                },
+            )
         else:
-            results = await self.call_tool("query_graph", {
-                "query": query,
-                "max_depth": task.input_data.get("max_depth", 2),
-            })
+            results = await self.call_tool(
+                "query_graph",
+                {
+                    "query": query,
+                    "max_depth": task.input_data.get("max_depth", 2),
+                },
+            )
 
         self.add_reasoning_step(
             description="Query returned results",
@@ -152,6 +164,16 @@ class KnowledgeGraphAgent(BaseAgent):
         entity_name: str,
     ) -> list[dict[str, Any]]:
         return [
-            {"source": entity_name, "target": "Banking Regulation Act", "type": "GOVERNED_BY", "confidence": 0.95},
-            {"source": entity_name, "target": "Ministry of Finance", "type": "REPORTS_TO", "confidence": 0.85},
+            {
+                "source": entity_name,
+                "target": "Banking Regulation Act",
+                "type": "GOVERNED_BY",
+                "confidence": 0.95,
+            },
+            {
+                "source": entity_name,
+                "target": "Ministry of Finance",
+                "type": "REPORTS_TO",
+                "confidence": 0.85,
+            },
         ]

@@ -6,8 +6,8 @@ and JSON column types for flexible data storage.
 """
 
 import uuid
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import (
     JSON,
@@ -45,35 +45,47 @@ class DashboardConfigModel(Base, TimestampMixin, VersionMixin):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
-        GUID, primary_key=True, default=uuid.uuid4,
+        GUID,
+        primary_key=True,
+        default=uuid.uuid4,
         comment="Dashboard configuration identifier",
     )
     name: Mapped[str] = mapped_column(
-        String(200), nullable=False,
+        String(200),
+        nullable=False,
         comment="Configuration name",
     )
-    description: Mapped[Optional[str]] = mapped_column(
-        Text, nullable=True,
+    description: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
         comment="Configuration description",
     )
     layout: Mapped[list[dict[str, Any]]] = mapped_column(
-        JSON, nullable=False, default=list,
+        JSON,
+        nullable=False,
+        default=list,
         comment="Widget layout definitions",
     )
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        GUID, nullable=False,
+        GUID,
+        nullable=False,
         comment="Owning tenant ID",
     )
-    created_by: Mapped[Optional[uuid.UUID]] = mapped_column(
-        GUID, nullable=True,
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        GUID,
+        nullable=True,
         comment="Creating user ID",
     )
     is_default: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False,
+        Boolean,
+        nullable=False,
+        default=False,
         comment="Whether this is the default dashboard",
     )
     sharing_config: Mapped[dict[str, Any]] = mapped_column(
-        JSON, nullable=False, default=dict,
+        JSON,
+        nullable=False,
+        default=dict,
         comment="Dashboard sharing and visibility settings",
     )
 
@@ -100,56 +112,80 @@ class ComplianceSnapshotModel(Base, TimestampMixin):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
-        GUID, primary_key=True, default=uuid.uuid4,
+        GUID,
+        primary_key=True,
+        default=uuid.uuid4,
         comment="Snapshot identifier",
     )
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        GUID, nullable=False,
+        GUID,
+        nullable=False,
         comment="Owning tenant ID",
     )
     timestamp: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False,
-        default=lambda: datetime.now(timezone.utc),
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(UTC),
         comment="When the snapshot was captured",
     )
     overall_compliance_rate: Mapped[float] = mapped_column(
-        Float, nullable=False, default=0.0,
+        Float,
+        nullable=False,
+        default=0.0,
         comment="Overall compliance rate percentage",
     )
     entities_assessed: Mapped[int] = mapped_column(
-        Integer, nullable=False, default=0,
+        Integer,
+        nullable=False,
+        default=0,
         comment="Number of assessed entities",
     )
     entities_in_scope: Mapped[int] = mapped_column(
-        Integer, nullable=False, default=0,
+        Integer,
+        nullable=False,
+        default=0,
         comment="Total entities in compliance scope",
     )
     findings_by_severity: Mapped[dict[str, int]] = mapped_column(
-        JSON, nullable=False, default=dict,
+        JSON,
+        nullable=False,
+        default=dict,
         comment="Findings count grouped by severity level",
     )
     overdue_assessments: Mapped[int] = mapped_column(
-        Integer, nullable=False, default=0,
+        Integer,
+        nullable=False,
+        default=0,
         comment="Number of overdue assessments",
     )
     regulations_tracked: Mapped[int] = mapped_column(
-        Integer, nullable=False, default=0,
+        Integer,
+        nullable=False,
+        default=0,
         comment="Number of regulations being tracked",
     )
     active_alerts: Mapped[int] = mapped_column(
-        Integer, nullable=False, default=0,
+        Integer,
+        nullable=False,
+        default=0,
         comment="Number of currently active alerts",
     )
     risk_distribution: Mapped[dict[str, int]] = mapped_column(
-        JSON, nullable=False, default=dict,
+        JSON,
+        nullable=False,
+        default=dict,
         comment="Entity count grouped by risk level",
     )
     top_risk_factors: Mapped[list[str]] = mapped_column(
-        JSON, nullable=False, default=list,
+        JSON,
+        nullable=False,
+        default=list,
         comment="Top risk factor descriptions",
     )
     recent_changes: Mapped[list[str]] = mapped_column(
-        JSON, nullable=False, default=list,
+        JSON,
+        nullable=False,
+        default=list,
         comment="Notable recent changes",
     )
 
@@ -184,40 +220,52 @@ class DashboardActivityModel(Base, TimestampMixin):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
-        GUID, primary_key=True, default=uuid.uuid4,
+        GUID,
+        primary_key=True,
+        default=uuid.uuid4,
         comment="Activity entry identifier",
     )
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        GUID, nullable=False,
+        GUID,
+        nullable=False,
         comment="Owning tenant ID",
     )
     timestamp: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False,
-        default=lambda: datetime.now(timezone.utc),
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(UTC),
         comment="When the activity occurred",
     )
     activity_type: Mapped[str] = mapped_column(
-        String(100), nullable=False,
+        String(100),
+        nullable=False,
         comment="Activity type/category",
     )
     description: Mapped[str] = mapped_column(
-        Text, nullable=False,
+        Text,
+        nullable=False,
         comment="Human-readable activity description",
     )
-    user_id: Mapped[Optional[uuid.UUID]] = mapped_column(
-        GUID, nullable=True,
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID,
+        nullable=True,
         comment="User who performed the activity",
     )
-    entity_id: Mapped[Optional[str]] = mapped_column(
-        String(100), nullable=True,
+    entity_id: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
         comment="Related entity identifier",
     )
     severity: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="info",
+        String(20),
+        nullable=False,
+        default="info",
         comment="Severity level (info, warning, critical)",
     )
     metadata: Mapped[dict[str, Any]] = mapped_column(
-        JSON, nullable=False, default=dict,
+        JSON,
+        nullable=False,
+        default=dict,
         comment="Additional structured activity data",
     )
 

@@ -8,8 +8,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from regulaforge.document_intelligence.domain.enums import ElementCategory
-from regulaforge.document_intelligence.domain.models import BoundingBox, DocumentElement, PageLayout
+from regulaforge.document_intelligence.domain.models import PageLayout
 
 
 @dataclass
@@ -25,7 +24,9 @@ class LayoutAnalyzer(ABC):
     """Interface for layout analysis backends."""
 
     @abstractmethod
-    async def analyze_page(self, image_path: Path, page_number: int = 1, **kwargs: object) -> PageLayout:
+    async def analyze_page(
+        self, image_path: Path, page_number: int = 1, **kwargs: object
+    ) -> PageLayout:
         """Analyse the layout of a single page image.
 
         Args:

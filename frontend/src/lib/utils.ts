@@ -48,16 +48,22 @@ export function formatBytes(bytes: number): string {
 
 export function getStatusColor(status: string): string {
   const colors: Record<string, string> = {
-    active: "text-green-600 bg-green-50 dark:bg-green-950/30 dark:text-green-400",
-    draft: "text-yellow-600 bg-yellow-50 dark:bg-yellow-950/30 dark:text-yellow-400",
-    completed: "text-blue-600 bg-blue-50 dark:bg-blue-950/30 dark:text-blue-400",
+    active:
+      "text-green-600 bg-green-50 dark:bg-green-950/30 dark:text-green-400",
+    draft:
+      "text-yellow-600 bg-yellow-50 dark:bg-yellow-950/30 dark:text-yellow-400",
+    completed:
+      "text-blue-600 bg-blue-50 dark:bg-blue-950/30 dark:text-blue-400",
     failed: "text-red-600 bg-red-50 dark:bg-red-950/30 dark:text-red-400",
     pending: "text-gray-600 bg-gray-50 dark:bg-gray-800 dark:text-gray-400",
-    in_progress: "text-indigo-600 bg-indigo-50 dark:bg-indigo-950/30 dark:text-indigo-400",
-    approved: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 dark:text-emerald-400",
+    in_progress:
+      "text-indigo-600 bg-indigo-50 dark:bg-indigo-950/30 dark:text-indigo-400",
+    approved:
+      "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 dark:text-emerald-400",
     cancelled: "text-gray-500 bg-gray-100 dark:bg-gray-800 dark:text-gray-500",
     repealed: "text-red-600 bg-red-50 dark:bg-red-950/30 dark:text-red-400",
-    superseded: "text-orange-600 bg-orange-50 dark:bg-orange-950/30 dark:text-orange-400",
+    superseded:
+      "text-orange-600 bg-orange-50 dark:bg-orange-950/30 dark:text-orange-400",
   };
   return colors[status] || colors.pending;
 }
@@ -65,7 +71,8 @@ export function getStatusColor(status: string): string {
 export function getRiskLevelColor(level: string): string {
   const colors: Record<string, string> = {
     low: "text-green-600 bg-green-50 dark:bg-green-950/30 dark:text-green-400",
-    medium: "text-yellow-600 bg-yellow-50 dark:bg-yellow-950/30 dark:text-yellow-400",
+    medium:
+      "text-yellow-600 bg-yellow-50 dark:bg-yellow-950/30 dark:text-yellow-400",
     high: "text-orange-600 bg-orange-50 dark:bg-orange-950/30 dark:text-orange-400",
     critical: "text-red-600 bg-red-50 dark:bg-red-950/30 dark:text-red-400",
   };

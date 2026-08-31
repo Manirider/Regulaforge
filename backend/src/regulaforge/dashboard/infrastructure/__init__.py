@@ -17,11 +17,11 @@ from regulaforge.dashboard.infrastructure.repository import (
 )
 
 __all__ = [
-    "DashboardConfigModel",
     "ComplianceSnapshotModel",
-    "DashboardActivityModel",
-    "DashboardConfigRepository",
     "ComplianceSnapshotRepository",
+    "DashboardActivityModel",
     "DashboardActivityRepository",
     "DashboardCache",
+    "DashboardConfigModel",
+    "DashboardConfigRepository",
 ]

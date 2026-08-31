@@ -14,14 +14,13 @@ import sys
 import traceback
 import uuid
 from contextvars import ContextVar
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 
 from pydantic import BaseModel
 from pythonjsonlogger import jsonlogger
 
 from regulaforge.config.settings import settings
-
 
 # ─── Context variable for correlation ID (async-safe) ───────────────────
 
@@ -51,12 +50,12 @@ SENSITIVE_FIELD_NAMES = {
 import re as _re
 
 _SENSITIVE_REGEX: list[tuple[_re.Pattern[str], str]] = [
-    (_re.compile(r"\b\d{3}-\d{2}-\d{4}\b"), "***-**-****"),                     # SSN
-    (_re.compile(r"\b(?:\d[ -]*?){13,16}\b"), "****-****-****-****"),           # credit card
+    (_re.compile(r"\b\d{3}-\d{2}-\d{4}\b"), "***-**-****"),  # SSN
+    (_re.compile(r"\b(?:\d[ -]*?){13,16}\b"), "****-****-****-****"),  # credit card
     (_re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"), "***@***.***"),  # email
-    (_re.compile(r"\b\+?1?\d{10,15}\b"), "***-***-****"),                       # phone
-    (_re.compile(r"Bearer\s+[A-Za-z0-9._-]+", _re.IGNORECASE), "Bearer ***"),   # Bearer token
-    (_re.compile(r"JWT\s+[A-Za-z0-9._-]+", _re.IGNORECASE), "JWT ***"),         # JWT
+    (_re.compile(r"\b\+?1?\d{10,15}\b"), "***-***-****"),  # phone
+    (_re.compile(r"Bearer\s+[A-Za-z0-9._-]+", _re.IGNORECASE), "Bearer ***"),  # Bearer token
+    (_re.compile(r"JWT\s+[A-Za-z0-9._-]+", _re.IGNORECASE), "JWT ***"),  # JWT
 ]
 
 
@@ -68,16 +67,16 @@ class LogConfig:
     ``None`` values defer to the global ``settings`` instance.
     """
 
-    level: Optional[str] = None
-    use_json: Optional[bool] = None
-    correlation_id: Optional[str] = None
+    level: str | None = None
+    use_json: bool | None = None
+    correlation_id: str | None = None
 
 
 class CorrelationIdFilter(logging.Filter):
     """Adds/reads a correlation ID from a context variable (async-safe)."""
 
     @staticmethod
-    def set_correlation_id(cid: Optional[str] = None) -> str:
+    def set_correlation_id(cid: str | None = None) -> str:
         value = cid or str(uuid.uuid4())
         _correlation_id.set(value)
         return value
@@ -122,13 +121,13 @@ class StructuredLogRecord(BaseModel):
         StructuredLogRecord(event="user.login", user_id="abc-123")
     """
 
-    event: Optional[str] = None
-    user_id: Optional[str] = None
-    tenant_id: Optional[str] = None
-    resource_type: Optional[str] = None
-    resource_id: Optional[str] = None
-    duration_ms: Optional[float] = None
-    status_code: Optional[int] = None
+    event: str | None = None
+    user_id: str | None = None
+    tenant_id: str | None = None
+    resource_type: str | None = None
+    resource_id: str | None = None
+    duration_ms: float | None = None
+    status_code: int | None = None
 
 
 class CustomJsonFormatter(jsonlogger.JsonFormatter):
@@ -142,7 +141,7 @@ class CustomJsonFormatter(jsonlogger.JsonFormatter):
     ) -> None:
         super().add_fields(log_record, record, message_dict)
 
-        log_record["timestamp"] = datetime.now(timezone.utc).isoformat()
+        log_record["timestamp"] = datetime.now(UTC).isoformat()
         log_record["level"] = record.levelname
         log_record["logger"] = record.name
         log_record["module"] = record.module
@@ -161,16 +160,14 @@ class CustomJsonFormatter(jsonlogger.JsonFormatter):
             log_record["exception"] = {
                 "type": exc_type.__name__,
                 "message": str(exc_value),
-                "traceback": (
-                    "".join(traceback.format_tb(exc_tb)) if exc_tb else None
-                ),
+                "traceback": ("".join(traceback.format_tb(exc_tb)) if exc_tb else None),
             }
 
         log_record.pop("exc_info", None)
         log_record.pop("exc_text", None)
 
 
-def configure_logging(config: Optional[LogConfig] = None) -> None:
+def configure_logging(config: LogConfig | None = None) -> None:
     """Configure application-wide logging with structured JSON output.
 
     Sets up:
@@ -200,10 +197,7 @@ def configure_logging(config: Optional[LogConfig] = None) -> None:
         "formatters": {
             "json": {
                 "()": CustomJsonFormatter,
-                "format": (
-                    "%(message)s %(level)s %(name)s "
-                    "%(module)s %(funcName)s"
-                ),
+                "format": ("%(message)s %(level)s %(name)s %(module)s %(funcName)s"),
             },
             "standard": {
                 "format": (
@@ -264,7 +258,7 @@ def configure_logging(config: Optional[LogConfig] = None) -> None:
 
 def get_logger(
     name: str,
-    extra_fields: Optional[dict[str, Any]] = None,
+    extra_fields: dict[str, Any] | None = None,
 ) -> logging.Logger:
     """Get a configured logger instance for the given module name.
 
@@ -282,10 +276,10 @@ def get_logger(
 
 
 __all__ = [
-    "configure_logging",
-    "get_logger",
     "CorrelationIdFilter",
+    "LogConfig",
     "SensitiveDataFilter",
     "StructuredLogRecord",
-    "LogConfig",
+    "configure_logging",
+    "get_logger",
 ]

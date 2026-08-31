@@ -8,8 +8,8 @@ ML models are unavailable.
 from __future__ import annotations
 
 import contextlib
-from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID, uuid4
 
 from regulaforge.config.logging import get_logger
@@ -38,16 +38,14 @@ class RiskPredictor:
 
     def __init__(
         self,
-        ml_pipeline: Optional[Any] = None,
-        feature_store: Optional[Any] = None,
+        ml_pipeline: Any | None = None,
+        feature_store: Any | None = None,
     ) -> None:
         self._ml_pipeline = ml_pipeline
         self._feature_store = feature_store
         self._model_version: str = "rule_based_v1"
         if ml_pipeline is not None:
-            self._model_version = getattr(
-                ml_pipeline, "version", "ml_pipeline_v1"
-            )
+            self._model_version = getattr(ml_pipeline, "version", "ml_pipeline_v1")
         logger.info(
             "RiskPredictor initialized (model=%s)",
             self._model_version,
@@ -58,9 +56,7 @@ class RiskPredictor:
         return self._model_version
 
     def _ml_available(self) -> bool:
-        return self._ml_pipeline is not None and hasattr(
-            self._ml_pipeline, "predict"
-        )
+        return self._ml_pipeline is not None and hasattr(self._ml_pipeline, "predict")
 
     async def predict_entity_risk(
         self,
@@ -86,7 +82,9 @@ class RiskPredictor:
         except Exception as exc:
             logger.error(
                 "Entity risk prediction failed for %s: %s",
-                entity_id, exc, exc_info=True,
+                entity_id,
+                exc,
+                exc_info=True,
             )
             return self._fallback_prediction(entity_id)
 
@@ -133,12 +131,8 @@ class RiskPredictor:
             )
             return summary
         except Exception as exc:
-            logger.error(
-                "Portfolio risk prediction failed: %s", exc, exc_info=True
-            )
-            raise RuntimeError(
-                f"Portfolio risk prediction failed: {exc}"
-            ) from exc
+            logger.error("Portfolio risk prediction failed: %s", exc, exc_info=True)
+            raise RuntimeError(f"Portfolio risk prediction failed: {exc}") from exc
 
     async def get_risk_trend(
         self,
@@ -155,29 +149,23 @@ class RiskPredictor:
             A RiskTrend with historical data, trend direction, and forecast.
         """
         try:
-            datetime.now(timezone.utc)
+            datetime.now(UTC)
 
             # Build synthetic historical data from feature store if available
             historical_data: list[dict[str, Any]] = []
             if self._feature_store is not None:
                 with contextlib.suppress(Exception):
-                    historical_data = await self._fetch_trend_data(
-                        entity_id, lookback_days
-                    )
+                    historical_data = await self._fetch_trend_data(entity_id, lookback_days)
 
             if not historical_data:
-                historical_data = self._generate_sample_history(
-                    entity_id, lookback_days
-                )
+                historical_data = self._generate_sample_history(entity_id, lookback_days)
 
             scores = [entry["score"] for entry in historical_data if "score" in entry]
             avg_score = mean(scores) if scores else 50.0
             volatility = self._compute_volatility(scores) if len(scores) > 1 else 0.0
             direction = self._determine_trend(scores) if len(scores) > 1 else "stable"
 
-            forecast = self._generate_forecast(
-                scores, avg_score, volatility, days_forward=30
-            )
+            forecast = self._generate_forecast(scores, avg_score, volatility, days_forward=30)
 
             trend = RiskTrend(
                 entity_id=entity_id,
@@ -190,13 +178,17 @@ class RiskPredictor:
 
             logger.debug(
                 "Risk trend computed for %s: direction=%s volatility=%.4f",
-                entity_id, direction, volatility,
+                entity_id,
+                direction,
+                volatility,
             )
             return trend
         except Exception as exc:
             logger.error(
                 "Risk trend analysis failed for %s: %s",
-                entity_id, exc, exc_info=True,
+                entity_id,
+                exc,
+                exc_info=True,
             )
             raise RuntimeError(f"Risk trend analysis failed: {exc}") from exc
 
@@ -220,21 +212,18 @@ class RiskPredictor:
 
             logger.debug(
                 "Emerging risk scan completed for tenant %s: %d alerts",
-                tenant_id, len(emerging_risks),
+                tenant_id,
+                len(emerging_risks),
             )
             return emerging_risks
         except Exception as exc:
-            logger.error(
-                "Emerging risk identification failed: %s", exc, exc_info=True
-            )
-            raise RuntimeError(
-                f"Emerging risk identification failed: {exc}"
-            ) from exc
+            logger.error("Emerging risk identification failed: %s", exc, exc_info=True)
+            raise RuntimeError(f"Emerging risk identification failed: {exc}") from exc
 
     async def compare_peers(
         self,
         entity_id: UUID,
-        peer_group: Optional[list[UUID]] = None,
+        peer_group: list[UUID] | None = None,
     ) -> dict[str, Any]:
         """Compare an entity's risk profile against its peers.
 
@@ -256,7 +245,7 @@ class RiskPredictor:
                 "percentile_rank": 50.0,
                 "peer_scores": [],
                 "key_differentiators": [],
-                "comparison_date": datetime.now(timezone.utc).isoformat(),
+                "comparison_date": datetime.now(UTC).isoformat(),
             }
 
             logger.debug("Peer comparison completed for %s", entity_id)
@@ -264,7 +253,9 @@ class RiskPredictor:
         except Exception as exc:
             logger.error(
                 "Peer comparison failed for %s: %s",
-                entity_id, exc, exc_info=True,
+                entity_id,
+                exc,
+                exc_info=True,
             )
             raise RuntimeError(f"Peer comparison failed: {exc}") from exc
 
@@ -303,14 +294,15 @@ class RiskPredictor:
                 category_scores=features.get("category_scores", {}),
                 risk_level=self._score_to_level(score),
                 confidence_interval=(round(ci_lower, 2), round(ci_upper, 2)),
-                prediction_date=datetime.now(timezone.utc),
+                prediction_date=datetime.now(UTC),
                 model_version=self._model_version,
                 features_used=list(features.keys()),
             )
         except Exception as exc:
             logger.warning(
                 "ML prediction failed for %s, falling back: %s",
-                entity_id, exc,
+                entity_id,
+                exc,
             )
             return self._rule_based_predict(entity_id, features)
 
@@ -343,7 +335,7 @@ class RiskPredictor:
             category_scores=features.get("category_scores", {}),
             risk_level=self._score_to_level(predicted_score),
             confidence_interval=self._rule_based_ci(predicted_score),
-            prediction_date=datetime.now(timezone.utc),
+            prediction_date=datetime.now(UTC),
             model_version="rule_based_v1",
             features_used=list(features.keys()),
         )
@@ -357,7 +349,7 @@ class RiskPredictor:
             category_scores={},
             risk_level=RiskLevel.MEDIUM,
             confidence_interval=(30.0, 70.0),
-            prediction_date=datetime.now(timezone.utc),
+            prediction_date=datetime.now(UTC),
             model_version="fallback_v1",
             features_used=[],
         )
@@ -375,9 +367,7 @@ class RiskPredictor:
             logger.warning("Feature fetch failed for %s: %s", entity_id, exc)
             return {}
 
-    async def _fetch_portfolio_features(
-        self, tenant_id: UUID
-    ) -> dict[str, Any]:
+    async def _fetch_portfolio_features(self, tenant_id: UUID) -> dict[str, Any]:
         if self._feature_store is None:
             return {}
         try:
@@ -407,15 +397,17 @@ class RiskPredictor:
         _entity_id: UUID,
         lookback_days: int,
     ) -> list[dict[str, Any]]:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         history = []
         for i in range(lookback_days, 0, -1):
             day = now - timedelta(days=i)
-            history.append({
-                "date": day.isoformat(),
-                "score": 50.0,
-                "level": RiskLevel.MEDIUM.value,
-            })
+            history.append(
+                {
+                    "date": day.isoformat(),
+                    "score": 50.0,
+                    "level": RiskLevel.MEDIUM.value,
+                }
+            )
         return history
 
     def _generate_forecast(
@@ -425,7 +417,7 @@ class RiskPredictor:
         volatility: float,
         days_forward: int = 30,
     ) -> list[dict[str, Any]]:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         forecast = []
         for i in range(1, days_forward + 1):
             day = now + timedelta(days=i)
@@ -434,11 +426,13 @@ class RiskPredictor:
             margin = volatility * 100.0 * 1.96
             lower = max(0.0, predicted - margin)
             upper = min(100.0, predicted + margin)
-            forecast.append({
-                "date": day.isoformat(),
-                "predicted_score": round(predicted, 2),
-                "confidence_interval": [round(lower, 2), round(upper, 2)],
-            })
+            forecast.append(
+                {
+                    "date": day.isoformat(),
+                    "predicted_score": round(predicted, 2),
+                    "confidence_interval": [round(lower, 2), round(upper, 2)],
+                }
+            )
         return forecast
 
     @staticmethod
@@ -447,6 +441,7 @@ class RiskPredictor:
             return 0.0
         try:
             from statistics import stdev
+
             return stdev(scores) / 100.0
         except (ValueError, ZeroDivisionError):
             return 0.0
@@ -455,8 +450,8 @@ class RiskPredictor:
     def _determine_trend(scores: list[float]) -> str:
         if len(scores) < 2:
             return "stable"
-        recent = scores[-min(7, len(scores)):]
-        earlier = scores[:len(scores) - len(recent)]
+        recent = scores[-min(7, len(scores)) :]
+        earlier = scores[: len(scores) - len(recent)]
         if not earlier:
             return "stable"
         recent_avg = sum(recent) / len(recent)
@@ -471,7 +466,7 @@ class RiskPredictor:
     @staticmethod
     def _detect_seasonality(
         scores: list[float],
-    ) -> Optional[dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         if len(scores) < 30:
             return None
         return {

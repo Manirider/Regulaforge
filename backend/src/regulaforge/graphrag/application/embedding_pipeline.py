@@ -31,18 +31,20 @@ class EmbeddingPipeline:
 
             points = []
             for j, chunk in enumerate(batch):
-                points.append({
-                    "id": chunk.id,
-                    "vector": vectors[j],
-                    "payload": {
-                        "document_id": chunk.document_id,
-                        "chunk_index": chunk.chunk_index,
-                        "page_number": chunk.page_number,
-                        "heading": chunk.heading,
-                        "text": chunk.text[:500],
-                        "type": "chunk",
-                    },
-                })
+                points.append(
+                    {
+                        "id": chunk.id,
+                        "vector": vectors[j],
+                        "payload": {
+                            "document_id": chunk.document_id,
+                            "chunk_index": chunk.chunk_index,
+                            "page_number": chunk.page_number,
+                            "heading": chunk.heading,
+                            "text": chunk.text[:500],
+                            "type": "chunk",
+                        },
+                    }
+                )
 
             await self.qdrant.upsert_points(points)
             total += len(batch)
@@ -62,16 +64,18 @@ class EmbeddingPipeline:
 
             points = []
             for j, entity in enumerate(batch):
-                points.append({
-                    "id": entity.id,
-                    "vector": vectors[j],
-                    "payload": {
-                        "name": entity.name,
-                        "category": entity.category.value,
-                        "description": entity.description,
-                        "type": "entity",
-                    },
-                })
+                points.append(
+                    {
+                        "id": entity.id,
+                        "vector": vectors[j],
+                        "payload": {
+                            "name": entity.name,
+                            "category": entity.category.value,
+                            "description": entity.description,
+                            "type": "entity",
+                        },
+                    }
+                )
 
             await self.qdrant.upsert_points(points)
             total += len(batch)

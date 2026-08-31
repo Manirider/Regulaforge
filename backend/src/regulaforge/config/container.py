@@ -15,11 +15,13 @@ Usage::
     # Resolve
     repo = await container.resolve(IRepository)
 
+
     # FastAPI integration
     @app.get("/items")
     async def list_items(c: Container = Depends(get_container)):
         repo = await c.resolve(IRepository)
         ...
+
 
     # Scoped lifetime (per-request)
     async with container.create_scope() as scope:
@@ -38,7 +40,7 @@ import logging
 import threading
 from collections.abc import Awaitable, Callable
 from enum import Enum, auto
-from typing import Any, Optional, TypeVar, get_type_hints
+from typing import Any, TypeVar, get_type_hints
 
 T = TypeVar("T")
 
@@ -62,18 +64,18 @@ class _Registration:
     """Internal registration record."""
 
     __slots__ = (
-        "interface",
-        "implementation",
         "factory",
-        "lifetime",
+        "implementation",
         "instance",
+        "interface",
+        "lifetime",
     )
 
     def __init__(
         self,
         interface: type,
-        implementation: Optional[type] = None,
-        factory: Optional[Callable[..., Any]] = None,
+        implementation: type | None = None,
+        factory: Callable[..., Any] | None = None,
         lifetime: Lifetime = Lifetime.TRANSIENT,
     ) -> None:
         self.interface = interface
@@ -95,7 +97,7 @@ class Container:
     Thread-safe for registration; async-safe for resolution.
     """
 
-    def __init__(self, parent: Optional[Container] = None) -> None:
+    def __init__(self, parent: Container | None = None) -> None:
         self._registrations: dict[type, _Registration] = {}
         self._overrides: dict[type, _Registration] = {}
         self._scoped_instances: dict[type, Any] = {}
@@ -238,9 +240,7 @@ class Container:
                     lifetime=Lifetime.TRANSIENT,
                 )
             else:
-                raise ValueError(
-                    "override() requires implementation, instance, or factory"
-                )
+                raise ValueError("override() requires implementation, instance, or factory")
             self._overrides[interface] = reg
         return self
 
@@ -347,8 +347,7 @@ class Container:
             return await self._auto_wire(reg.implementation)
 
         raise RuntimeError(
-            f"Registration for {reg.interface.__name__} has no "
-            f"implementation or factory"
+            f"Registration for {reg.interface.__name__} has no implementation or factory"
         )
 
     async def _auto_wire(self, cls: type[T]) -> T:
@@ -392,8 +391,7 @@ class Container:
                 if param.default is not inspect.Parameter.empty:
                     continue
                 raise TypeError(
-                    f"Cannot auto-wire primitive parameter '{param_name}' "
-                    f"of {cls.__name__}"
+                    f"Cannot auto-wire primitive parameter '{param_name}' of {cls.__name__}"
                 )
 
             # Handle Optional[X] — extract inner type
@@ -408,15 +406,13 @@ class Container:
                         if param.default is not inspect.Parameter.empty:
                             continue
                         raise TypeError(
-                            f"Cannot auto-wire Union parameter '{param_name}' "
-                            f"of {cls.__name__}"
+                            f"Cannot auto-wire Union parameter '{param_name}' of {cls.__name__}"
                         )
                 else:
                     if param.default is not inspect.Parameter.empty:
                         continue
                     raise TypeError(
-                        f"Cannot auto-wire generic parameter '{param_name}' "
-                        f"of {cls.__name__}"
+                        f"Cannot auto-wire generic parameter '{param_name}' of {cls.__name__}"
                     )
 
             # Try to resolve from container
@@ -477,7 +473,7 @@ class _ContainerScope:
 
     def __init__(self, parent: Container) -> None:
         self._parent = parent
-        self._scope: Optional[Container] = None
+        self._scope: Container | None = None
 
     async def __aenter__(self) -> Container:
         self._scope = Container(parent=self._parent)
@@ -513,7 +509,7 @@ class _ContainerScope:
 
 # ─── Global container and FastAPI integration ────────────────────────────
 
-_global_container: Optional[Container] = None
+_global_container: Container | None = None
 _container_lock = threading.Lock()
 
 
@@ -560,7 +556,7 @@ async def get_container() -> Container:
 __all__ = [
     "Container",
     "Lifetime",
+    "get_container",
     "get_global_container",
     "set_global_container",
-    "get_container",
 ]

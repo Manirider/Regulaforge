@@ -89,7 +89,9 @@ class ETLService:
             if duplicate_doc_id is not None and duplicate_doc_id != doc.id:
                 doc.mark_duplicate(duplicate_doc_id)
                 job.documents_duplicate += 1
-                logger.info("Duplicate doc %s (id: %s) based on content hash", doc.external_id, doc.id)
+                logger.info(
+                    "Duplicate doc %s (id: %s) based on content hash", doc.external_id, doc.id
+                )
             else:
                 fp = self._fp.create_fingerprint(doc, text)
                 await self._fp_repo.save(fp)

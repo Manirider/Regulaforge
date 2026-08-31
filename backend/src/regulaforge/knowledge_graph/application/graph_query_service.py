@@ -8,13 +8,14 @@ queries. All methods include validation, logging, and error handling.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.config.logging import get_logger
 from regulaforge.knowledge_graph.domain.models import (
     GraphNodeType,
     GraphRelationshipType,
+    TemporalNode,
 )
 from regulaforge.knowledge_graph.domain.repository import (
     EntityNotFoundError,
@@ -60,10 +61,10 @@ class GraphQueryService:
     async def hybrid_search(
         self,
         query_text: str,
-        embedding: Optional[list[float]] = None,
-        filters: Optional[dict[str, Any]] = None,
+        embedding: list[float] | None = None,
+        filters: dict[str, Any] | None = None,
         top_k: int = 20,
-        as_of: Optional[datetime] = None,
+        as_of: datetime | None = None,
     ) -> list[dict[str, Any]]:
         """Perform hybrid (text + vector) search with temporal filtering.
 
@@ -83,17 +84,22 @@ class GraphQueryService:
         if not query_text or not query_text.strip():
             raise ValueError("query_text must be a non-empty string")
 
-        logger.info("Hybrid search", extra={
-            "query": query_text[:100],
-            "top_k": top_k,
-            "has_filters": filters is not None,
-        })
+        logger.info(
+            "Hybrid search",
+            extra={
+                "query": query_text[:100],
+                "top_k": top_k,
+                "has_filters": filters is not None,
+            },
+        )
 
         if embedding is None:
             try:
                 embedding = await self._embedding_service.generate_query_embedding(query_text)
             except Exception as e:
-                logger.warning("Failed to generate query embedding, falling back to text-only: %s", str(e))
+                logger.warning(
+                    "Failed to generate query embedding, falling back to text-only: %s", str(e)
+                )
 
         try:
             results = await self._query_repo.hybrid_search(
@@ -119,11 +125,13 @@ class GraphQueryService:
 
             explanation = self._build_search_explanation(node, score, query_text)
 
-            ranked.append({
-                "node": node.to_dict() if hasattr(node, "to_dict") else node,
-                "score": score,
-                "explanation": explanation,
-            })
+            ranked.append(
+                {
+                    "node": node.to_dict() if hasattr(node, "to_dict") else node,
+                    "score": score,
+                    "explanation": explanation,
+                }
+            )
 
         ranked.sort(key=lambda x: x["score"], reverse=True)
         logger.info("Hybrid search completed", extra={"result_count": len(ranked)})
@@ -148,11 +156,14 @@ class GraphQueryService:
         Raises:
             EntityNotFoundError: If the regulation is not found.
         """
-        logger.info("Traversing regulation chain", extra={
-            "regulation_id": str(regulation_id),
-            "direction": direction,
-            "max_depth": max_depth,
-        })
+        logger.info(
+            "Traversing regulation chain",
+            extra={
+                "regulation_id": str(regulation_id),
+                "direction": direction,
+                "max_depth": max_depth,
+            },
+        )
 
         node = await self._node_repo.get_by_id(regulation_id)
         if not node:
@@ -190,10 +201,13 @@ class GraphQueryService:
             "relationship_count": len(subgraph.get("relationships", [])),
         }
 
-        logger.info("Regulation chain traversal completed", extra={
-            "node_count": result["node_count"],
-            "rel_count": result["relationship_count"],
-        })
+        logger.info(
+            "Regulation chain traversal completed",
+            extra={
+                "node_count": result["node_count"],
+                "rel_count": result["relationship_count"],
+            },
+        )
         return result
 
     async def get_regulation_coverage(
@@ -210,10 +224,13 @@ class GraphQueryService:
         Returns:
             Dictionary with regulation coverage breakdown by category.
         """
-        logger.info("Getting regulation coverage", extra={
-            "entity_type": entity_type,
-            "jurisdiction": jurisdiction,
-        })
+        logger.info(
+            "Getting regulation coverage",
+            extra={
+                "entity_type": entity_type,
+                "jurisdiction": jurisdiction,
+            },
+        )
 
         try:
             regulations, total = await self._node_repo.get_by_type(
@@ -255,16 +272,19 @@ class GraphQueryService:
             "categories": sorted(coverage.items()),
         }
 
-        logger.info("Regulation coverage retrieved", extra={
-            "total": result["total_regulations"],
-            "categories": len(coverage),
-        })
+        logger.info(
+            "Regulation coverage retrieved",
+            extra={
+                "total": result["total_regulations"],
+                "categories": len(coverage),
+            },
+        )
         return result
 
     async def find_overlapping_obligations(
         self,
         entity_id: UUID,
-        regulations: Optional[list[UUID]] = None,
+        regulations: list[UUID] | None = None,
     ) -> list[dict[str, Any]]:
         """Find duplicate or near-duplicate obligations for an entity across regulations.
 
@@ -319,7 +339,9 @@ class GraphQueryService:
         overlaps: list[dict[str, Any]] = []
         seen_texts: dict[str, list[dict[str, Any]]] = {}
         for obl in obligations:
-            text = obl.get("properties", {}).get("text", "") or obl.get("properties", {}).get("title", "")
+            text = obl.get("properties", {}).get("text", "") or obl.get("properties", {}).get(
+                "title", ""
+            )
             key = text[:100].lower().strip()
             if key not in seen_texts:
                 seen_texts[key] = []
@@ -327,18 +349,25 @@ class GraphQueryService:
 
         for key, group in seen_texts.items():
             if len(group) > 1:
-                overlaps.append({
-                    "similar_text": key,
-                    "obligations": group,
-                    "count": len(group),
-                    "score": 1.0 - (len(key) / max(len(k) for k in seen_texts)) if seen_texts else 0.0,
-                })
+                overlaps.append(
+                    {
+                        "similar_text": key,
+                        "obligations": group,
+                        "count": len(group),
+                        "score": 1.0 - (len(key) / max(len(k) for k in seen_texts))
+                        if seen_texts
+                        else 0.0,
+                    }
+                )
 
         overlaps.sort(key=lambda x: x["count"], reverse=True)
-        logger.info("Overlapping obligations found", extra={
-            "entity_id": str(entity_id),
-            "overlap_groups": len(overlaps),
-        })
+        logger.info(
+            "Overlapping obligations found",
+            extra={
+                "entity_id": str(entity_id),
+                "overlap_groups": len(overlaps),
+            },
+        )
         return overlaps
 
     async def get_impact_analysis(
@@ -397,11 +426,14 @@ class GraphQueryService:
             "version_count": len(evolution.get("versions", [])),
         }
 
-        logger.info("Impact analysis completed", extra={
-            "regulation_code": regulation_code,
-            "entity_count": report["entity_count"],
-            "obligation_count": report["obligation_count"],
-        })
+        logger.info(
+            "Impact analysis completed",
+            extra={
+                "regulation_code": regulation_code,
+                "entity_count": report["entity_count"],
+                "obligation_count": report["obligation_count"],
+            },
+        )
         return report
 
     async def semantic_query(
@@ -431,8 +463,12 @@ class GraphQueryService:
         query_type = "search"
 
         jurisdiction_map = {
-            "rbi": "RBI", "sebi": "SEBI", "irdai": "IRDAI",
-            "reserve bank": "RBI", "securities": "SEBI", "insurance": "IRDAI",
+            "rbi": "RBI",
+            "sebi": "SEBI",
+            "irdai": "IRDAI",
+            "reserve bank": "RBI",
+            "securities": "SEBI",
+            "insurance": "IRDAI",
         }
         for keyword, jurs in jurisdiction_map.items():
             if keyword in nlq_lower:
@@ -440,9 +476,12 @@ class GraphQueryService:
                 break
 
         category_map = {
-            "aml": "anti_money_laundering", "kyc": "know_your_customer",
-            "data protection": "data_protection", "privacy": "privacy",
-            "cyber": "cybersecurity", "corporate governance": "corporate_governance",
+            "aml": "anti_money_laundering",
+            "kyc": "know_your_customer",
+            "data protection": "data_protection",
+            "privacy": "privacy",
+            "cyber": "cybersecurity",
+            "corporate governance": "corporate_governance",
         }
         for keyword, cat in category_map.items():
             if keyword in nlq_lower:
@@ -469,7 +508,9 @@ class GraphQueryService:
             query_type = "overlap"
 
         try:
-            embedding = await self._embedding_service.generate_query_embedding(natural_language_query)
+            embedding = await self._embedding_service.generate_query_embedding(
+                natural_language_query
+            )
         except Exception as e:
             logger.warning("Failed to generate embedding for semantic query: %s", str(e))
             embedding = None
@@ -496,10 +537,13 @@ class GraphQueryService:
             "result_count": len(search_results),
         }
 
-        logger.info("Semantic query completed", extra={
-            "query_type": query_type,
-            "result_count": result["result_count"],
-        })
+        logger.info(
+            "Semantic query completed",
+            extra={
+                "query_type": query_type,
+                "result_count": result["result_count"],
+            },
+        )
         return result
 
     async def get_regulation_impact(
@@ -517,7 +561,10 @@ class GraphQueryService:
         Raises:
             EntityNotFoundError: If the regulation is not found.
         """
-        logger.info("Getting regulation impact (via query service)", extra={"regulation_id": str(regulation_id)})
+        logger.info(
+            "Getting regulation impact (via query service)",
+            extra={"regulation_id": str(regulation_id)},
+        )
 
         regulation = await self._node_repo.get_by_id(regulation_id)
         if not regulation:
@@ -538,7 +585,9 @@ class GraphQueryService:
 
         for node_data in neighborhood.get("nodes", []):
             node = node_data if isinstance(node_data, dict) else node_data.to_dict()
-            node_type = node.get("node_type", "") if isinstance(node, dict) else node.node_type.value
+            node_type = (
+                node.get("node_type", "") if isinstance(node, dict) else node.node_type.value
+            )
             if node_type == GraphNodeType.ENTITY.value:
                 entities.append(node)
             elif node_type == GraphNodeType.OBLIGATION.value:
@@ -568,11 +617,20 @@ class GraphQueryService:
         Returns:
             Dictionary with version history and amendment chain.
         """
-        logger.info("Getting temporal evolution (via query service)", extra={"regulation_code": regulation_code})
+        logger.info(
+            "Getting temporal evolution (via query service)",
+            extra={"regulation_code": regulation_code},
+        )
 
         regulation = await self._find_regulation_by_code(regulation_code)
         if not regulation:
-            return {"regulation_code": regulation_code, "versions": [], "amendments": [], "version_count": 0, "amendment_count": 0}
+            return {
+                "regulation_code": regulation_code,
+                "versions": [],
+                "amendments": [],
+                "version_count": 0,
+                "amendment_count": 0,
+            }
 
         reg_id = UUID(regulation.id) if isinstance(regulation.id, str) else regulation.id
 
@@ -588,7 +646,9 @@ class GraphQueryService:
         for version_node in version_nodes:
             try:
                 rels, _ = await self._rel_repo.get_by_source(
-                    source_id=UUID(version_node.id) if isinstance(version_node.id, str) else version_node.id,
+                    source_id=UUID(version_node.id)
+                    if isinstance(version_node.id, str)
+                    else version_node.id,
                     rel_type=GraphRelationshipType.AMENDS,
                     page=1,
                     page_size=50,
@@ -620,7 +680,10 @@ class GraphQueryService:
         Raises:
             EntityNotFoundError: If the regulation is not found.
         """
-        logger.info("Finding affected entities (via query service)", extra={"regulation_id": str(regulation_id)})
+        logger.info(
+            "Finding affected entities (via query service)",
+            extra={"regulation_id": str(regulation_id)},
+        )
 
         regulation = await self._node_repo.get_by_id(regulation_id)
         if not regulation:
@@ -648,7 +711,7 @@ class GraphQueryService:
 
         return entities
 
-    async def _find_regulation_by_code(self, code: str) -> Optional[TemporalNode]:
+    async def _find_regulation_by_code(self, code: str) -> TemporalNode | None:
         try:
             nodes, _ = await self._node_repo.get_by_type(
                 GraphNodeType.REGULATION,

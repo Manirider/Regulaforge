@@ -5,8 +5,8 @@ association, and account security features including lockout.
 """
 
 import re
-from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 from regulaforge.config.constants import (
@@ -35,14 +35,14 @@ class User(DomainEntity):
         self,
         email: str,
         username: str,
-        password_hash: Optional[str] = None,
-        full_name: Optional[str] = None,
-        tenant_id: Optional[UUID] = None,
+        password_hash: str | None = None,
+        full_name: str | None = None,
+        tenant_id: UUID | None = None,
         is_active: bool = True,
         is_superuser: bool = False,
-        last_login_at: Optional[datetime] = None,
+        last_login_at: datetime | None = None,
         failed_login_attempts: int = 0,
-        locked_until: Optional[datetime] = None,
+        locked_until: datetime | None = None,
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
@@ -51,14 +51,14 @@ class User(DomainEntity):
 
         self._email: str = email.lower().strip()
         self._username: str = username.strip()
-        self._password_hash: Optional[str] = password_hash
-        self._full_name: Optional[str] = full_name.strip() if full_name else None
-        self._tenant_id: Optional[UUID] = tenant_id
+        self._password_hash: str | None = password_hash
+        self._full_name: str | None = full_name.strip() if full_name else None
+        self._tenant_id: UUID | None = tenant_id
         self._is_active: bool = is_active
         self._is_superuser: bool = is_superuser
-        self._last_login_at: Optional[datetime] = last_login_at
+        self._last_login_at: datetime | None = last_login_at
         self._failed_login_attempts: int = failed_login_attempts
-        self._locked_until: Optional[datetime] = locked_until
+        self._locked_until: datetime | None = locked_until
 
     @staticmethod
     def _validate_email(email: str) -> None:
@@ -87,20 +87,18 @@ class User(DomainEntity):
             ValueError: If the password does not meet policy requirements.
         """
         if len(password) < MIN_PASSWORD_LENGTH:
-            raise ValueError(
-                f"Password must be at least {MIN_PASSWORD_LENGTH} characters"
-            )
+            raise ValueError(f"Password must be at least {MIN_PASSWORD_LENGTH} characters")
         if len(password) > MAX_PASSWORD_LENGTH:
-            raise ValueError(
-                f"Password must not exceed {MAX_PASSWORD_LENGTH} characters"
-            )
+            raise ValueError(f"Password must not exceed {MAX_PASSWORD_LENGTH} characters")
         if PASSWORD_REQUIRE_UPPERCASE and not any(c.isupper() for c in password):
             raise ValueError("Password must contain at least one uppercase letter")
         if PASSWORD_REQUIRE_LOWERCASE and not any(c.islower() for c in password):
             raise ValueError("Password must contain at least one lowercase letter")
         if PASSWORD_REQUIRE_DIGIT and not any(c.isdigit() for c in password):
             raise ValueError("Password must contain at least one digit")
-        if PASSWORD_REQUIRE_SPECIAL and not re.search(r"[!@#$%^&*(),.?\":{}|<>_\-+=\[\]\\;'`~/]", password):
+        if PASSWORD_REQUIRE_SPECIAL and not re.search(
+            r"[!@#$%^&*(),.?\":{}|<>_\-+=\[\]\\;'`~/]", password
+        ):
             raise ValueError("Password must contain at least one special character")
 
     @property
@@ -112,15 +110,15 @@ class User(DomainEntity):
         return self._username
 
     @property
-    def password_hash(self) -> Optional[str]:
+    def password_hash(self) -> str | None:
         return self._password_hash
 
     @property
-    def full_name(self) -> Optional[str]:
+    def full_name(self) -> str | None:
         return self._full_name
 
     @property
-    def tenant_id(self) -> Optional[UUID]:
+    def tenant_id(self) -> UUID | None:
         return self._tenant_id
 
     @property
@@ -132,7 +130,7 @@ class User(DomainEntity):
         return self._is_superuser
 
     @property
-    def last_login_at(self) -> Optional[datetime]:
+    def last_login_at(self) -> datetime | None:
         return self._last_login_at
 
     @property
@@ -140,7 +138,7 @@ class User(DomainEntity):
         return self._failed_login_attempts
 
     @property
-    def locked_until(self) -> Optional[datetime]:
+    def locked_until(self) -> datetime | None:
         return self._locked_until
 
     @property
@@ -148,9 +146,9 @@ class User(DomainEntity):
         """Check if the account is currently locked."""
         if self._locked_until is None:
             return False
-        return datetime.now(timezone.utc) < self._locked_until
+        return datetime.now(UTC) < self._locked_until
 
-    def set_password_hash(self, password_hash: str, by: Optional[UUID] = None) -> None:
+    def set_password_hash(self, password_hash: str, by: UUID | None = None) -> None:
         """Update the password hash and fire a password changed event."""
         if not password_hash:
             raise ValueError("Password hash must not be empty")
@@ -159,90 +157,96 @@ class User(DomainEntity):
 
         from regulaforge.domain.events.user import UserPasswordChanged
 
-        self.register_event(UserPasswordChanged(
-            user_id=self._id,
-            email=self._email,
-        ))
+        self.register_event(
+            UserPasswordChanged(
+                user_id=self._id,
+                email=self._email,
+            )
+        )
 
-    def record_login(self, by: Optional[UUID] = None) -> None:
+    def record_login(self, by: UUID | None = None) -> None:
         """Record a successful login and reset failed attempts."""
-        self._last_login_at = datetime.now(timezone.utc)
+        self._last_login_at = datetime.now(UTC)
         self._failed_login_attempts = 0
         self._locked_until = None
         self.mark_updated(by)
 
         from regulaforge.domain.events.user import UserLoggedIn
 
-        self.register_event(UserLoggedIn(
-            user_id=self._id,
-            email=self._email,
-        ))
+        self.register_event(
+            UserLoggedIn(
+                user_id=self._id,
+                email=self._email,
+            )
+        )
 
-    def record_failed_attempt(self, by: Optional[UUID] = None) -> None:
+    def record_failed_attempt(self, by: UUID | None = None) -> None:
         """Record a failed login attempt and lock if threshold exceeded."""
         self._failed_login_attempts += 1
         if self._failed_login_attempts >= MAX_FAILED_ATTEMPTS:
-            self._locked_until = datetime.now(timezone.utc) + timedelta(
-                minutes=LOCKOUT_DURATION_MINUTES
-            )
+            self._locked_until = datetime.now(UTC) + timedelta(minutes=LOCKOUT_DURATION_MINUTES)
             self.mark_updated(by)
 
             from regulaforge.domain.events.user import UserLocked
 
-            self.register_event(UserLocked(
-                user_id=self._id,
-                email=self._email,
-                failed_attempts=self._failed_login_attempts,
-                locked_until=self._locked_until,
-            ))
+            self.register_event(
+                UserLocked(
+                    user_id=self._id,
+                    email=self._email,
+                    failed_attempts=self._failed_login_attempts,
+                    locked_until=self._locked_until,
+                )
+            )
         else:
             self.mark_updated(by)
 
-    def lock(self, by: Optional[UUID] = None) -> None:
+    def lock(self, by: UUID | None = None) -> None:
         """Manually lock the user account."""
-        self._locked_until = datetime.now(timezone.utc) + timedelta(
-            minutes=LOCKOUT_DURATION_MINUTES
-        )
+        self._locked_until = datetime.now(UTC) + timedelta(minutes=LOCKOUT_DURATION_MINUTES)
         self.mark_updated(by)
 
         from regulaforge.domain.events.user import UserLocked
 
-        self.register_event(UserLocked(
-            user_id=self._id,
-            email=self._email,
-            failed_attempts=self._failed_login_attempts,
-            locked_until=self._locked_until,
-        ))
+        self.register_event(
+            UserLocked(
+                user_id=self._id,
+                email=self._email,
+                failed_attempts=self._failed_login_attempts,
+                locked_until=self._locked_until,
+            )
+        )
 
-    def unlock(self, by: Optional[UUID] = None) -> None:
+    def unlock(self, by: UUID | None = None) -> None:
         """Manually unlock the user account."""
         self._locked_until = None
         self._failed_login_attempts = 0
         self.mark_updated(by)
 
-    def activate(self, by: Optional[UUID] = None) -> None:
+    def activate(self, by: UUID | None = None) -> None:
         """Activate the user account."""
         self._is_active = True
         self.mark_updated(by)
 
-    def deactivate(self, by: Optional[UUID] = None) -> None:
+    def deactivate(self, by: UUID | None = None) -> None:
         """Deactivate the user account."""
         self._is_active = False
         self.mark_updated(by)
 
     def to_dict(self) -> dict[str, Any]:
         base = super().to_dict()
-        base.update({
-            "email": self._email,
-            "username": self._username,
-            "full_name": self._full_name,
-            "tenant_id": str(self._tenant_id) if self._tenant_id else None,
-            "is_active": self._is_active,
-            "is_superuser": self._is_superuser,
-            "last_login_at": self._last_login_at.isoformat() if self._last_login_at else None,
-            "failed_login_attempts": self._failed_login_attempts,
-            "locked_until": self._locked_until.isoformat() if self._locked_until else None,
-        })
+        base.update(
+            {
+                "email": self._email,
+                "username": self._username,
+                "full_name": self._full_name,
+                "tenant_id": str(self._tenant_id) if self._tenant_id else None,
+                "is_active": self._is_active,
+                "is_superuser": self._is_superuser,
+                "last_login_at": self._last_login_at.isoformat() if self._last_login_at else None,
+                "failed_login_attempts": self._failed_login_attempts,
+                "locked_until": self._locked_until.isoformat() if self._locked_until else None,
+            }
+        )
         return base
 
     def __repr__(self) -> str:

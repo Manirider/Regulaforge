@@ -10,6 +10,6 @@ from regulaforge.xai.infrastructure.visualization import ExplanationVisualizer
 
 __all__ = [
     "ExplanationModel",
-    "SqlAlchemyExplanationRepository",
     "ExplanationVisualizer",
+    "SqlAlchemyExplanationRepository",
 ]

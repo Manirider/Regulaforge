@@ -20,7 +20,6 @@ from fastapi import APIRouter, HTTPException, UploadFile
 logger = logging.getLogger(__name__)
 
 from regulaforge.document_intelligence.chunking.semantic_chunker import SentenceWindowChunker
-from regulaforge.document_intelligence.domain.enums import ProcessingStage
 from regulaforge.document_intelligence.extraction.clauses import RegexClauseDetector
 from regulaforge.document_intelligence.extraction.metadata import PdfMetadataExtractor
 from regulaforge.document_intelligence.extraction.ner import SpacyNerEngine
@@ -149,4 +148,3 @@ async def get_metrics() -> dict[str, object]:
 def create_document_intelligence_router() -> APIRouter:
     """Create and return the Document Intelligence API router."""
     return router
-

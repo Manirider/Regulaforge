@@ -6,8 +6,8 @@ accurate relevance scoring than embedding-based similarity alone.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any, Optional
+from dataclasses import dataclass
+from typing import Any
 
 from regulaforge.config.logging import get_logger
 
@@ -81,7 +81,7 @@ class CrossEncoderReranker:
         query: str,
         documents: list[RetrievedDocument],
         *,
-        top_k: Optional[int] = None,
+        top_k: int | None = None,
         return_scores: bool = True,
     ) -> list[RankedDocument]:
         """Rerank documents by cross-encoder relevance to the query.
@@ -107,7 +107,7 @@ class CrossEncoderReranker:
             raise RerankingError("Cross-encoder not available and fallback disabled")
 
         try:
-            pairs = [[query, doc.text[:self._max_length]] for doc in documents]
+            pairs = [[query, doc.text[: self._max_length]] for doc in documents]
             scores = self._model.predict(pairs, batch_size=self._batch_size)
 
             scored = [
@@ -131,7 +131,8 @@ class CrossEncoderReranker:
 
             logger.info(
                 "Reranked %d documents for query '%s'",
-                len(scored), query[:60],
+                len(scored),
+                query[:60],
             )
             return scored
 
@@ -145,7 +146,7 @@ class CrossEncoderReranker:
         self,
         query: str,
         documents: list[RetrievedDocument],
-        top_k: Optional[int],
+        top_k: int | None,
     ) -> list[RankedDocument]:
         scored = [
             RankedDocument(

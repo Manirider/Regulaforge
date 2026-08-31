@@ -7,8 +7,7 @@ production use — persists nothing across restarts.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 from uuid import UUID
 
 from regulaforge.ingestion.domain.models import (
@@ -51,11 +50,7 @@ class InMemoryDocumentRepository(DocumentRepository):
         return None
 
     async def get_by_content_hash(self, content_hash: str) -> list[RegulatoryDocument]:
-        return [
-            doc
-            for doc in self._store.values()
-            if doc.content_hash == content_hash
-        ]
+        return [doc for doc in self._store.values() if doc.content_hash == content_hash]
 
     async def list(
         self,
@@ -112,14 +107,10 @@ class InMemoryFingerprintRepository(FingerprintRepository):
     async def find_similar(
         self, content_hash: str, threshold: float = 0.95
     ) -> list[DocumentFingerprint]:
-        return [
-            fp for fp in self._store.values() if fp.content_hash == content_hash
-        ]
+        return [fp for fp in self._store.values() if fp.content_hash == content_hash]
 
     async def exists_by_file_hash(self, sha256: str) -> bool:
-        return any(
-            fp.file_hash_sha256 == sha256 for fp in self._store.values()
-        )
+        return any(fp.file_hash_sha256 == sha256 for fp in self._store.values())
 
 
 class InMemoryCrawlJobRepository(CrawlJobRepository):
@@ -147,28 +138,22 @@ class InMemoryCrawlJobRepository(CrawlJobRepository):
         total = len(jobs)
         return jobs[offset : offset + limit], total
 
-    async def get_last_successful_run(
-        self, source_type: CrawlSourceType
-    ) -> CrawlJob | None:
+    async def get_last_successful_run(self, source_type: CrawlSourceType) -> CrawlJob | None:
         matching = [
             j
             for j in self._store.values()
             if j.source_type == source_type and j.status == CrawlJobStatus.COMPLETED
         ]
         matching.sort(
-            key=lambda j: j.started_at or datetime.min.replace(tzinfo=timezone.utc),
+            key=lambda j: j.started_at or datetime.min.replace(tzinfo=UTC),
             reverse=True,
         )
         return matching[0] if matching else None
 
-    async def get_last_run(
-        self, source_type: CrawlSourceType
-    ) -> CrawlJob | None:
-        matching = [
-            j for j in self._store.values() if j.source_type == source_type
-        ]
+    async def get_last_run(self, source_type: CrawlSourceType) -> CrawlJob | None:
+        matching = [j for j in self._store.values() if j.source_type == source_type]
         matching.sort(
-            key=lambda j: j.started_at or datetime.min.replace(tzinfo=timezone.utc),
+            key=lambda j: j.started_at or datetime.min.replace(tzinfo=UTC),
             reverse=True,
         )
         return matching[0] if matching else None

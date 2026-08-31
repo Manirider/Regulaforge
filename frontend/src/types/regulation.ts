@@ -11,18 +11,10 @@ export type RegulationCategory =
   | "other";
 
 export type RegulationJurisdiction =
-  | "international"
-  | "national"
-  | "state"
-  | "regional"
-  | "local";
+  "international" | "national" | "state" | "regional" | "local";
 
 export type RegulationStatus =
-  | "draft"
-  | "active"
-  | "pending_repeal"
-  | "repealed"
-  | "superseded";
+  "draft" | "active" | "pending_repeal" | "repealed" | "superseded";
 
 export interface RegulationRequirement {
   code: string;

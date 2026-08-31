@@ -10,8 +10,8 @@ from __future__ import annotations
 import asyncio
 import logging
 from abc import ABC, abstractmethod
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 
 from regulaforge.agents.domain.events import AgentError, AgentHeartbeat
 from regulaforge.agents.domain.models import (
@@ -39,8 +39,8 @@ class BaseAgent(ABC):
         agent_type: AgentType,
         task_repository: AgentTaskRepository,
         event_publisher: EventPublisher,
-        llm_provider: Optional[LLMProvider] = None,
-        config: Optional[dict[str, Any]] = None,
+        llm_provider: LLMProvider | None = None,
+        config: dict[str, Any] | None = None,
     ) -> None:
         self._agent_type = agent_type
         self._task_repository = task_repository
@@ -142,7 +142,7 @@ class BaseAgent(ABC):
         return {
             "status": "acknowledged",
             "message_id": str(message.id),
-            "received_at": datetime.now(timezone.utc).isoformat(),
+            "received_at": datetime.now(UTC).isoformat(),
         }
 
     async def send_message(
@@ -196,7 +196,7 @@ class BaseAgent(ABC):
             "active_tasks": len(self._active_tasks),
             "max_concurrent": self._capability.max_concurrent_tasks,
             "uptime_seconds": 0,
-            "last_heartbeat": datetime.now(timezone.utc).isoformat(),
+            "last_heartbeat": datetime.now(UTC).isoformat(),
         }
 
         await self._event_publisher.publish(
@@ -228,7 +228,7 @@ class BaseAgent(ABC):
         Raises:
             RuntimeError: If all retry attempts fail.
         """
-        last_exception: Optional[Exception] = None
+        last_exception: Exception | None = None
 
         for attempt in range(max_retries + 1):
             try:
@@ -251,7 +251,7 @@ class BaseAgent(ABC):
                 )
 
                 if attempt < max_retries:
-                    delay = backoff_factor ** attempt
+                    delay = backoff_factor**attempt
                     self._logger.info("Retrying task %s in %.1fs", task.id, delay)
                     await asyncio.sleep(delay)
 
@@ -264,7 +264,7 @@ class BaseAgent(ABC):
         )
         raise RuntimeError(f"Task failed after {max_retries} retries: {error_msg}")
 
-    async def _report_error(self, error_message: str, task_id: Optional[str] = None) -> None:
+    async def _report_error(self, error_message: str, task_id: str | None = None) -> None:
         """Report an agent error to the event bus.
 
         Args:

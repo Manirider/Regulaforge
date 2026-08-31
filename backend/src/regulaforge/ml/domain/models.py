@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID, uuid4
 
 from regulaforge.ml.domain.enums import (
@@ -23,7 +23,7 @@ class Feature:
     feature_group: str = "default"
     source: str = "raw"
     nullable: bool = False
-    encoding: Optional[dict[str, Any]] = None
+    encoding: dict[str, Any] | None = None
 
 
 @dataclass
@@ -42,9 +42,9 @@ class HyperparameterSpace:
     name: str
     param_name: str
     param_type: str  # "int", "float", "categorical"
-    low: Optional[float] = None
-    high: Optional[float] = None
-    choices: Optional[list[Any]] = None
+    low: float | None = None
+    high: float | None = None
+    choices: list[Any] | None = None
     log: bool = False
 
 
@@ -59,7 +59,7 @@ class HyperparameterSuggestion:
 class ExperimentMetric:
     metric_type: MetricType
     value: float
-    std: Optional[float] = None
+    std: float | None = None
 
 
 @dataclass
@@ -74,9 +74,9 @@ class Experiment:
     best_params: dict[str, Any] = field(default_factory=dict)
     n_trials: int = 0
     status: str = "pending"
-    mlflow_run_id: Optional[str] = None
+    mlflow_run_id: str | None = None
     created_at: datetime = field(default_factory=datetime.utcnow)
-    completed_at: Optional[datetime] = None
+    completed_at: datetime | None = None
 
 
 @dataclass
@@ -97,10 +97,10 @@ class EvaluationResult:
     f1_score: float = 0.0
     auc_roc: float = 0.0
     log_loss: float = 0.0
-    confusion_matrix: Optional[list[list[int]]] = None
-    classification_report: Optional[dict[str, Any]] = None
-    per_class_metrics: Optional[dict[str, dict[str, float]]] = None
-    threshold_metrics: Optional[dict[str, list[float]]] = None
+    confusion_matrix: list[list[int]] | None = None
+    classification_report: dict[str, Any] | None = None
+    per_class_metrics: dict[str, dict[str, float]] | None = None
+    threshold_metrics: dict[str, list[float]] | None = None
     additional_metrics: dict[str, float] = field(default_factory=dict)
 
 
@@ -112,23 +112,23 @@ class ModelArtifact:
     task_type: TaskType = TaskType.RISK_CLASSIFICATION
     version: int = 1
     status: ModelStatus = ModelStatus.STAGING
-    mlflow_run_id: Optional[str] = None
-    mlflow_model_uri: Optional[str] = None
-    feature_set_id: Optional[UUID] = None
+    mlflow_run_id: str | None = None
+    mlflow_model_uri: str | None = None
+    feature_set_id: UUID | None = None
     hyperparameters: dict[str, Any] = field(default_factory=dict)
     metrics: dict[str, float] = field(default_factory=dict)
-    feature_importance: Optional[dict[str, float]] = None
+    feature_importance: dict[str, float] | None = None
     training_duration_seconds: float = 0.0
     training_date: datetime = field(default_factory=datetime.utcnow)
-    dataset_hash: Optional[str] = None
-    experiment_id: Optional[UUID] = None
+    dataset_hash: str | None = None
+    experiment_id: UUID | None = None
     tags: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
 class SHAPExplanation:
     feature_names: list[str] = field(default_factory=list)
-    shap_values: Optional[list[list[float]]] = None
+    shap_values: list[list[float]] | None = None
     base_value: float = 0.0
     expected_value: float = 0.0
     feature_importance: dict[str, float] = field(default_factory=dict)
@@ -151,8 +151,8 @@ class DriftReport:
     drift_score: float
     p_value: float
     status: DriftStatus
-    reference_stats: Optional[dict[str, float]] = None
-    current_stats: Optional[dict[str, float]] = None
+    reference_stats: dict[str, float] | None = None
+    current_stats: dict[str, float] | None = None
 
 
 @dataclass
@@ -177,10 +177,10 @@ class RetrainingJob:
     model_id: UUID = field(default_factory=uuid4)
     trigger_reason: str = "scheduled"
     status: str = "pending"
-    new_model_id: Optional[UUID] = None
-    metrics_before: Optional[dict[str, float]] = None
-    metrics_after: Optional[dict[str, float]] = None
-    started_at: Optional[datetime] = None
-    completed_at: Optional[datetime] = None
-    error_message: Optional[str] = None
+    new_model_id: UUID | None = None
+    metrics_before: dict[str, float] | None = None
+    metrics_after: dict[str, float] | None = None
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
+    error_message: str | None = None
     created_at: datetime = field(default_factory=datetime.utcnow)

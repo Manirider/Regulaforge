@@ -8,7 +8,7 @@ patterns, and calibrates prediction confidence.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from regulaforge.agents.application.agent_base import BaseAgent
@@ -33,8 +33,8 @@ class RiskAssessorAgent(BaseAgent):
         self,
         task_repository: AgentTaskRepository,
         event_publisher: EventPublisher,
-        llm_provider: Optional[LLMProvider] = None,
-        config: Optional[dict[str, Any]] = None,
+        llm_provider: LLMProvider | None = None,
+        config: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(
             agent_type=AgentType.RISK_ASSESSOR,
@@ -45,12 +45,19 @@ class RiskAssessorAgent(BaseAgent):
         )
         self._ml_pipeline = config.get("ml_pipeline") if config else None
         self._enable_explainability = config.get("enable_explainability", True) if config else True
-        self._risk_thresholds = config.get("risk_thresholds", {
-            "critical": 0.8,
-            "high": 0.6,
-            "medium": 0.4,
-            "low": 0.2,
-        }) if config else {"critical": 0.8, "high": 0.6, "medium": 0.4, "low": 0.2}
+        self._risk_thresholds = (
+            config.get(
+                "risk_thresholds",
+                {
+                    "critical": 0.8,
+                    "high": 0.6,
+                    "medium": 0.4,
+                    "low": 0.2,
+                },
+            )
+            if config
+            else {"critical": 0.8, "high": 0.6, "medium": 0.4, "low": 0.2}
+        )
 
     def _get_supported_task_types(self) -> list[str]:
         return [
@@ -99,36 +106,44 @@ class RiskAssessorAgent(BaseAgent):
         regulatory_changes = input_data.get("regulatory_changes", [])
         historical_scores = input_data.get("historical_scores", [])
 
-        risk_result = await self._compute_risk_score({
-            "entity_id": entity_id,
-            "entity_type": entity_type,
-            "findings": findings,
-            "regulatory_changes": regulatory_changes,
-            "historical_scores": historical_scores,
-        })
+        risk_result = await self._compute_risk_score(
+            {
+                "entity_id": entity_id,
+                "entity_type": entity_type,
+                "findings": findings,
+                "regulatory_changes": regulatory_changes,
+                "historical_scores": historical_scores,
+            }
+        )
 
         risk_score = risk_result.get("risk_score", 0.0)
         risk_level = risk_result.get("risk_level", "low")
 
         explainability = {}
         if self._enable_explainability:
-            explainability = await self._generate_explainability({
+            explainability = await self._generate_explainability(
+                {
+                    "entity_id": entity_id,
+                    "risk_score": risk_score,
+                    "features": risk_result.get("features", {}),
+                }
+            )
+
+        heat_map = await self._generate_heat_map(
+            {
                 "entity_id": entity_id,
                 "risk_score": risk_score,
-                "features": risk_result.get("features", {}),
-            })
+                "findings": findings,
+            }
+        )
 
-        heat_map = await self._generate_heat_map({
-            "entity_id": entity_id,
-            "risk_score": risk_score,
-            "findings": findings,
-        })
-
-        patterns = await self._identify_patterns({
-            "entity_id": entity_id,
-            "findings": findings,
-            "historical_scores": historical_scores,
-        })
+        patterns = await self._identify_patterns(
+            {
+                "entity_id": entity_id,
+                "findings": findings,
+                "historical_scores": historical_scores,
+            }
+        )
 
         return {
             "assessment_id": str(uuid4()),
@@ -217,7 +232,9 @@ class RiskAssessorAgent(BaseAgent):
                 for key, value in features.items()
             ]
 
-        top_factors = sorted(shap_values, key=lambda x: abs(x.get("shap_value", 0)), reverse=True)[:5]
+        top_factors = sorted(shap_values, key=lambda x: abs(x.get("shap_value", 0)), reverse=True)[
+            :5
+        ]
 
         return {
             "method": "shap",
@@ -225,7 +242,7 @@ class RiskAssessorAgent(BaseAgent):
             "top_factors": top_factors,
             "feature_count": len(shap_values),
             "explanation": f"Risk score of {risk_score:.2f} is primarily driven by "
-                          f"{' and '.join(f['feature'] for f in top_factors[:3])}",
+            f"{' and '.join(f['feature'] for f in top_factors[:3])}",
             "status": "completed",
         }
 
@@ -243,11 +260,19 @@ class RiskAssessorAgent(BaseAgent):
 
         heat_map_data: list[dict[str, Any]] = []
         for category, intensity in categories.items():
-            heat_map_data.append({
-                "category": category,
-                "intensity": intensity,
-                "risk_level": "critical" if intensity >= 4 else "high" if intensity >= 3 else "medium" if intensity >= 2 else "low",  # noqa: E501
-            })
+            heat_map_data.append(
+                {
+                    "category": category,
+                    "intensity": intensity,
+                    "risk_level": "critical"
+                    if intensity >= 4
+                    else "high"
+                    if intensity >= 3
+                    else "medium"
+                    if intensity >= 2
+                    else "low",
+                }
+            )
 
         return {
             "entity_id": entity_id,
@@ -268,29 +293,35 @@ class RiskAssessorAgent(BaseAgent):
             critical_count = risk_levels.count("critical")
             high_count = risk_levels.count("high")
             if critical_count >= 3:
-                patterns.append({
-                    "type": "concentration",
-                    "description": f"High concentration of critical findings ({critical_count})",
-                    "severity": "high",
-                    "recommendation": "Immediate remediation required for critical findings",
-                })
+                patterns.append(
+                    {
+                        "type": "concentration",
+                        "description": f"High concentration of critical findings ({critical_count})",
+                        "severity": "high",
+                        "recommendation": "Immediate remediation required for critical findings",
+                    }
+                )
             if high_count >= 5:
-                patterns.append({
-                    "type": "accumulation",
-                    "description": f"Accumulation of high-risk findings ({high_count})",
-                    "severity": "medium",
-                    "recommendation": "Systematic review of compliance controls recommended",
-                })
+                patterns.append(
+                    {
+                        "type": "accumulation",
+                        "description": f"Accumulation of high-risk findings ({high_count})",
+                        "severity": "medium",
+                        "recommendation": "Systematic review of compliance controls recommended",
+                    }
+                )
 
         if len(historical_scores) >= 2:
             trend = historical_scores[-1] - historical_scores[0]
             if trend > 0.1:
-                patterns.append({
-                    "type": "trend",
-                    "description": "Risk score showing increasing trend",
-                    "severity": "medium",
-                    "recommendation": "Investigate root causes of increasing risk",
-                })
+                patterns.append(
+                    {
+                        "type": "trend",
+                        "description": "Risk score showing increasing trend",
+                        "severity": "medium",
+                        "recommendation": "Investigate root causes of increasing risk",
+                    }
+                )
 
         return {
             "patterns": patterns,
@@ -319,13 +350,15 @@ class RiskAssessorAgent(BaseAgent):
 
         emerging_risks: list[dict[str, Any]] = []
         for change in regulatory_changes:
-            emerging_risks.append({
-                "risk_type": "regulatory_change",
-                "description": f"New regulation: {change.get('title', 'unknown')}",
-                "time_horizon": "short_term",
-                "potential_impact": "medium",
-                "probability": 0.7,
-            })
+            emerging_risks.append(
+                {
+                    "risk_type": "regulatory_change",
+                    "description": f"New regulation: {change.get('title', 'unknown')}",
+                    "time_horizon": "short_term",
+                    "potential_impact": "medium",
+                    "probability": 0.7,
+                }
+            )
 
         return {
             "entity_id": entity_id,

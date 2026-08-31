@@ -1,7 +1,7 @@
 """Contact information value object."""
 
 import re
-from typing import Any, Optional
+from typing import Any
 
 
 class ContactInfo:
@@ -17,10 +17,10 @@ class ContactInfo:
     def __init__(
         self,
         email: str,
-        phone: Optional[str] = None,
-        alternate_email: Optional[str] = None,
-        website: Optional[str] = None,
-        fax: Optional[str] = None,
+        phone: str | None = None,
+        alternate_email: str | None = None,
+        website: str | None = None,
+        fax: str | None = None,
     ) -> None:
         self._validate_email(email, "email")
         if phone:
@@ -29,10 +29,12 @@ class ContactInfo:
             self._validate_email(alternate_email, "alternate_email")
 
         self._email: str = email.strip().lower()
-        self._phone: Optional[str] = phone.strip() if phone else None
-        self._alternate_email: Optional[str] = alternate_email.strip().lower() if alternate_email else None
-        self._website: Optional[str] = website.strip() if website else None
-        self._fax: Optional[str] = fax.strip() if fax else None
+        self._phone: str | None = phone.strip() if phone else None
+        self._alternate_email: str | None = (
+            alternate_email.strip().lower() if alternate_email else None
+        )
+        self._website: str | None = website.strip() if website else None
+        self._fax: str | None = fax.strip() if fax else None
 
     @staticmethod
     def _validate_email(email: str, field_name: str) -> None:
@@ -50,19 +52,19 @@ class ContactInfo:
         return self._email
 
     @property
-    def phone(self) -> Optional[str]:
+    def phone(self) -> str | None:
         return self._phone
 
     @property
-    def alternate_email(self) -> Optional[str]:
+    def alternate_email(self) -> str | None:
         return self._alternate_email
 
     @property
-    def website(self) -> Optional[str]:
+    def website(self) -> str | None:
         return self._website
 
     @property
-    def fax(self) -> Optional[str]:
+    def fax(self) -> str | None:
         return self._fax
 
     def to_dict(self) -> dict[str, Any]:

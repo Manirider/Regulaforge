@@ -9,7 +9,9 @@ from regulaforge.domain.events.base import DomainEvent
 class DocumentUploaded(DomainEvent):
     """Emitted when a new document is uploaded."""
 
-    def __init__(self, document_id: UUID, file_name: str, artifact_type: str, tenant_id: UUID, **kwargs: Any) -> None:
+    def __init__(
+        self, document_id: UUID, file_name: str, artifact_type: str, tenant_id: UUID, **kwargs: Any
+    ) -> None:
         super().__init__(
             event_type="document.uploaded",
             aggregate_id=document_id,

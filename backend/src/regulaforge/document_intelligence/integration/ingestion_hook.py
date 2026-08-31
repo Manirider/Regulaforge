@@ -13,7 +13,10 @@ from pathlib import Path
 
 from regulaforge.document_intelligence.chunking.semantic_chunker import SentenceWindowChunker
 from regulaforge.document_intelligence.extraction.clauses import RegexClauseDetector
-from regulaforge.document_intelligence.extraction.metadata import PdfMetadataExtractor, TextMetadataExtractor
+from regulaforge.document_intelligence.extraction.metadata import (
+    PdfMetadataExtractor,
+    TextMetadataExtractor,
+)
 from regulaforge.document_intelligence.extraction.ner import SpacyNerEngine
 from regulaforge.document_intelligence.extraction.relations import RuleBasedRelationExtractor
 from regulaforge.document_intelligence.ocr.tesseract_engine import TesseractEngine

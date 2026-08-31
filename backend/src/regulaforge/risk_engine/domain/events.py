@@ -5,7 +5,7 @@ enabling event-driven communication with other bounded contexts
 such as the Regulation Monitor Agent and notification system.
 """
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.domain.events.base import DomainEvent
@@ -22,7 +22,7 @@ class RiskThresholdBreached(DomainEvent):
         threshold_level: RiskLevel,
         threshold_value: float,
         category_scores: dict[str, float],
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
     ) -> None:
         super().__init__(
             event_type="risk_engine.threshold.breached",
@@ -49,7 +49,7 @@ class RiskLevelChanged(DomainEvent):
         new_level: RiskLevel,
         previous_score: float,
         new_score: float,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
     ) -> None:
         super().__init__(
             event_type="risk_engine.risk_level.changed",
@@ -77,7 +77,7 @@ class RiskAlertGenerated(DomainEvent):
         severity: RiskLevel,
         message: str,
         details: dict[str, Any],
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
     ) -> None:
         super().__init__(
             event_type="risk_engine.alert.generated",
@@ -104,7 +104,7 @@ class RiskTrendChanged(DomainEvent):
         previous_direction: str,
         new_direction: str,
         current_trend_data: dict[str, Any],
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
     ) -> None:
         super().__init__(
             event_type="risk_engine.trend.changed",
@@ -131,7 +131,7 @@ class PortfolioRiskUpdated(DomainEvent):
         risk_distribution: dict[str, int],
         high_risk_count: int,
         critical_risk_count: int,
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
     ) -> None:
         super().__init__(
             event_type="risk_engine.portfolio.updated",
@@ -159,7 +159,7 @@ class RegulatoryRiskDetected(DomainEvent):
         impacted_entity_count: int,
         risk_score_delta: float,
         affected_obligations: list[str],
-        correlation_id: Optional[str] = None,
+        correlation_id: str | None = None,
     ) -> None:
         super().__init__(
             event_type="risk_engine.regulatory_risk.detected",

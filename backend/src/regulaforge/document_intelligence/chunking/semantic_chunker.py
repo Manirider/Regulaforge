@@ -35,17 +35,14 @@ class SemanticChunker(ABC):
         self,
         text: str,
         **kwargs: Any,
-    ) -> SemanticChunkingResult:
-        ...
+    ) -> SemanticChunkingResult: ...
 
     @abstractmethod
-    async def is_available(self) -> bool:
-        ...
+    async def is_available(self) -> bool: ...
 
     @property
     @abstractmethod
-    def name(self) -> str:
-        ...
+    def name(self) -> str: ...
 
 
 class SentenceTransformerChunker(SemanticChunker):
@@ -91,7 +88,8 @@ class SentenceTransformerChunker(SemanticChunker):
         if self._available is not None:
             return self._available
         try:
-            import sentence_transformers  # noqa: F401
+            import sentence_transformers
+
             self._available = True
         except ImportError:
             self._available = False
@@ -126,15 +124,18 @@ class SentenceTransformerChunker(SemanticChunker):
         break_indices: list[int] = [0]
 
         for i in range(1, len(sentences)):
-            sim = float(torch.cosine_similarity(
-                embeddings[i - 1].unsqueeze(0),
-                embeddings[i].unsqueeze(0),
-            ))
+            sim = float(
+                torch.cosine_similarity(
+                    embeddings[i - 1].unsqueeze(0),
+                    embeddings[i].unsqueeze(0),
+                )
+            )
 
             sentences_in_chunk = i - break_indices[-1]
 
-            if (sim < self._threshold and sentences_in_chunk >= self._min_chunk_sentences) or \
-               sentences_in_chunk >= self._max_chunk_sentences:
+            if (
+                sim < self._threshold and sentences_in_chunk >= self._min_chunk_sentences
+            ) or sentences_in_chunk >= self._max_chunk_sentences:
                 break_indices.append(i)
 
         break_indices.append(len(sentences))
@@ -221,8 +222,7 @@ class SentenceWindowChunker(SemanticChunker):
 
         chunks: list[SemanticChunk] = []
         step = self._chunk_size - self._overlap
-        if step < 1:
-            step = 1
+        step = max(step, 1)
 
         for i in range(0, len(sentences), step):
             end = min(i + self._chunk_size, len(sentences))

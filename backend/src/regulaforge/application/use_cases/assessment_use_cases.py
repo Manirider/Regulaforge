@@ -5,7 +5,7 @@ execution, review, approval, and remediation tracking.
 """
 
 from datetime import date
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.application.use_cases.base import UseCase
@@ -42,9 +42,9 @@ class CreateAssessmentUseCase(UseCase):
         regulation_ids: list[UUID],
         assessor_id: UUID,
         due_date: date,
-        scope_description: Optional[str] = None,
-        created_by: Optional[UUID] = None,
-        metadata: Optional[dict[str, Any]] = None,
+        scope_description: str | None = None,
+        created_by: UUID | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> ComplianceAssessment:
         """Create a new compliance assessment.
 
@@ -63,7 +63,8 @@ class CreateAssessmentUseCase(UseCase):
         """
         self.logger.info(
             "Creating assessment: entity=%s regulations=%d",
-            entity_id, len(regulation_ids),
+            entity_id,
+            len(regulation_ids),
         )
 
         # Validate entity exists
@@ -129,11 +130,11 @@ class AddFindingUseCase(UseCase):
         title: str,
         description: str,
         risk_level: RiskLevel,
-        impact_score: Optional[float] = None,
-        likelihood_score: Optional[float] = None,
-        remediation_recommendation: Optional[str] = None,
-        assigned_to: Optional[UUID] = None,
-        added_by: Optional[UUID] = None,
+        impact_score: float | None = None,
+        likelihood_score: float | None = None,
+        remediation_recommendation: str | None = None,
+        assigned_to: UUID | None = None,
+        added_by: UUID | None = None,
     ) -> ComplianceAssessment:
         assessment = await self._assessment_repo.get_by_id(assessment_id)
         if not assessment:
@@ -156,7 +157,9 @@ class AddFindingUseCase(UseCase):
         await self._publish_events(saved)
         self.logger.info(
             "Finding added: assessment=%s finding=%s risk=%s",
-            assessment_id, title, risk_level.value,
+            assessment_id,
+            title,
+            risk_level.value,
         )
         return saved
 
@@ -180,7 +183,9 @@ class CompleteAssessmentUseCase(UseCase):
         await self._publish_events(saved)
         self.logger.info(
             "Assessment completed: id=%s score=%.1f level=%s",
-            assessment_id, score, assessment.get_compliance_level().value,
+            assessment_id,
+            score,
+            assessment.get_compliance_level().value,
         )
         return saved
 
@@ -227,8 +232,8 @@ class ListAssessmentsUseCase(UseCase):
 
     async def execute(
         self,
-        filters: Optional[dict[str, Any]] = None,
-        sort_by: Optional[str] = None,
+        filters: dict[str, Any] | None = None,
+        sort_by: str | None = None,
         sort_order: str = "desc",
         page: int = 1,
         page_size: int = 20,

@@ -7,10 +7,8 @@ even when qdrant-client is not installed.
 
 from __future__ import annotations
 
-import time
 from dataclasses import dataclass, field
-from typing import Any, Optional
-from uuid import UUID, uuid4
+from typing import Any
 
 from regulaforge.config.logging import get_logger
 from regulaforge.config.settings import settings
@@ -24,7 +22,7 @@ class QdrantPoint:
 
     id: str
     vector: list[float]
-    sparse_vector: Optional[dict[str, Any]] = None
+    sparse_vector: dict[str, Any] | None = None
     payload: dict[str, Any] = field(default_factory=dict)
 
 
@@ -61,11 +59,11 @@ class QdrantVectorStore:
         self,
         collection_name: str = "knowledge_graph",
         vector_size: int = 1536,
-        host: Optional[str] = None,
-        port: Optional[int] = None,
-        grpc_port: Optional[int] = None,
+        host: str | None = None,
+        port: int | None = None,
+        grpc_port: int | None = None,
         prefer_grpc: bool = False,
-        api_key: Optional[str] = None,
+        api_key: str | None = None,
         timeout: int = 30,
         max_retries: int = 3,
     ) -> None:
@@ -84,7 +82,7 @@ class QdrantVectorStore:
 
     async def connect(self) -> None:
         """Initialize the Qdrant async client with retry logic."""
-        last_error: Optional[Exception] = None
+        last_error: Exception | None = None
         for attempt in range(1, self._max_retries + 1):
             try:
                 from qdrant_client import AsyncQdrantClient
@@ -106,7 +104,9 @@ class QdrantVectorStore:
                 last_error = e
                 logger.warning(
                     "Qdrant connection attempt %d/%d failed: %s",
-                    attempt, self._max_retries, str(e),
+                    attempt,
+                    self._max_retries,
+                    str(e),
                 )
                 if attempt < self._max_retries:
                     import asyncio
@@ -130,8 +130,8 @@ class QdrantVectorStore:
         self,
         *,
         recreate: bool = False,
-        hnsw_config: Optional[dict[str, Any]] = None,
-        quantization_config: Optional[dict[str, Any]] = None,
+        hnsw_config: dict[str, Any] | None = None,
+        quantization_config: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Create or reconfigure the collection with optimal defaults.
 
@@ -154,9 +154,7 @@ class QdrantVectorStore:
 
         try:
             collections = await self._async_client.get_collections()
-            exists = any(
-                c.name == self._collection_name for c in collections.collections
-            )
+            exists = any(c.name == self._collection_name for c in collections.collections)
 
             if recreate and exists:
                 await self._async_client.delete_collection(
@@ -241,7 +239,9 @@ class QdrantVectorStore:
 
             if (i + batch_size) % (batch_size * 10) == 0 or i + batch_size >= total:
                 logger.info(
-                    "Upserted %d/%d points to Qdrant", min(i + batch_size, total), total,
+                    "Upserted %d/%d points to Qdrant",
+                    min(i + batch_size, total),
+                    total,
                 )
 
         return {
@@ -256,8 +256,8 @@ class QdrantVectorStore:
         vector: list[float],
         *,
         top_k: int = 20,
-        score_threshold: Optional[float] = None,
-        filter_conditions: Optional[dict[str, Any]] = None,
+        score_threshold: float | None = None,
+        filter_conditions: dict[str, Any] | None = None,
         with_payload: bool = True,
         with_vectors: bool = False,
     ) -> list[QdrantSearchResult]:
@@ -308,7 +308,7 @@ class QdrantVectorStore:
         vectors: list[list[float]],
         *,
         top_k: int = 20,
-        filter_conditions: Optional[dict[str, Any]] = None,
+        filter_conditions: dict[str, Any] | None = None,
     ) -> list[list[QdrantSearchResult]]:
         """Batch dense search for multiple query vectors."""
         self._require_connected()
@@ -348,10 +348,10 @@ class QdrantVectorStore:
     async def scroll(
         self,
         *,
-        filter_conditions: Optional[dict[str, Any]] = None,
+        filter_conditions: dict[str, Any] | None = None,
         limit: int = 100,
-        offset: Optional[str] = None,
-    ) -> tuple[list[QdrantSearchResult], Optional[str]]:
+        offset: str | None = None,
+    ) -> tuple[list[QdrantSearchResult], str | None]:
         """Scroll through points with optional filter."""
         self._require_connected()
         try:
@@ -376,12 +376,13 @@ class QdrantVectorStore:
 
     async def delete_points(
         self,
-        point_ids: Optional[list[str]] = None,
-        filter_conditions: Optional[dict[str, Any]] = None,
+        point_ids: list[str] | None = None,
+        filter_conditions: dict[str, Any] | None = None,
     ) -> int:
         """Delete points by ID or filter."""
         self._require_connected()
         from qdrant_client import models
+
         try:
             if point_ids:
                 result = await self._async_client.delete(
@@ -407,10 +408,12 @@ class QdrantVectorStore:
 
     async def count_points(
         self,
-        filter_conditions: Optional[dict[str, Any]] = None,
+        filter_conditions: dict[str, Any] | None = None,
     ) -> int:
         """Count points in collection with optional filter."""
         self._require_connected()
+        from qdrant_client.models import Filter
+
         try:
             result = await self._async_client.count(
                 collection_name=self._collection_name,
@@ -456,7 +459,7 @@ class QdrantVectorStore:
         Converts: {"field": "value"} -> {"should": [{"key": "field", "match": {"value": "value"}}]}
         Supports: lists (OR within field), dicts for range/nested.
         """
-        from qdrant_client.models import FieldCondition, Filter, MatchValue, Range
+        from qdrant_client.models import FieldCondition, MatchValue, Range
 
         should: list[FieldCondition] = []
         for key, value in conditions.items():

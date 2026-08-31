@@ -17,26 +17,50 @@ logger = logging.getLogger(__name__)
 
 
 class RelationExtractionService:
-    PATTERN_RULES: dict[RelationType, list[tuple[str, EntityType, EntityType]]] = {  # noqa: RUF012
+    PATTERN_RULES: dict[RelationType, list[tuple[str, EntityType, EntityType]]] = {
         RelationType.REFERENCES: [
-            (r"(in accordance with|pursuant to|under|as per|according to)", EntityType.REGULATION, EntityType.REGULATION),  # noqa: E501
+            (
+                r"(in accordance with|pursuant to|under|as per|according to)",
+                EntityType.REGULATION,
+                EntityType.REGULATION,
+            ),
             (r"(as defined in|defined in)", EntityType.TERM, EntityType.REGULATION),
             (r"(referred to in|mentioned in)", EntityType.REGULATION, EntityType.REGULATION),
         ],
         RelationType.AMENDS: [
-            (r"(amends|amended by|amending|modified by|substituted by)", EntityType.REGULATION, EntityType.REGULATION),
+            (
+                r"(amends|amended by|amending|modified by|substituted by)",
+                EntityType.REGULATION,
+                EntityType.REGULATION,
+            ),
         ],
         RelationType.SUPERSEDES: [
-            (r"(supersedes|superseded by|replaces|replaced by|revoked by)", EntityType.REGULATION, EntityType.REGULATION),  # noqa: E501
+            (
+                r"(supersedes|superseded by|replaces|replaced by|revoked by)",
+                EntityType.REGULATION,
+                EntityType.REGULATION,
+            ),
         ],
         RelationType.REQUIRES: [
-            (r"(shall|must|required to|obligated to)", EntityType.REGULATION, EntityType.COMPLIANCE_ACTION),
+            (
+                r"(shall|must|required to|obligated to)",
+                EntityType.REGULATION,
+                EntityType.COMPLIANCE_ACTION,
+            ),
         ],
         RelationType.PENALIZES: [
-            (r"(penalty|liable to|punishable|fine|imprisonment)", EntityType.REGULATION, EntityType.PENALTY),
+            (
+                r"(penalty|liable to|punishable|fine|imprisonment)",
+                EntityType.REGULATION,
+                EntityType.PENALTY,
+            ),
         ],
         RelationType.DEFINES: [
-            (r"(means|is defined as|refers to|shall include|shall mean)", EntityType.TERM, EntityType.DEFINITION),
+            (
+                r"(means|is defined as|refers to|shall include|shall mean)",
+                EntityType.TERM,
+                EntityType.DEFINITION,
+            ),
         ],
     }
 
@@ -58,7 +82,12 @@ class RelationExtractionService:
         cooccur_relations = self._extract_cooccurrence_based(entities, text, seen)
         relations.extend(cooccur_relations)
 
-        logger.info("Relation extraction: %d relations (%d pattern, %d co-occurrence)", len(relations), len(pattern_relations), len(cooccur_relations))  # noqa: E501
+        logger.info(
+            "Relation extraction: %d relations (%d pattern, %d co-occurrence)",
+            len(relations),
+            len(pattern_relations),
+            len(cooccur_relations),
+        )
         return relations
 
     def _extract_pattern_based(
@@ -75,13 +104,15 @@ class RelationExtractionService:
                     match_pos = match.start()
 
                     src_candidates = [
-                        e for e in entities
+                        e
+                        for e in entities
                         if e.entity_type == src_type
                         and abs(e.start_char - match_pos) < 200
                         and e.start_char < match_pos
                     ]
                     tgt_candidates = [
-                        e for e in entities
+                        e
+                        for e in entities
                         if e.entity_type == tgt_type
                         and abs(e.start_char - match_pos) < 200
                         and e.start_char > match_pos + len(match.group(0))
@@ -96,7 +127,9 @@ class RelationExtractionService:
                                         relation_type=rel_type,
                                         source_entity_id=src.id,
                                         target_entity_id=tgt.id,
-                                        confidence=ConfidenceScore(value=0.7, model="pattern_matcher"),
+                                        confidence=ConfidenceScore(
+                                            value=0.7, model="pattern_matcher"
+                                        ),
                                         metadata={"trigger": match.group(0), "pattern": pattern},
                                     )
                                 )
@@ -125,7 +158,7 @@ class RelationExtractionService:
 
                 rel_type = self._infer_relation_type(src.entity_type, tgt.entity_type)
 
-                window_text = text[src.start_char:tgt.end_char].lower()
+                window_text = text[src.start_char : tgt.end_char].lower()
                 confidence = 0.4
                 if any(p in window_text for p in ["shall", "must", "required"]):
                     confidence += 0.15
@@ -142,7 +175,9 @@ class RelationExtractionService:
                         relation_type=rel_type,
                         source_entity_id=src.id,
                         target_entity_id=tgt.id,
-                        confidence=ConfidenceScore(value=min(confidence, 0.95), model="cooccurrence"),
+                        confidence=ConfidenceScore(
+                            value=min(confidence, 0.95), model="cooccurrence"
+                        ),
                         metadata={"distance": distance, "window_text": window_text[:100]},
                     )
                 )

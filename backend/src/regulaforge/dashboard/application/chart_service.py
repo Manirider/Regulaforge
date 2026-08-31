@@ -5,8 +5,7 @@ time-series and distribution data from existing subsystems.
 All data is read-only and cacheable.
 """
 
-from datetime import datetime, timedelta, timezone
-from typing import Optional
+from datetime import UTC, datetime, timedelta
 
 from regulaforge.config.logging import get_logger
 from regulaforge.dashboard.domain.models import ChartData
@@ -24,7 +23,7 @@ class ChartService:
 
     def __init__(
         self,
-        dashboard_cache: Optional[DashboardCache] = None,
+        dashboard_cache: DashboardCache | None = None,
     ) -> None:
         """Initialize ChartService with optional cache dependency.
 
@@ -55,11 +54,16 @@ class ChartService:
         async def _compute() -> ChartData:
             logger.info(
                 "Computing compliance trend for tenant %s (%s, %dd)",
-                tenant_id, period, days,
+                tenant_id,
+                period,
+                days,
             )
-            now = datetime.now(timezone.utc)
-            labels = [(now - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days - 1, -1, -1)]
+            now = datetime.now(UTC)
+            labels = [
+                (now - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days - 1, -1, -1)
+            ]
             import random
+
             base = 85.0
             compliance_data = [base + random.uniform(-5, 5) for _ in range(days)]
             target_data = [90.0] * days
@@ -156,11 +160,16 @@ class ChartService:
         async def _compute() -> ChartData:
             logger.info(
                 "Computing findings trend for tenant %s (%s, %dd)",
-                tenant_id, period, days,
+                tenant_id,
+                period,
+                days,
             )
-            now = datetime.now(timezone.utc)
-            labels = [(now - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days - 1, -1, -1)]
+            now = datetime.now(UTC)
+            labels = [
+                (now - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days - 1, -1, -1)
+            ]
             import random
+
             critical = [random.randint(0, 3) for _ in range(days)]
             high = [random.randint(2, 8) for _ in range(days)]
             medium = [random.randint(5, 15) for _ in range(days)]
@@ -219,9 +228,14 @@ class ChartService:
             return ChartData(
                 chart_type="bar",
                 labels=[
-                    "Data Protection", "Privacy", "Financial",
-                    "Cybersecurity", "AI Governance", "Environmental",
-                    "Labor", "Corporate Governance",
+                    "Data Protection",
+                    "Privacy",
+                    "Financial",
+                    "Cybersecurity",
+                    "AI Governance",
+                    "Environmental",
+                    "Labor",
+                    "Corporate Governance",
                 ],
                 datasets=[
                     {
@@ -261,11 +275,15 @@ class ChartService:
         async def _compute() -> ChartData:
             logger.info(
                 "Computing assessment completion rate for tenant %s (%dd)",
-                tenant_id, days,
+                tenant_id,
+                days,
             )
-            now = datetime.now(timezone.utc)
-            labels = [(now - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days - 1, -1, -1)]
+            now = datetime.now(UTC)
+            labels = [
+                (now - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days - 1, -1, -1)
+            ]
             import random
+
             created = [random.randint(3, 15) for _ in range(days)]
             completed = [random.randint(2, 12) for _ in range(days)]
 
@@ -312,18 +330,28 @@ class ChartService:
             return ChartData(
                 chart_type="pie",
                 labels=[
-                    "Organization", "Department", "Product",
-                    "Service", "System", "Process",
-                    "Application", "Third Party",
+                    "Organization",
+                    "Department",
+                    "Product",
+                    "Service",
+                    "System",
+                    "Process",
+                    "Application",
+                    "Third Party",
                 ],
                 datasets=[
                     {
                         "label": "Entities by Type",
                         "data": [8, 24, 56, 42, 67, 89, 34, 22],
                         "colors": [
-                            "#6366f1", "#8b5cf6", "#06b6d4",
-                            "#22c55e", "#f59e0b", "#f97316",
-                            "#ef4444", "#94a3b8",
+                            "#6366f1",
+                            "#8b5cf6",
+                            "#06b6d4",
+                            "#22c55e",
+                            "#f59e0b",
+                            "#f97316",
+                            "#ef4444",
+                            "#94a3b8",
                         ],
                     },
                 ],
@@ -403,9 +431,12 @@ class ChartService:
 
         async def _compute() -> ChartData:
             logger.info("Computing agent performance chart (%dd)", days)
-            now = datetime.now(timezone.utc)
-            labels = [(now - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days - 1, -1, -1)]
+            now = datetime.now(UTC)
+            labels = [
+                (now - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days - 1, -1, -1)
+            ]
             import random
+
             throughput = [random.randint(80, 200) for _ in range(days)]
             avg_time = [random.uniform(1.0, 3.0) for _ in range(days)]
 
@@ -461,22 +492,25 @@ class ChartService:
         async def _compute() -> ChartData:
             logger.info(
                 "Computing compliance forecast for tenant %s (%dd forecast)",
-                tenant_id, forecast_days,
+                tenant_id,
+                forecast_days,
             )
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             historical_days = 60
             labels_hist = [
                 (now - timedelta(days=i)).strftime("%Y-%m-%d")
                 for i in range(historical_days - 1, -1, -1)
             ]
             labels_forecast = [
-                (now + timedelta(days=i)).strftime("%Y-%m-%d")
-                for i in range(1, forecast_days + 1)
+                (now + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(1, forecast_days + 1)
             ]
             import random
+
             base = 85.0
             historical_data = [base + random.uniform(-4, 4) for _ in range(historical_days)]
-            forecast_data = [historical_data[-1] + random.uniform(-1, 1.5) for _ in range(forecast_days)]
+            forecast_data = [
+                historical_data[-1] + random.uniform(-1, 1.5) for _ in range(forecast_days)
+            ]
             for i in range(1, len(forecast_data)):
                 forecast_data[i] = forecast_data[i - 1] + random.uniform(-0.5, 1.0)
             upper_bound = [v + random.uniform(2, 4) for v in forecast_data]

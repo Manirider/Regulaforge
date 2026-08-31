@@ -19,7 +19,8 @@ export function KnowledgeGraphPage() {
           Knowledge Graph
         </h1>
         <p className="text-surface-500 dark:text-surface-400">
-          Visualize relationships between regulations, entities, and requirements
+          Visualize relationships between regulations, entities, and
+          requirements
         </p>
       </div>
       <KnowledgeGraph nodes={sampleNodes} edges={sampleEdges} height={600} />

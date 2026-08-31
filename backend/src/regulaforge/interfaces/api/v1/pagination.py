@@ -45,6 +45,5 @@ def pagination_params(
         page = DEFAULT_PAGE
     if page_size < 1:
         page_size = DEFAULT_PAGE_SIZE
-    if page_size > MAX_PAGE_SIZE:
-        page_size = MAX_PAGE_SIZE
+    page_size = min(page_size, MAX_PAGE_SIZE)
     return page, page_size

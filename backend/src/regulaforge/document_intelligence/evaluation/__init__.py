@@ -23,8 +23,8 @@ __all__ = [
     "ChunkingMetrics",
     "ClauseMetrics",
     "EntityMetrics",
-    "evaluate_entities",
-    "evaluate_clauses",
     "evaluate_chunking",
+    "evaluate_clauses",
+    "evaluate_entities",
     "run_benchmark",
 ]

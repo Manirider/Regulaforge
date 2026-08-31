@@ -12,8 +12,6 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from regulaforge.document_intelligence.domain.models import ExtractedEntity
-
 
 @dataclass
 class MetadataResult:
@@ -34,17 +32,14 @@ class MetadataExtractor(ABC):
     @abstractmethod
     async def extract(
         self, file_path: Path, text: str | None = None, **kwargs: Any
-    ) -> MetadataResult:
-        ...
+    ) -> MetadataResult: ...
 
     @abstractmethod
-    async def is_available(self) -> bool:
-        ...
+    async def is_available(self) -> bool: ...
 
     @property
     @abstractmethod
-    def name(self) -> str:
-        ...
+    def name(self) -> str: ...
 
 
 class PdfMetadataExtractor(MetadataExtractor):
@@ -61,11 +56,13 @@ class PdfMetadataExtractor(MetadataExtractor):
         if self._available is not None:
             return self._available
         try:
-            import fitz  # noqa: F401
+            import fitz
+
             self._available = True
         except ImportError:
             try:
-                import pypdf  # noqa: F401
+                import pypdf
+
                 self._available = True
             except ImportError:
                 self._available = False
@@ -76,7 +73,9 @@ class PdfMetadataExtractor(MetadataExtractor):
     ) -> MetadataResult:
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(
-            None, self._extract_sync, file_path,
+            None,
+            self._extract_sync,
+            file_path,
         )
 
     def _extract_sync(self, file_path: Path) -> MetadataResult:
@@ -117,12 +116,12 @@ class PdfMetadataExtractor(MetadataExtractor):
                 title=meta.get("/Title") or None,
                 author=meta.get("/Author") or None,
                 subject=meta.get("/Subject") or None,
-                creation_date=self._parse_pdf_date(
-                    str(meta.get("/CreationDate", ""))
-                ) if meta.get("/CreationDate") else None,
-                modification_date=self._parse_pdf_date(
-                    str(meta.get("/ModDate", ""))
-                ) if meta.get("/ModDate") else None,
+                creation_date=self._parse_pdf_date(str(meta.get("/CreationDate", "")))
+                if meta.get("/CreationDate")
+                else None,
+                modification_date=self._parse_pdf_date(str(meta.get("/ModDate", "")))
+                if meta.get("/ModDate")
+                else None,
                 page_count=len(reader.pages),
                 confidence=0.90,
             )
@@ -138,6 +137,7 @@ class PdfMetadataExtractor(MetadataExtractor):
         match = re.search(r"(\d{4})(\d{2})(\d{2})", date_str)
         if match:
             from datetime import datetime
+
             return datetime.strptime(match.group(0), "%Y%m%d").date()
         return None
 
@@ -185,11 +185,19 @@ class TextMetadataExtractor(MetadataExtractor):
                     line,
                 )
                 if date_match:
-                    from datetime import datetime
                     months = {
-                        "january": 1, "february": 2, "march": 3, "april": 4,
-                        "may": 5, "june": 6, "july": 7, "august": 8,
-                        "september": 9, "october": 10, "november": 11, "december": 12,
+                        "january": 1,
+                        "february": 2,
+                        "march": 3,
+                        "april": 4,
+                        "may": 5,
+                        "june": 6,
+                        "july": 7,
+                        "august": 8,
+                        "september": 9,
+                        "october": 10,
+                        "november": 11,
+                        "december": 12,
                     }
                     try:
                         month = months[date_match.group(2).lower()]

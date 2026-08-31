@@ -7,7 +7,7 @@ Falls back gracefully when SHAP is not available.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 import numpy as np
 
@@ -47,14 +47,15 @@ class ShapExplainer:
         self._explainer: Any = None
         logger.info(
             "ShapExplainer initialized: shap_available=%s, background_samples=%d",
-            _SHAP_AVAILABLE, background_samples,
+            _SHAP_AVAILABLE,
+            background_samples,
         )
 
     def explain(
         self,
         model: Any,
         x: Any,
-        feature_names: Optional[list[str]] = None,
+        feature_names: list[str] | None = None,
     ) -> Explanation:
         """Generate a global SHAP explanation for the given model and dataset.
 
@@ -79,7 +80,9 @@ class ShapExplainer:
 
             explanation = Explanation(
                 prediction_id=uuid_ref(),
-                model_name=getattr(model, "__class__", type(model)).__name__ if model else "unknown",
+                model_name=getattr(model, "__class__", type(model)).__name__
+                if model
+                else "unknown",
                 explanation_type=ExplanationType.SHAP,
                 features=features,
                 summary=summary,
@@ -92,7 +95,8 @@ class ShapExplainer:
             )
             logger.debug(
                 "Global SHAP explanation generated: features=%d, samples=%d",
-                len(features), len(x_array),
+                len(features),
+                len(x_array),
             )
             return explanation
         except Exception as exc:
@@ -103,7 +107,7 @@ class ShapExplainer:
         self,
         model: Any,
         x_sample: Any,
-        feature_names: Optional[list[str]] = None,
+        feature_names: list[str] | None = None,
     ) -> Explanation:
         """Generate a local SHAP explanation for a single prediction.
 
@@ -134,9 +138,11 @@ class ShapExplainer:
 
             explanation = Explanation(
                 prediction_id=uuid_ref(),
-                model_name=getattr(model, "__class__", type(model)).__name__ if model else "unknown",
+                model_name=getattr(model, "__class__", type(model)).__name__
+                if model
+                else "unknown",
                 explanation_type=ExplanationType.SHAP,
-                features=features[:self._max_features_display],
+                features=features[: self._max_features_display],
                 summary=summary,
                 confidence=0.95,
                 metadata={
@@ -157,7 +163,7 @@ class ShapExplainer:
         self,
         model: Any,
         x: Any,
-        feature_names: Optional[list[str]] = None,
+        feature_names: list[str] | None = None,
     ) -> Explanation:
         """Generate TreeSHAP explanation optimized for tree-based models.
 
@@ -189,7 +195,9 @@ class ShapExplainer:
 
             explanation = Explanation(
                 prediction_id=uuid_ref(),
-                model_name=getattr(model, "__class__", type(model)).__name__ if model else "unknown",
+                model_name=getattr(model, "__class__", type(model)).__name__
+                if model
+                else "unknown",
                 explanation_type=ExplanationType.TREE_INTERPRETER,
                 features=features,
                 summary=summary,
@@ -202,7 +210,8 @@ class ShapExplainer:
             )
             logger.debug(
                 "TreeSHAP explanation generated: features=%d, samples=%d",
-                len(features), len(x_array),
+                len(features),
+                len(x_array),
             )
             return explanation
         except Exception as exc:
@@ -212,7 +221,7 @@ class ShapExplainer:
     def get_feature_importance(
         self,
         shap_values: Any,
-        feature_names: Optional[list[str]] = None,
+        feature_names: list[str] | None = None,
     ) -> list[FeatureContribution]:
         """Extract feature contributions from SHAP values.
 
@@ -242,15 +251,23 @@ class ShapExplainer:
 
         contributions: list[FeatureContribution] = []
         for i in range(min(n, len(names))):
-            val = float(shap_array[i]) if shap_array.ndim == 1 else float(shap_array[:, i].mean()) if shap_array.ndim == 2 else float(mean_shap[i])  # noqa: E501
+            val = (
+                float(shap_array[i])
+                if shap_array.ndim == 1
+                else float(shap_array[:, i].mean())
+                if shap_array.ndim == 2
+                else float(mean_shap[i])
+            )
             direction = "positive" if val > 0.01 else "negative" if val < -0.01 else "neutral"
-            contributions.append(FeatureContribution(
-                feature_name=names[i],
-                feature_value=float(mean_shap[i]),
-                contribution=val,
-                direction=direction,
-                description=f"SHAP value: {val:.4f}",
-            ))
+            contributions.append(
+                FeatureContribution(
+                    feature_name=names[i],
+                    feature_value=float(mean_shap[i]),
+                    contribution=val,
+                    direction=direction,
+                    description=f"SHAP value: {val:.4f}",
+                )
+            )
 
         contributions.sort(key=lambda c: abs(c.contribution), reverse=True)
         return contributions
@@ -296,7 +313,7 @@ class ShapExplainer:
     def generate_summary(
         self,
         shap_values: Any,
-        feature_names: Optional[list[str]] = None,
+        feature_names: list[str] | None = None,
     ) -> str:
         """Generate a human-readable summary from SHAP values.
 
@@ -331,7 +348,9 @@ class ShapExplainer:
             for idx in top_indices:
                 if idx < len(names):
                     direction = "increases" if mean_shap[idx] > 0 else "decreases"
-                    parts.append(f"'{names[idx]}' {direction} the prediction by {abs(mean_shap[idx]):.4f}")
+                    parts.append(
+                        f"'{names[idx]}' {direction} the prediction by {abs(mean_shap[idx]):.4f}"
+                    )
 
             if parts:
                 return "Top contributing features: " + "; ".join(parts) + "."
@@ -343,7 +362,7 @@ class ShapExplainer:
     def _preprocess_input(
         self,
         x: Any,
-        feature_names: Optional[list[str]] = None,
+        feature_names: list[str] | None = None,
     ) -> tuple[np.ndarray, list[str]]:
         """Convert input to numpy array and extract/provide feature names."""
         import pandas as pd  # type: ignore[import-untyped]
@@ -361,7 +380,7 @@ class ShapExplainer:
         self,
         model: Any,
         x: Any,
-        background_data: Optional[np.ndarray] = None,
+        background_data: np.ndarray | None = None,
     ) -> Any:
         """Create appropriate SHAP explainer based on model type.
 
@@ -373,7 +392,11 @@ class ShapExplainer:
         if not _SHAP_AVAILABLE:
             raise RuntimeError("SHAP library is not available")
 
-        bg = background_data if background_data is not None else x[:min(len(x), self._background_samples)]
+        bg = (
+            background_data
+            if background_data is not None
+            else x[: min(len(x), self._background_samples)]
+        )
 
         try:
             return shap.TreeExplainer(model)
@@ -406,20 +429,22 @@ class ShapExplainer:
                 break
             val = float(shap_values_row[i])
             direction = "positive" if val > 0.01 else "negative" if val < -0.01 else "neutral"
-            contributions.append(FeatureContribution(
-                feature_name=name,
-                feature_value=val,
-                contribution=val,
-                direction=direction,
-                description=f"Local SHAP value: {val:.4f}",
-            ))
+            contributions.append(
+                FeatureContribution(
+                    feature_name=name,
+                    feature_value=val,
+                    contribution=val,
+                    direction=direction,
+                    description=f"Local SHAP value: {val:.4f}",
+                )
+            )
         contributions.sort(key=lambda c: abs(c.contribution), reverse=True)
         return contributions
 
     def _fallback_explanation(
         self,
         model: Any,
-        x: np.ndarray,  # noqa: ARG002
+        x: np.ndarray,
         feature_names: list[str],
         explanation_type: str,
     ) -> Explanation:
@@ -434,22 +459,28 @@ class ShapExplainer:
             for i, name in enumerate(feature_names):
                 if i < len(coef):
                     val = float(coef[i])
-                    direction = "positive" if val > 0.001 else "negative" if val < -0.001 else "neutral"
-                    contributions.append(FeatureContribution(
-                        feature_name=name,
-                        feature_value=val,
-                        contribution=val,
-                        direction=direction,
-                        description=f"Coefficient-based importance: {val:.4f}",
-                    ))
+                    direction = (
+                        "positive" if val > 0.001 else "negative" if val < -0.001 else "neutral"
+                    )
+                    contributions.append(
+                        FeatureContribution(
+                            feature_name=name,
+                            feature_value=val,
+                            contribution=val,
+                            direction=direction,
+                            description=f"Coefficient-based importance: {val:.4f}",
+                        )
+                    )
             contributions.sort(key=lambda c: abs(c.contribution), reverse=True)
 
         return Explanation(
             prediction_id=uuid_ref(),
             model_name=getattr(model, "__class__", type(model)).__name__ if model else "unknown",
             explanation_type=ExplanationType.SHAP,
-            features=contributions[:self._max_features_display],
-            summary="Fallback explanation generated (SHAP not available). Uses model coefficients." if contributions else "No model coefficients available for fallback explanation.",  # noqa: E501
+            features=contributions[: self._max_features_display],
+            summary="Fallback explanation generated (SHAP not available). Uses model coefficients."
+            if contributions
+            else "No model coefficients available for fallback explanation.",
             confidence=0.5,
             metadata={
                 "method": "fallback_coefficient",
@@ -462,4 +493,5 @@ class ShapExplainer:
 def uuid_ref() -> Any:
     """Generate a placeholder UUID for usage where prediction_id is unknown."""
     from uuid import uuid4
+
     return uuid4()

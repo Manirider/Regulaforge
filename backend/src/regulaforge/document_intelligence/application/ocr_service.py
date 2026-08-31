@@ -44,6 +44,7 @@ class OCRService:
         try:
             import pytesseract
             from PIL import Image
+
             img = Image.open(image_path)
             text: str = await asyncio.to_thread(
                 pytesseract.image_to_string,
@@ -62,6 +63,7 @@ class OCRService:
     async def is_scanned(self, pdf_path: str) -> bool:
         try:
             import fitz
+
             doc = fitz.open(pdf_path)
             if len(doc) == 0:
                 return False

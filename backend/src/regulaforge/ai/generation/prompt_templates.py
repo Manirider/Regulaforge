@@ -8,7 +8,7 @@ All prompts are designed with:
 - Confidence scoring
 """
 
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.config.constants import PromptTemplateType
 
@@ -62,9 +62,7 @@ class PromptTemplate:
         """Get instructions for structured output format."""
         instructions = []
         if self._requires_confidence:
-            instructions.append(
-                '- Provide a "confidence" score (0.0 to 1.0) for your response'
-            )
+            instructions.append('- Provide a "confidence" score (0.0 to 1.0) for your response')
         if self._requires_attribution:
             instructions.append(
                 '- Include "source_references" citing specific sections or provisions'
@@ -90,10 +88,11 @@ class PromptTemplate:
 # Template Registry
 # ---------------------------------------------------------------------------
 
+
 class PromptTemplateRegistry:
     """Registry of all prompt templates used in the system."""
 
-    _templates: dict[PromptTemplateType, PromptTemplate] = {}  # noqa: RUF012
+    _templates: dict[PromptTemplateType, PromptTemplate] = {}
 
     @classmethod
     def register(cls, template: PromptTemplate) -> None:
@@ -101,7 +100,7 @@ class PromptTemplateRegistry:
         cls._templates[template.type] = template
 
     @classmethod
-    def get(cls, template_type: PromptTemplateType) -> Optional[PromptTemplate]:
+    def get(cls, template_type: PromptTemplateType) -> PromptTemplate | None:
         """Get a template by type."""
         return cls._templates.get(template_type)
 
@@ -272,6 +271,7 @@ Extract:
 # ---------------------------------------------------------------------------
 # Register Default Templates
 # ---------------------------------------------------------------------------
+
 
 def register_default_templates() -> None:
     """Register all default prompt templates."""

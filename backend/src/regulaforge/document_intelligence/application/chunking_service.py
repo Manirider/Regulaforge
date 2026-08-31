@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Optional
 from uuid import uuid4
 
 from regulaforge.document_intelligence.application.enums import ElementType
@@ -30,12 +29,16 @@ class ChunkingService:
     async def chunk(
         self,
         text: str,
-        elements: Optional[list[DocumentElement]] = None,
-        entities: Optional[list[ExtractedEntity]] = None,
+        elements: list[DocumentElement] | None = None,
+        entities: list[ExtractedEntity] | None = None,
     ) -> list[TextChunk]:
         chunks: list[TextChunk] = []
 
-        chunks = self._element_based_chunking(elements, text) if elements else self._semantic_chunking(text)
+        chunks = (
+            self._element_based_chunking(elements, text)
+            if elements
+            else self._semantic_chunking(text)
+        )
 
         chunks = self._merge_small_chunks(chunks)
         return self._enrich_chunks(chunks, text, entities)
@@ -51,7 +54,11 @@ class ChunkingService:
         char_offset = 0
 
         for elem in elements:
-            if elem.element_type in (ElementType.HEADER, ElementType.FOOTER, ElementType.PAGE_NUMBER):
+            if elem.element_type in (
+                ElementType.HEADER,
+                ElementType.FOOTER,
+                ElementType.PAGE_NUMBER,
+            ):
                 continue
             text_len = len(elem.text) + 1
             candidate = " ".join([*current_text, elem.text]) if current_text else elem.text
@@ -96,7 +103,11 @@ class ChunkingService:
 
     def _semantic_chunking(self, text: str) -> list[TextChunk]:
         chunks: list[TextChunk] = []
-        sections = re.split(r"\n(?=(?:Section|Article|Clause|CHAPTER|PART|Schedule)\s+\d+)", text, flags=re.IGNORECASE)
+        sections = re.split(
+            r"\n(?=(?:Section|Article|Clause|CHAPTER|PART|Schedule)\s+\d+)",
+            text,
+            flags=re.IGNORECASE,
+        )
 
         char_offset = 0
         for _i, section in enumerate(sections):
@@ -221,7 +232,7 @@ class ChunkingService:
         self,
         chunks: list[TextChunk],
         _full_text: str,
-        entities: Optional[list[ExtractedEntity]],
+        entities: list[ExtractedEntity] | None,
     ) -> list[TextChunk]:
         if not entities:
             return chunks
@@ -237,8 +248,11 @@ class ChunkingService:
                     chunk.metadata["entities"][etype] = list(set(found))
         return chunks
 
-    def _extract_section_title(self, text: str) -> Optional[str]:
-        match = re.match(r"(Section|Article|Clause|CHAPTER|PART|Schedule)\s+\d+[.\d]*\s*-?\s*([A-Z][A-Za-z0-9\s]+)", text)  # noqa: E501
+    def _extract_section_title(self, text: str) -> str | None:
+        match = re.match(
+            r"(Section|Article|Clause|CHAPTER|PART|Schedule)\s+\d+[.\d]*\s*-?\s*([A-Z][A-Za-z0-9\s]+)",
+            text,
+        )
         if match:
             return match.group(0).strip()
         return None

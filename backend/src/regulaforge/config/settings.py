@@ -7,11 +7,10 @@ via environment variables or a .env file (never committed to VCS).
 
 from __future__ import annotations
 
-import os
 import warnings
 from enum import Enum
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import (
     AmqpDsn,
@@ -109,21 +108,34 @@ class AIConfig(BaseSettings):
         extra="ignore",
     )
 
-    llm_provider: str = Field(default="openai", description="LLM provider (openai, anthropic, azure)")
+    llm_provider: str = Field(
+        default="openai", description="LLM provider (openai, anthropic, azure)"
+    )
     llm_model: str = Field(default="gpt-4-turbo", description="Default LLM model")
     llm_temperature: float = Field(default=0.1, ge=0.0, le=2.0, description="LLM temperature")
     llm_max_tokens: int = Field(default=4096, ge=1, description="Maximum LLM response tokens")
-    embedding_model: str = Field(default="text-embedding-3-large", description="Embedding model name")
-    embedding_dimensions: int = Field(default=1536, ge=128, description="Embedding vector dimensions")
+    embedding_model: str = Field(
+        default="text-embedding-3-large", description="Embedding model name"
+    )
+    embedding_dimensions: int = Field(
+        default=1536, ge=128, description="Embedding vector dimensions"
+    )
     confidence_threshold: float = Field(
-        default=0.85, ge=0.0, le=1.0,
+        default=0.85,
+        ge=0.0,
+        le=1.0,
         description="Minimum confidence for AI predictions",
     )
-    enable_explainability: bool = Field(default=True, description="Enable AI explainability features")
-    enable_hallucination_detection: bool = Field(
-        default=True, description="Enable hallucination detection",
+    enable_explainability: bool = Field(
+        default=True, description="Enable AI explainability features"
     )
-    max_chunk_size: int = Field(default=4096, ge=256, description="Max document chunk size for processing")
+    enable_hallucination_detection: bool = Field(
+        default=True,
+        description="Enable hallucination detection",
+    )
+    max_chunk_size: int = Field(
+        default=4096, ge=256, description="Max document chunk size for processing"
+    )
 
 
 class SecurityConfig(BaseSettings):
@@ -155,11 +167,15 @@ class SecurityConfig(BaseSettings):
         description="CORS allowed origins",
     )
     rate_limit_per_minute: int = Field(default=60, ge=1, description="API rate limit per minute")
-    max_login_attempts: int = Field(default=5, ge=1, description="Max failed login attempts before lockout")
+    max_login_attempts: int = Field(
+        default=5, ge=1, description="Max failed login attempts before lockout"
+    )
     lockout_duration_minutes: int = Field(default=15, ge=1, description="Account lockout duration")
     session_timeout_minutes: int = Field(default=60, ge=1, description="Session idle timeout")
     csp_enabled: bool = Field(default=True, description="Enable Content-Security-Policy header")
-    csp_directives: str = Field(default="", description="Custom CSP directives (overrides defaults)")
+    csp_directives: str = Field(
+        default="", description="Custom CSP directives (overrides defaults)"
+    )
     hsts_enabled: bool = Field(default=True, description="Enable HSTS header in production")
     hsts_max_age: int = Field(default=31536000, ge=0, description="HSTS max-age in seconds")
 
@@ -193,7 +209,9 @@ class Neo4jConfig(BaseSettings):
     user: str = Field(default="neo4j", description="Neo4j username")
     password: SecretStr = Field(default=SecretStr("regulaforge"), description="Neo4j password")
     database: str = Field(default="regulaforge", description="Neo4j database name")
-    max_connection_pool_size: int = Field(default=50, ge=1, le=200, description="Max connection pool size")
+    max_connection_pool_size: int = Field(
+        default=50, ge=1, le=200, description="Max connection pool size"
+    )
     connection_timeout: int = Field(default=30, ge=1, description="Connection timeout (seconds)")
 
 
@@ -215,19 +233,25 @@ class RiskEngineConfig(BaseSettings):
         description="ML model name for risk prediction",
     )
     risk_confidence_threshold: float = Field(
-        default=0.7, ge=0.0, le=1.0,
+        default=0.7,
+        ge=0.0,
+        le=1.0,
         description="Minimum confidence for ML-based risk predictions",
     )
     risk_monitoring_interval_seconds: int = Field(
-        default=300, ge=10,
+        default=300,
+        ge=10,
         description="Interval between risk monitoring cycles",
     )
     risk_trend_lookback_days: int = Field(
-        default=90, ge=1, le=365,
+        default=90,
+        ge=1,
+        le=365,
         description="Default lookback period for risk trend analysis",
     )
     risk_alert_auto_resolve_days: int = Field(
-        default=30, ge=1,
+        default=30,
+        ge=1,
         description="Days after which unresolved alerts auto-resolve",
     )
 
@@ -241,10 +265,12 @@ class SentryConfig(BaseSettings):
         extra="ignore",
     )
 
-    dsn: Optional[str] = Field(default=None, description="Sentry DSN")
+    dsn: str | None = Field(default=None, description="Sentry DSN")
     traces_sample_rate: float = Field(default=0.1, ge=0.0, le=1.0, description="Traces sample rate")
-    profiles_sample_rate: float = Field(default=0.1, ge=0.0, le=1.0, description="Profiles sample rate")
-    environment: Optional[str] = Field(default=None, description="Override Sentry environment name")
+    profiles_sample_rate: float = Field(
+        default=0.1, ge=0.0, le=1.0, description="Profiles sample rate"
+    )
+    environment: str | None = Field(default=None, description="Override Sentry environment name")
 
 
 class OpenTelemetryConfig(BaseSettings):
@@ -257,8 +283,10 @@ class OpenTelemetryConfig(BaseSettings):
     )
 
     enabled: bool = Field(default=False, description="Enable OpenTelemetry tracing")
-    otlp_endpoint: Optional[str] = Field(default=None, description="OTLP collector endpoint")
-    otlp_headers: Optional[str] = Field(default=None, description="OTLP headers (comma-separated key=value)")
+    otlp_endpoint: str | None = Field(default=None, description="OTLP collector endpoint")
+    otlp_headers: str | None = Field(
+        default=None, description="OTLP headers (comma-separated key=value)"
+    )
     service_name: str = Field(default="regulaforge", description="OTel service name")
     sample_rate: float = Field(default=0.1, ge=0.0, le=1.0, description="Trace sample rate")
 
@@ -273,7 +301,9 @@ class MonitoringConfig(BaseSettings):
     )
 
     enable_prometheus: bool = Field(default=True, description="Enable Prometheus metrics")
-    health_check_interval: int = Field(default=30, ge=5, description="Health check interval (seconds)")
+    health_check_interval: int = Field(
+        default=30, ge=5, description="Health check interval (seconds)"
+    )
 
 
 class IngestionConfig(BaseSettings):
@@ -303,24 +333,44 @@ class IngestionConfig(BaseSettings):
         description="Version history storage path",
     )
 
-    max_concurrent_downloads: int = Field(default=5, ge=1, le=50, description="Max concurrent downloads")
-    download_timeout_seconds: int = Field(default=120, ge=30, description="Download timeout (seconds)")
-    retry_max_attempts: int = Field(default=3, ge=0, le=10, description="Max download retry attempts")
+    max_concurrent_downloads: int = Field(
+        default=5, ge=1, le=50, description="Max concurrent downloads"
+    )
+    download_timeout_seconds: int = Field(
+        default=120, ge=30, description="Download timeout (seconds)"
+    )
+    retry_max_attempts: int = Field(
+        default=3, ge=0, le=10, description="Max download retry attempts"
+    )
     retry_base_delay: float = Field(default=1.0, ge=0.1, description="Retry base delay (seconds)")
     retry_max_delay: float = Field(default=60.0, ge=1.0, description="Retry max delay (seconds)")
 
     scheduler_enabled: bool = Field(default=True, description="Enable automatic crawl scheduler")
-    rbi_crawl_interval_minutes: int = Field(default=60, ge=15, description="RBI crawl interval (minutes)")
-    sebi_crawl_interval_minutes: int = Field(default=120, ge=15, description="SEBI crawl interval (minutes)")
-    irdai_crawl_interval_minutes: int = Field(default=180, ge=15, description="IRDAI crawl interval (minutes)")
+    rbi_crawl_interval_minutes: int = Field(
+        default=60, ge=15, description="RBI crawl interval (minutes)"
+    )
+    sebi_crawl_interval_minutes: int = Field(
+        default=120, ge=15, description="SEBI crawl interval (minutes)"
+    )
+    irdai_crawl_interval_minutes: int = Field(
+        default=180, ge=15, description="IRDAI crawl interval (minutes)"
+    )
 
-    dedup_simhash_threshold: float = Field(default=0.85, ge=0.5, le=1.0, description="Simhash similarity threshold for dedup")
-    enable_hash_verification: bool = Field(default=True, description="Verify file hashes on download")
+    dedup_simhash_threshold: float = Field(
+        default=0.85, ge=0.5, le=1.0, description="Simhash similarity threshold for dedup"
+    )
+    enable_hash_verification: bool = Field(
+        default=True, description="Verify file hashes on download"
+    )
     enable_auto_etl: bool = Field(default=True, description="Auto-run ETL pipeline after download")
 
-    metrics_enabled: bool = Field(default=True, description="Enable Prometheus metrics for ingestion")
+    metrics_enabled: bool = Field(
+        default=True, description="Enable Prometheus metrics for ingestion"
+    )
     batch_size: int = Field(default=100, ge=10, le=1000, description="Repository batch size")
-    cleanup_after_days: int = Field(default=90, ge=1, description="Days before cleaning up old temp files")
+    cleanup_after_days: int = Field(
+        default=90, ge=1, description="Days before cleaning up old temp files"
+    )
 
 
 # ─── Root settings ──────────────────────────────────────────────────
@@ -358,15 +408,23 @@ class AppSettings(BaseSettings):
     api_prefix: str = Field(default="/api/v1", description="API version prefix")
     docs_enabled: bool = Field(default=True, description="Enable Swagger/OpenAPI docs")
     openapi_url: str = Field(default="/api/v1/openapi.json", description="OpenAPI schema URL")
-    max_request_size: int = Field(default=10_485_760, ge=1, description="Max request body size (10MB)")
+    max_request_size: int = Field(
+        default=10_485_760, ge=1, description="Max request body size (10MB)"
+    )
 
     # Secrets provider
-    secrets_provider: str = Field(default="env", description="Secrets provider backend (env|aws|vault|azure)")
+    secrets_provider: str = Field(
+        default="env", description="Secrets provider backend (env|aws|vault|azure)"
+    )
 
     # Storage paths
     data_dir: Path = Field(default=Path("/data/regulaforge"), description="Data directory")
-    upload_dir: Path = Field(default=Path("/data/regulaforge/uploads"), description="Upload directory")
-    model_dir: Path = Field(default=Path("/data/regulaforge/models"), description="Model storage directory")
+    upload_dir: Path = Field(
+        default=Path("/data/regulaforge/uploads"), description="Upload directory"
+    )
+    model_dir: Path = Field(
+        default=Path("/data/regulaforge/models"), description="Model storage directory"
+    )
     temp_dir: Path = Field(default=Path("/tmp/regulaforge"), description="Temporary file directory")
 
     # Sub-configurations
@@ -457,20 +515,20 @@ def set_settings(new_settings: AppSettings) -> None:
 
 
 __all__ = [
-    "EnvironmentType",
-    "LogLevel",
-    "DatabaseConfig",
-    "CacheConfig",
-    "MessageBrokerConfig",
     "AIConfig",
-    "SecurityConfig",
-    "Neo4jConfig",
-    "RiskEngineConfig",
-    "SentryConfig",
-    "OpenTelemetryConfig",
-    "MonitoringConfig",
-    "IngestionConfig",
     "AppSettings",
-    "settings",
+    "CacheConfig",
+    "DatabaseConfig",
+    "EnvironmentType",
+    "IngestionConfig",
+    "LogLevel",
+    "MessageBrokerConfig",
+    "MonitoringConfig",
+    "Neo4jConfig",
+    "OpenTelemetryConfig",
+    "RiskEngineConfig",
+    "SecurityConfig",
+    "SentryConfig",
     "set_settings",
+    "settings",
 ]

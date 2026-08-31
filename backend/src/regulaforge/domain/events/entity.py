@@ -9,7 +9,9 @@ from regulaforge.domain.events.base import DomainEvent
 class EntityCreated(DomainEvent):
     """Emitted when a new assessable entity is created."""
 
-    def __init__(self, entity_id: UUID, name: str, entity_type: str, tenant_id: UUID, **kwargs: Any) -> None:
+    def __init__(
+        self, entity_id: UUID, name: str, entity_type: str, tenant_id: UUID, **kwargs: Any
+    ) -> None:
         super().__init__(
             event_type="entity.created",
             aggregate_id=entity_id,

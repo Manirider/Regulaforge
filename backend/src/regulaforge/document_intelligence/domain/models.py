@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 from regulaforge.document_intelligence.domain.enums import (
     ClauseType,
@@ -371,7 +371,9 @@ class ProcessedDocument:
         file_path: Path | str | None = None,
     ) -> None:
         self.id = id or str(uuid4())
-        self.source_path = Path(source_path) if source_path else (Path(file_path) if file_path else None)
+        self.source_path = (
+            Path(source_path) if source_path else (Path(file_path) if file_path else None)
+        )
         self.document_type = document_type
         self.pages = pages if pages is not None else []
         self.entities = entities if entities is not None else []
@@ -395,6 +397,7 @@ class ProcessedDocument:
             return value
         if hasattr(value, "__dataclass_fields__"):
             from dataclasses import asdict
+
             return asdict(value)
         return {}
 

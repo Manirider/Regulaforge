@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.graphrag.domain.enums import GraphRelationshipType
 from regulaforge.graphrag.domain.models import (
@@ -20,7 +20,7 @@ class GraphTraversalService:
     async def traverse_from_entity(
         self,
         entity_name: str,
-        config: Optional[TraversalConfig] = None,
+        config: TraversalConfig | None = None,
     ) -> list[GraphPath]:
         if config is None:
             config = TraversalConfig()
@@ -44,7 +44,7 @@ class GraphTraversalService:
         source_entity: str,
         target_entity: str,
         max_depth: int = 4,
-    ) -> Optional[GraphPath]:
+    ) -> GraphPath | None:
         async with self.neo4j._session() as session:
             result = await session.run(
                 """
@@ -82,7 +82,7 @@ class GraphTraversalService:
     async def get_entity_neighborhood(
         self,
         entity_name: str,
-        relationship_types: Optional[list[GraphRelationshipType]] = None,
+        relationship_types: list[GraphRelationshipType] | None = None,
         max_depth: int = 2,
     ) -> dict[str, Any]:
         entities = await self.neo4j.get_related_entities(
@@ -91,9 +91,7 @@ class GraphTraversalService:
             max_depth=max_depth,
         )
 
-        chunks = await self.neo4j.get_chunks_for_entities(
-            [e["id"] for e in entities]
-        )
+        chunks = await self.neo4j.get_chunks_for_entities([e["id"] for e in entities])
 
         return {
             "entity_name": entity_name,

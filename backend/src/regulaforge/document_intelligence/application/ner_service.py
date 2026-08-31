@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Optional
 from uuid import uuid4
 
 from regulaforge.document_intelligence.application.models import (
@@ -11,13 +10,15 @@ from regulaforge.document_intelligence.application.models import (
     ExtractedEntity,
 )
 from regulaforge.document_intelligence.domain.enums import EntityType
-from regulaforge.document_intelligence.infrastructure.ner.transformers_ner import TransformersNEREngine
+from regulaforge.document_intelligence.infrastructure.ner.transformers_ner import (
+    TransformersNEREngine,
+)
 
 logger = logging.getLogger(__name__)
 
 
 class NERService:
-    REGULATORY_PATTERNS: dict[EntityType, list[str]] = {  # noqa: RUF012
+    REGULATORY_PATTERNS: dict[EntityType, list[str]] = {
         EntityType.REGULATION: [
             r"(Regulation\s+\(?(?:EU|EC|EEC)?\s*No\s*\d+/\d+)",
             r"(The\s+(?:Securities|Banking|Insurance|Companies|Finance)\s+Act\s*\d*)",
@@ -65,7 +66,7 @@ class NERService:
 
     def __init__(
         self,
-        transformer_engine: Optional[TransformersNEREngine] = None,
+        transformer_engine: TransformersNEREngine | None = None,
         use_transformers: bool = False,
     ) -> None:
         self._transformer = transformer_engine
@@ -74,7 +75,7 @@ class NERService:
     async def extract(
         self,
         text: str,
-        elements: Optional[list[DocumentElement]] = None,
+        elements: list[DocumentElement] | None = None,
     ) -> list[ExtractedEntity]:
         entities: list[ExtractedEntity] = []
         seen: set[tuple[str, str]] = set()
@@ -83,7 +84,10 @@ class NERService:
             for pattern in patterns:
                 for match in re.finditer(pattern, text, re.IGNORECASE):
                     matched_text = match.group(1) if match.lastindex else match.group(0)
-                    start, end = match.start(1) if match.lastindex else match.start(), match.end(1) if match.lastindex else match.end()  # noqa: E501
+                    start, end = (
+                        match.start(1) if match.lastindex else match.start(),
+                        match.end(1) if match.lastindex else match.end(),
+                    )
                     dedup_key = (matched_text.lower().strip(), entity_type.value)
                     if dedup_key in seen:
                         continue
@@ -113,7 +117,11 @@ class NERService:
                 logger.warning("Transformer NER failed, using regex results only: %s", exc)
 
         entities.sort(key=lambda e: e.start_char)
-        logger.info("NER extracted %d entities from %d patterns", len(entities), len(self.REGULATORY_PATTERNS))
+        logger.info(
+            "NER extracted %d entities from %d patterns",
+            len(entities),
+            len(self.REGULATORY_PATTERNS),
+        )
         return entities
 
     def _find_page(self, _char_pos: int, elements: list[DocumentElement]) -> int:
@@ -121,7 +129,7 @@ class NERService:
             pass
         return 1
 
-    def _normalize(self, entity_type: EntityType, text: str) -> Optional[str]:
+    def _normalize(self, entity_type: EntityType, text: str) -> str | None:
         if entity_type == EntityType.AMOUNT:
             nums = re.findall(r"[\d,]+(?:\.\d{2})?", text)
             return nums[0].replace(",", "") if nums else None
@@ -130,9 +138,18 @@ class NERService:
             return nums[0] if nums else None
         if entity_type == EntityType.DATE:
             months = {
-                "January": "01", "February": "02", "March": "03", "April": "04",
-                "May": "05", "June": "06", "July": "07", "August": "08",
-                "September": "09", "October": "10", "November": "11", "December": "12",
+                "January": "01",
+                "February": "02",
+                "March": "03",
+                "April": "04",
+                "May": "05",
+                "June": "06",
+                "July": "07",
+                "August": "08",
+                "September": "09",
+                "October": "10",
+                "November": "11",
+                "December": "12",
             }
             for name, num in months.items():
                 if name in text:

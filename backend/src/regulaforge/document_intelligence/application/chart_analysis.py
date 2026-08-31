@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import logging
 from typing import Any
 from uuid import uuid4
@@ -16,8 +15,15 @@ from regulaforge.document_intelligence.application.models import (
 logger = logging.getLogger(__name__)
 
 CHART_KEYWORDS = [
-    "figure", "fig.", "chart", "graph", "diagram", "plot",
-    "exhibit", "tableau", "illustration",
+    "figure",
+    "fig.",
+    "chart",
+    "graph",
+    "diagram",
+    "plot",
+    "exhibit",
+    "tableau",
+    "illustration",
 ]
 
 
@@ -32,7 +38,9 @@ class ChartAnalysisEngine:
         self._model_name = model_name
         self._captioner = None
 
-    async def analyze(self, image_path: str, element: DocumentElement | None = None) -> DocumentElement:
+    async def analyze(
+        self, image_path: str, element: DocumentElement | None = None
+    ) -> DocumentElement:
         caption, chart_type, confidence = await self._caption_image(image_path)
         return DocumentElement(
             id=str(uuid4()),
@@ -80,6 +88,7 @@ class ChartAnalysisEngine:
 
         try:
             from PIL import Image
+
             image = Image.open(image_path).convert("RGB")
             result = self._captioner(image)
             caption = result[0]["generated_text"] if isinstance(result, list) else str(result)
@@ -91,6 +100,7 @@ class ChartAnalysisEngine:
     def _load_captioner(self) -> Any | None:
         try:
             from transformers import pipeline
+
             pipe = pipeline("image-to-text", model=self._model_name)
             logger.info("Loaded caption model: %s", self._model_name)
             return pipe
@@ -105,6 +115,7 @@ class ChartAnalysisEngine:
         try:
             import pytesseract
             from PIL import Image
+
             image = Image.open(image_path).convert("RGB")
             ocr_text: str = pytesseract.image_to_string(image).strip().lower()
             if not ocr_text:
@@ -132,6 +143,7 @@ class ChartAnalysisEngine:
 
     def _looks_like_chart(self, lines: list[str]) -> bool:
         import re
+
         num_count = sum(1 for l in lines if re.search(r"\d+", l))
         axis_count = sum(1 for l in lines if re.search(r"[xXyY]\s*[-–—:]|\baxis\b", l))
         percent_count = sum(1 for l in lines if "%" in l)

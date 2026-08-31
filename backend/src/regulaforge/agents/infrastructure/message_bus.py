@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Awaitable, Callable
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from regulaforge.config.constants import DEFAULT_EXCHANGE, DLQ_SUFFIX, RETRY_SUFFIX
@@ -80,7 +80,6 @@ class AgentMessageBus:
         """Declare dead letter queue and retry queue for failed messages."""
         if not self._channel:
             return
-
 
         dlq_name = f"{self._exchange_name}{DLQ_SUFFIX}"
         retry_name = f"{self._exchange_name}{RETRY_SUFFIX}"
@@ -181,11 +180,14 @@ class AgentMessageBus:
         try:
             import aio_pika
 
-            message_bytes = json.dumps({
-                "type": message_type,
-                "payload": payload,
-                "broadcast": True,
-            }, default=str).encode("utf-8")
+            message_bytes = json.dumps(
+                {
+                    "type": message_type,
+                    "payload": payload,
+                    "broadcast": True,
+                },
+                default=str,
+            ).encode("utf-8")
 
             await self._exchange.publish(
                 aio_pika.Message(
@@ -224,7 +226,6 @@ class AgentMessageBus:
             raise RuntimeError("Message bus is not connected")
 
         try:
-
             queue_name = f"regulaforge.agent.{agent_type}"
             routing_key = queue_name
 
@@ -259,7 +260,7 @@ class AgentMessageBus:
         message: dict[str, Any],
         target_agent: str,
         timeout: float = 30.0,
-    ) -> Optional[dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         """Send a message and wait for a response (request-response pattern).
 
         Creates a temporary response queue, sends the message with a
@@ -321,7 +322,7 @@ class AgentMessageBus:
             try:
                 response = await asyncio.wait_for(future, timeout=timeout)
                 return response
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 logger.warning(
                     "Request-response timeout: target=%s, timeout=%.1fs",
                     target_agent,

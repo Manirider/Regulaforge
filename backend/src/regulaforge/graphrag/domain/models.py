@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from regulaforge.graphrag.domain.enums import (
@@ -20,9 +20,9 @@ class DocumentNode:
     title: str
     source: str
     doc_type: str
-    jurisdiction: Optional[str] = None
-    regulatory_body: Optional[str] = None
-    published_date: Optional[datetime] = None
+    jurisdiction: str | None = None
+    regulatory_body: str | None = None
+    published_date: datetime | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
     created_at: datetime = field(default_factory=datetime.utcnow)
 
@@ -33,10 +33,10 @@ class ChunkNode:
     document_id: str
     text: str
     chunk_index: int
-    embedding: Optional[list[float]] = None
+    embedding: list[float] | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
-    page_number: Optional[int] = None
-    heading: Optional[str] = None
+    page_number: int | None = None
+    heading: str | None = None
 
 
 @dataclass
@@ -45,11 +45,11 @@ class EntityNode:
     name: str
     category: EntityCategory
     aliases: list[str] = field(default_factory=list)
-    description: Optional[str] = None
-    embedding: Optional[list[float]] = None
+    description: str | None = None
+    embedding: list[float] | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
-    first_seen: Optional[datetime] = None
-    last_seen: Optional[datetime] = None
+    first_seen: datetime | None = None
+    last_seen: datetime | None = None
 
 
 @dataclass
@@ -60,7 +60,7 @@ class RelationshipEdge:
     weight: float = 1.0
     metadata: dict[str, Any] = field(default_factory=dict)
     confidence: float = 1.0
-    temporal_context: Optional[str] = None
+    temporal_context: str | None = None
 
 
 @dataclass
@@ -68,10 +68,10 @@ class TemporalEvent:
     id: str
     name: str
     date: datetime
-    end_date: Optional[datetime] = None
-    description: Optional[str] = None
+    end_date: datetime | None = None
+    description: str | None = None
     entity_ids: list[str] = field(default_factory=list)
-    event_type: Optional[str] = None
+    event_type: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
 
 
@@ -85,10 +85,10 @@ class GraphPath:
 
 @dataclass
 class GraphQuery:
-    node_labels: Optional[list[GraphNodeLabel]] = None
-    relationship_types: Optional[list[GraphRelationshipType]] = None
-    entity_names: Optional[list[str]] = None
-    entity_categories: Optional[list[EntityCategory]] = None
+    node_labels: list[GraphNodeLabel] | None = None
+    relationship_types: list[GraphRelationshipType] | None = None
+    entity_names: list[str] | None = None
+    entity_categories: list[EntityCategory] | None = None
     max_depth: int = 3
     min_confidence: float = 0.0
     limit: int = 20
@@ -96,11 +96,11 @@ class GraphQuery:
 
 @dataclass
 class TemporalQuery:
-    start_date: Optional[datetime] = None
-    end_date: Optional[datetime] = None
+    start_date: datetime | None = None
+    end_date: datetime | None = None
     relation: TemporalRelation = TemporalRelation.DURING
-    entity_names: Optional[list[str]] = None
-    event_types: Optional[list[str]] = None
+    entity_names: list[str] | None = None
+    event_types: list[str] | None = None
     limit: int = 20
 
 
@@ -121,8 +121,8 @@ class RetrievalResult:
     score: float
     strategy: RetrievalStrategy
     source: str
-    page_number: Optional[int] = None
-    heading: Optional[str] = None
+    page_number: int | None = None
+    heading: str | None = None
     entities: list[EntityNode] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -145,7 +145,7 @@ class Citation:
     relevance_scores: list[float] = field(default_factory=list)
     page_numbers: list[int] = field(default_factory=list)
     excerpt: str = ""
-    url: Optional[str] = None
+    url: str | None = None
 
 
 @dataclass
@@ -154,7 +154,7 @@ class SourceAttribution:
     citations: list[Citation]
     confidence: float = 1.0
     is_grounded: bool = True
-    supporting_text: Optional[str] = None
+    supporting_text: str | None = None
 
 
 @dataclass

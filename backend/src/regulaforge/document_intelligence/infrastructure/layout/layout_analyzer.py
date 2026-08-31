@@ -54,9 +54,15 @@ class LayoutAnalyzer:
             confidence = 0.7
 
             if stripped.isupper() and len(stripped) > 5 and len(stripped) < 200:
-                elem_type = ElementType.SECTION_HEADING if len(stripped) < 100 else ElementType.TITLE
+                elem_type = (
+                    ElementType.SECTION_HEADING if len(stripped) < 100 else ElementType.TITLE
+                )
                 confidence = 0.75
-            elif re.match(r"^(SECTION|ARTICLE|CLAUSE|CHAPTER|PART|SCHEDULE|ANNEXURE)\s", stripped, re.IGNORECASE):
+            elif re.match(
+                r"^(SECTION|ARTICLE|CLAUSE|CHAPTER|PART|SCHEDULE|ANNEXURE)\s",
+                stripped,
+                re.IGNORECASE,
+            ):
                 elem_type = ElementType.SECTION_HEADING
                 confidence = 0.9
             elif re.match(r"^\d+[.\d]*\s", stripped):
@@ -67,11 +73,15 @@ class LayoutAnalyzer:
             elif len(stripped) < 80 and re.match(r"^(Page|-\s*\d+\s*-)", stripped, re.IGNORECASE):
                 elem_type = ElementType.PAGE_NUMBER
                 confidence = 0.9
-            elif re.match(r"^(Copyright|©|All rights reserved|Confidential)", stripped, re.IGNORECASE):
+            elif re.match(
+                r"^(Copyright|©|All rights reserved|Confidential)", stripped, re.IGNORECASE
+            ):
                 elem_type = ElementType.FOOTER
                 confidence = 0.85
             elif re.match(r"^[A-Z][A-Za-z\s]+:$", stripped) and len(stripped) < 100:
-                elem_type = ElementType.SECTION_HEADING if len(stripped) < 80 else ElementType.PARAGRAPH
+                elem_type = (
+                    ElementType.SECTION_HEADING if len(stripped) < 80 else ElementType.PARAGRAPH
+                )
                 confidence = 0.65
 
             element = DocumentElement(
@@ -92,6 +102,7 @@ class LayoutAnalyzer:
         elements: list[DocumentElement] = []
         try:
             import fitz
+
             doc = fitz.open(path)
             for page_num in range(len(doc)):
                 page = doc[page_num]
@@ -116,11 +127,17 @@ class LayoutAnalyzer:
                                         top=bbox[1] if bbox else 0,
                                         width=(bbox[2] - bbox[0]) if bbox else 0,
                                         height=(bbox[3] - bbox[1]) if bbox else 0,
-                                    ) if bbox else None,
+                                    )
+                                    if bbox
+                                    else None,
                                     confidence=ConfidenceScore(
                                         value=min(0.9, span.get("size", 12) / 24 + 0.5),
                                         model="pymupdf_layout",
-                                        metadata={"font": span.get("font", ""), "size": span.get("size", 0), "flags": span.get("flags", 0)},  # noqa: E501
+                                        metadata={
+                                            "font": span.get("font", ""),
+                                            "size": span.get("size", 0),
+                                            "flags": span.get("flags", 0),
+                                        },
                                     ),
                                 )
                                 elements.append(element)
@@ -158,6 +175,7 @@ class LayoutAnalyzer:
         elements: list[DocumentElement] = []
         try:
             from docling.document_converter import DocumentConverter
+
             converter = DocumentConverter()
             result = converter.convert(path)
             docling_doc = result.document
@@ -165,7 +183,11 @@ class LayoutAnalyzer:
             for item, _level in docling_doc.iterate_items():
                 try:
                     text = item.text if hasattr(item, "text") else str(item)
-                    label = item.label.value if hasattr(item, "label") and hasattr(item.label, "value") else str(getattr(item, "label", "other"))  # noqa: E501
+                    label = (
+                        item.label.value
+                        if hasattr(item, "label") and hasattr(item.label, "value")
+                        else str(getattr(item, "label", "other"))
+                    )
                     page = item.prov[0].page if hasattr(item, "prov") and item.prov else 0
                     bbox_data = item.prov[0].bbox if hasattr(item, "prov") and item.prov else None
 
@@ -182,7 +204,9 @@ class LayoutAnalyzer:
                                 top=bbox_data.t if bbox_data else 0,
                                 width=(bbox_data.r - bbox_data.l) if bbox_data else 0,
                                 height=(bbox_data.b - bbox_data.t) if bbox_data else 0,
-                            ) if bbox_data else None,
+                            )
+                            if bbox_data
+                            else None,
                             confidence=ConfidenceScore(value=0.9, model="docling"),
                         )
                     )
@@ -220,7 +244,9 @@ class LayoutAnalyzer:
             from PIL import Image
             from transformers import LayoutLMv3ForTokenClassification, LayoutLMv3Processor
 
-            processor = LayoutLMv3Processor.from_pretrained("microsoft/layoutlmv3-base", apply_ocr=False)
+            processor = LayoutLMv3Processor.from_pretrained(
+                "microsoft/layoutlmv3-base", apply_ocr=False
+            )
             model = LayoutLMv3ForTokenClassification.from_pretrained("microsoft/layoutlmv3-base")
 
             doc = fitz.open(path)
@@ -264,20 +290,21 @@ class LayoutAnalyzer:
                     predictions = [predictions]
 
                 current_words: list[str] = []
-                for _wi, (word, pred) in enumerate(zip(words, predictions[:len(words)], strict=False)):
+                for _wi, (word, pred) in enumerate(
+                    zip(words, predictions[: len(words)], strict=False)
+                ):
                     if pred != 0:
                         current_words.append(word)
-                    else:
-                        if current_words:
-                            elem = DocumentElement(
-                                id=uuid4(),
-                                element_type=ElementType.OTHER,
-                                text=" ".join(current_words)[:2000],
-                                page=page_num,
-                                confidence=ConfidenceScore(value=0.65, model="layoutlmv3"),
-                            )
-                            elements.append(elem)
-                            current_words = []
+                    elif current_words:
+                        elem = DocumentElement(
+                            id=uuid4(),
+                            element_type=ElementType.OTHER,
+                            text=" ".join(current_words)[:2000],
+                            page=page_num,
+                            confidence=ConfidenceScore(value=0.65, model="layoutlmv3"),
+                        )
+                        elements.append(elem)
+                        current_words = []
                 if current_words:
                     elements.append(
                         DocumentElement(

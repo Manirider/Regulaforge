@@ -22,7 +22,9 @@ class RegulationCreated(DomainEvent):
 class RegulationUpdated(DomainEvent):
     """Emitted when a regulation is modified."""
 
-    def __init__(self, regulation_id: UUID, code: str, changes: dict[str, Any], **kwargs: Any) -> None:
+    def __init__(
+        self, regulation_id: UUID, code: str, changes: dict[str, Any], **kwargs: Any
+    ) -> None:
         super().__init__(
             event_type="regulation.updated",
             aggregate_id=regulation_id,

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.agents.application.base_agent import BaseAgent
 from regulaforge.agents.domain.enums import AgentRole
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 class AuditAgent(BaseAgent):
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
+        llm_client: Any | None = None,
     ) -> None:
         super().__init__(
             role=AgentRole.AUDIT,
@@ -71,29 +71,38 @@ class AuditAgent(BaseAgent):
             input_text=task.description,
         )
 
-        audit_result = await self.call_tool("conduct_audit", {
-            "audit_area": audit_area,
-            "scope": scope,
-            "criteria": criteria,
-        })
+        audit_result = await self.call_tool(
+            "conduct_audit",
+            {
+                "audit_area": audit_area,
+                "scope": scope,
+                "criteria": criteria,
+            },
+        )
 
-        findings = await self.call_tool("generate_findings", {
-            "audit_data": str(audit_result),
-            "threshold": task.input_data.get("threshold", 0.5),
-        })
+        findings = await self.call_tool(
+            "generate_findings",
+            {
+                "audit_data": str(audit_result),
+                "threshold": task.input_data.get("threshold", 0.5),
+            },
+        )
 
         if findings.get("critical_count", 0) > 0:
-            recommendations = await self.call_tool("recommend_actions", {
-                "findings": str(findings),
-                "priority": "high",
-            })
+            recommendations = await self.call_tool(
+                "recommend_actions",
+                {
+                    "findings": str(findings),
+                    "priority": "high",
+                },
+            )
         else:
             recommendations = {"message": "No critical findings", "actions": []}
 
         self.add_reasoning_step(
             description="Audit complete",
             output_text=f"Findings: {findings.get('total', 0)} total, "
-                        f"{findings.get('critical_count', 0)} critical",
+            f"{findings.get('critical_count', 0)} critical",
             confidence=audit_result.get("confidence", 0.85),
         )
 
@@ -121,7 +130,9 @@ class AuditAgent(BaseAgent):
                 completeness=0.9,
                 relevance=0.95,
             ),
-            feedback=[f"Found {critical} critical findings"] if critical else ["No critical issues found"],
+            feedback=[f"Found {critical} critical findings"]
+            if critical
+            else ["No critical issues found"],
         )
 
     async def _fallback(
@@ -163,9 +174,21 @@ class AuditAgent(BaseAgent):
             "major_count": 1,
             "minor_count": 2,
             "findings": [
-                {"severity": "major", "description": "Documentation gap in reporting process", "area": "reporting"},
-                {"severity": "minor", "description": "Missing signature on compliance form", "area": "documentation"},
-                {"severity": "minor", "description": "Delayed filing by 2 days", "area": "timeliness"},
+                {
+                    "severity": "major",
+                    "description": "Documentation gap in reporting process",
+                    "area": "reporting",
+                },
+                {
+                    "severity": "minor",
+                    "description": "Missing signature on compliance form",
+                    "area": "documentation",
+                },
+                {
+                    "severity": "minor",
+                    "description": "Delayed filing by 2 days",
+                    "area": "timeliness",
+                },
             ],
         }
 
@@ -176,9 +199,21 @@ class AuditAgent(BaseAgent):
     ) -> dict[str, Any]:
         return {
             "actions": [
-                {"action": "Update reporting process documentation", "deadline": "30 days", "owner": "compliance_team"},
-                {"action": "Implement digital signature workflow", "deadline": "60 days", "owner": "IT_team"},
-                {"action": "Set up automated filing reminders", "deadline": "15 days", "owner": "operations_team"},
+                {
+                    "action": "Update reporting process documentation",
+                    "deadline": "30 days",
+                    "owner": "compliance_team",
+                },
+                {
+                    "action": "Implement digital signature workflow",
+                    "deadline": "60 days",
+                    "owner": "IT_team",
+                },
+                {
+                    "action": "Set up automated filing reminders",
+                    "deadline": "15 days",
+                    "owner": "operations_team",
+                },
             ],
             "priority": priority,
             "tracking_required": True,

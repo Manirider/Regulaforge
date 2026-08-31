@@ -6,8 +6,8 @@ No business logic — delegates all operations to application services.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -21,12 +21,11 @@ from regulaforge.config.constants import (
     HTTP_500_INTERNAL_SERVER_ERROR,
     MAX_PAGE_SIZE,
 )
-from regulaforge.knowledge_graph.domain.repository import EntityNotFoundError
 from regulaforge.interfaces.api.middleware.auth_middleware import get_current_user
 from regulaforge.knowledge_graph.application.graph_query_service import GraphQueryService
 from regulaforge.knowledge_graph.application.graph_service import KnowledgeGraphService
 from regulaforge.knowledge_graph.domain.models import GraphNodeType, TemporalNode
-from regulaforge.knowledge_graph.domain.repository import RepositoryError
+from regulaforge.knowledge_graph.domain.repository import EntityNotFoundError, RepositoryError
 
 router = APIRouter(
     prefix="/knowledge-graph",
@@ -48,7 +47,7 @@ class NodeCreateRequest(BaseModel):
     node_type: str = Field(..., description="GraphNodeType value (e.g. REGULATION, CLAUSE)")
     labels: list[str] = Field(default=[], description="Node labels")
     properties: dict[str, Any] = Field(..., description="Node properties")
-    valid_from: Optional[str] = Field(default=None, description="ISO 8601 datetime string")
+    valid_from: str | None = Field(default=None, description="ISO 8601 datetime string")
 
     @field_validator("node_type")
     @classmethod
@@ -67,11 +66,11 @@ class NodeResponse(BaseModel):
     labels: list[str]
     properties: dict[str, Any]
     valid_from: str
-    valid_to: Optional[str] = None
+    valid_to: str | None = None
     version: int
     created_at: str
     updated_at: str
-    embedding: Optional[list[float]] = None
+    embedding: list[float] | None = None
 
 
 class RelationshipCreateRequest(BaseModel):
@@ -81,12 +80,13 @@ class RelationshipCreateRequest(BaseModel):
     target_id: str = Field(..., description="Target node UUID")
     rel_type: str = Field(..., description="GraphRelationshipType value")
     properties: dict[str, Any] = Field(default={}, description="Relationship properties")
-    valid_from: Optional[str] = Field(default=None, description="ISO 8601 datetime string")
+    valid_from: str | None = Field(default=None, description="ISO 8601 datetime string")
 
     @field_validator("rel_type")
     @classmethod
     def validate_rel_type(cls, v: str) -> str:
         from regulaforge.knowledge_graph.domain.models import GraphRelationshipType
+
         valid = {t.value for t in GraphRelationshipType}
         if v.upper() not in valid:
             raise ValueError(f"rel_type must be one of {valid}")
@@ -102,7 +102,7 @@ class RelationshipResponse(BaseModel):
     rel_type: str
     properties: dict[str, Any]
     valid_from: str
-    valid_to: Optional[str] = None
+    valid_to: str | None = None
     version: int
     created_at: str
     updated_at: str
@@ -112,16 +112,16 @@ class HybridSearchRequest(BaseModel):
     """Request schema for hybrid search."""
 
     query_text: str = Field(..., min_length=1, description="Search query text")
-    filters: Optional[dict[str, Any]] = Field(default=None, description="Search filters")
+    filters: dict[str, Any] | None = Field(default=None, description="Search filters")
     top_k: int = Field(default=20, ge=1, le=100, description="Maximum results")
-    as_of: Optional[str] = Field(default=None, description="Temporal point-in-time (ISO 8601)")
+    as_of: str | None = Field(default=None, description="Temporal point-in-time (ISO 8601)")
 
 
 class TraverseRequest(BaseModel):
     """Request schema for graph traversal."""
 
     start_id: str = Field(..., description="Starting node UUID")
-    rel_types: Optional[list[str]] = Field(default=None, description="Relationship types to follow")
+    rel_types: list[str] | None = Field(default=None, description="Relationship types to follow")
     direction: str = Field(default="outgoing", description="outgoing, incoming, or both")
     max_depth: int = Field(default=5, ge=1, le=20, description="Maximum traversal depth")
 
@@ -156,6 +156,7 @@ async def get_neo4j_adapter() -> Any:
     global _neo4j_adapter
     if _neo4j_adapter is None:
         from regulaforge.knowledge_graph.infrastructure.neo4j_adapter import Neo4jAdapter
+
         _neo4j_adapter = Neo4jAdapter()
         await _neo4j_adapter.connect()
     return _neo4j_adapter
@@ -164,12 +165,13 @@ async def get_neo4j_adapter() -> Any:
 async def get_embedding_service() -> Any:
     """Create a GraphEmbeddingService instance."""
     from regulaforge.knowledge_graph.infrastructure.graph_embeddings import GraphEmbeddingService
+
     return GraphEmbeddingService()
 
 
 async def get_graph_service(
-    neo4j: Any = Depends(get_neo4j_adapter),  # noqa: B008
-    embedding_service: Any = Depends(get_embedding_service),  # noqa: B008
+    neo4j: Any = Depends(get_neo4j_adapter),
+    embedding_service: Any = Depends(get_embedding_service),
 ) -> KnowledgeGraphService:
     """Get the KnowledgeGraphService instance with injected dependencies."""
     return KnowledgeGraphService(
@@ -181,8 +183,8 @@ async def get_graph_service(
 
 
 async def get_query_service(
-    neo4j: Any = Depends(get_neo4j_adapter),  # noqa: B008
-    embedding_service: Any = Depends(get_embedding_service),  # noqa: B008
+    neo4j: Any = Depends(get_neo4j_adapter),
+    embedding_service: Any = Depends(get_embedding_service),
 ) -> GraphQueryService:
     """Get the GraphQueryService instance with injected dependencies."""
     return GraphQueryService(
@@ -201,12 +203,12 @@ async def get_query_service(
 @router.post("/nodes", response_model=NodeResponse, status_code=HTTP_201_CREATED)
 async def create_node(
     request: NodeCreateRequest,
-    service: KnowledgeGraphService = Depends(get_graph_service),  # noqa: B008
+    service: KnowledgeGraphService = Depends(get_graph_service),
 ) -> Any:
     """Create a new node in the knowledge graph."""
     try:
         node_type = GraphNodeType(request.node_type)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         valid_from = datetime.fromisoformat(request.valid_from) if request.valid_from else now
 
@@ -237,8 +239,8 @@ async def create_node(
 @router.get("/nodes/{node_id}", response_model=NodeResponse)
 async def get_node(
     node_id: UUID,
-    as_of: Optional[str] = Query(default=None, description="ISO 8601 point-in-time"),
-    service: KnowledgeGraphService = Depends(get_graph_service),  # noqa: B008
+    as_of: str | None = Query(default=None, description="ISO 8601 point-in-time"),
+    service: KnowledgeGraphService = Depends(get_graph_service),
 ) -> Any:
     """Get a graph node by ID, optionally at a point in time."""
     try:
@@ -259,11 +261,13 @@ async def get_node(
 
 @router.get("/nodes", response_model=PaginatedResponse)
 async def list_nodes(
-    node_type: Optional[str] = Query(default=None, description="Filter by node type"),
-    label: Optional[str] = Query(default=None, description="Filter by label"),
+    node_type: str | None = Query(default=None, description="Filter by node type"),
+    label: str | None = Query(default=None, description="Filter by label"),
     page: int = Query(default=DEFAULT_PAGE, ge=1, description="Page number"),
-    page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE, description="Items per page"),
-    service: KnowledgeGraphService = Depends(get_graph_service),  # noqa: B008
+    page_size: int = Query(
+        default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE, description="Items per page"
+    ),
+    service: KnowledgeGraphService = Depends(get_graph_service),
 ) -> Any:
     """Search or list nodes with filtering and pagination."""
     try:
@@ -274,7 +278,9 @@ async def list_nodes(
             nodes, total = await service.list_nodes_by_label(label, page=page, page_size=page_size)
         else:
             nodes, total = await service.list_nodes_by_type(
-                GraphNodeType.REGULATION, page=page, page_size=page_size,
+                GraphNodeType.REGULATION,
+                page=page,
+                page_size=page_size,
             )
 
         total_pages = max(1, -(-total // page_size))
@@ -295,13 +301,16 @@ async def list_nodes(
 @router.post("/relationships", response_model=RelationshipResponse, status_code=HTTP_201_CREATED)
 async def create_relationship(
     request: RelationshipCreateRequest,
-    service: KnowledgeGraphService = Depends(get_graph_service),  # noqa: B008
+    service: KnowledgeGraphService = Depends(get_graph_service),
 ) -> Any:
     """Create a new relationship between two graph nodes."""
     try:
         from uuid import uuid4
 
-        from regulaforge.knowledge_graph.domain.models import GraphRelationshipType, TemporalRelationship
+        from regulaforge.knowledge_graph.domain.models import (
+            GraphRelationshipType,
+            TemporalRelationship,
+        )
 
         rel_type = GraphRelationshipType(request.rel_type)
         now = datetime.now()
@@ -334,8 +343,8 @@ async def create_relationship(
 @router.get("/relationships/{rel_id}", response_model=RelationshipResponse)
 async def get_relationship(
     rel_id: UUID,
-    as_of: Optional[str] = Query(default=None, description="ISO 8601 point-in-time"),
-    service: KnowledgeGraphService = Depends(get_graph_service),  # noqa: B008
+    as_of: str | None = Query(default=None, description="ISO 8601 point-in-time"),
+    service: KnowledgeGraphService = Depends(get_graph_service),
 ) -> Any:
     """Get a relationship by ID, optionally at a point in time."""
     try:
@@ -357,7 +366,7 @@ async def get_relationship(
 @router.post("/query/hybrid")
 async def hybrid_search(
     request: HybridSearchRequest,
-    query_service: GraphQueryService = Depends(get_query_service),  # noqa: B008
+    query_service: GraphQueryService = Depends(get_query_service),
 ) -> Any:
     """Perform hybrid search (text + vector) against the knowledge graph."""
     try:
@@ -384,7 +393,7 @@ async def hybrid_search(
 @router.post("/query/traverse")
 async def traverse_graph(
     request: TraverseRequest,
-    query_service: GraphQueryService = Depends(get_query_service),  # noqa: B008
+    query_service: GraphQueryService = Depends(get_query_service),
 ) -> Any:
     """Traverse the graph from a starting node."""
     try:
@@ -411,7 +420,7 @@ async def traverse_graph(
 @router.get("/impact/{regulation_id}")
 async def get_impact_analysis(
     regulation_id: str,
-    query_service: GraphQueryService = Depends(get_query_service),  # noqa: B008
+    query_service: GraphQueryService = Depends(get_query_service),
 ) -> Any:
     """Get full impact analysis for a regulation.
 
@@ -431,8 +440,8 @@ async def get_impact_analysis(
 @router.get("/obligations/{entity_id}")
 async def get_compliance_obligations(
     entity_id: UUID,
-    as_of: Optional[str] = Query(default=None, description="ISO 8601 point-in-time"),
-    service: KnowledgeGraphService = Depends(get_graph_service),  # noqa: B008
+    as_of: str | None = Query(default=None, description="ISO 8601 point-in-time"),
+    service: KnowledgeGraphService = Depends(get_graph_service),
 ) -> Any:
     """Get all compliance obligations for an entity at a point in time."""
     try:
@@ -456,7 +465,7 @@ async def get_compliance_obligations(
 @router.post("/merge")
 async def merge_external_knowledge(
     request: MergeRequest,
-    service: KnowledgeGraphService = Depends(get_graph_service),  # noqa: B008
+    service: KnowledgeGraphService = Depends(get_graph_service),
 ) -> Any:
     """Merge external knowledge into the knowledge graph."""
     try:
@@ -478,7 +487,7 @@ async def merge_external_knowledge(
 @router.post("/query/semantic")
 async def semantic_query(
     request: HybridSearchRequest,
-    query_service: GraphQueryService = Depends(get_query_service),  # noqa: B008
+    query_service: GraphQueryService = Depends(get_query_service),
 ) -> Any:
     """Execute a natural language semantic query against the knowledge graph."""
     try:
@@ -516,7 +525,7 @@ async def compare_node_versions(
     node_id: UUID,
     version_a: int = Query(..., description="First version to compare"),
     version_b: int = Query(..., description="Second version to compare"),
-    service: KnowledgeGraphService = Depends(get_graph_service),  # noqa: B008
+    service: KnowledgeGraphService = Depends(get_graph_service),
 ) -> Any:
     """Compare two versions of a node and return the diff.
 

@@ -8,7 +8,7 @@ operations are delegated to application layer services.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -61,7 +61,7 @@ class AcknowledgeAlertRequest(BaseModel):
 class ResolveAlertRequest(BaseModel):
     """Request to resolve a risk alert."""
 
-    resolution_notes: Optional[str] = Field(default=None, description="Resolution notes")
+    resolution_notes: str | None = Field(default=None, description="Resolution notes")
 
 
 class RiskScoreResponse(BaseModel):
@@ -69,11 +69,11 @@ class RiskScoreResponse(BaseModel):
 
     id: str
     entity_id: str
-    assessment_id: Optional[str] = None
+    assessment_id: str | None = None
     overall_score: float
     category_scores: dict[str, float]
     risk_level: str
-    confidence_interval: Optional[list[float]] = None
+    confidence_interval: list[float] | None = None
     prediction_date: str
     model_version: str
     features_used: list[str]
@@ -86,7 +86,7 @@ class RiskProfileResponse(BaseModel):
     entity_type: str
     current_score: RiskScoreResponse
     risk_factors: list[dict[str, Any]]
-    historical_trend: Optional[dict[str, Any]] = None
+    historical_trend: dict[str, Any] | None = None
     peer_comparison: dict[str, Any]
     regulatory_changes_impact: dict[str, Any]
     recommendations: list[str]
@@ -101,7 +101,7 @@ class PortfolioRiskResponse(BaseModel):
     high_risk_count: int
     critical_risk_count: int
     top_risk_factors: list[dict[str, Any]]
-    trend_summary: Optional[dict[str, Any]] = None
+    trend_summary: dict[str, Any] | None = None
 
 
 class RiskTrendResponse(BaseModel):
@@ -111,7 +111,7 @@ class RiskTrendResponse(BaseModel):
     risk_scores_over_time: list[dict[str, Any]]
     trend_direction: str
     volatility: float
-    seasonality: Optional[dict[str, Any]] = None
+    seasonality: dict[str, Any] | None = None
     forecast: list[dict[str, Any]]
 
 
@@ -125,9 +125,9 @@ class RiskAlertResponse(BaseModel):
     message: str
     details: dict[str, Any]
     triggered_at: str
-    acknowledged_at: Optional[str] = None
-    acknowledged_by: Optional[str] = None
-    resolved_at: Optional[str] = None
+    acknowledged_at: str | None = None
+    acknowledged_by: str | None = None
+    resolved_at: str | None = None
     is_active: bool
     is_acknowledged: bool
 
@@ -188,15 +188,17 @@ async def get_risk_monitor() -> RiskMonitor:
 @router.post("/assess", response_model=RiskScoreResponse, status_code=status.HTTP_200_OK)
 async def calculate_assessment_risk(
     request: RiskAssessmentRequest,
-    calculator: RiskCalculator = Depends(get_risk_calculator),  # noqa: B008
+    calculator: RiskCalculator = Depends(get_risk_calculator),
 ) -> Any:
     """Calculate risk score for a completed compliance assessment."""
     try:
-
         from regulaforge.infrastructure.persistence.database import get_session
 
         async with get_session() as session:
-            from regulaforge.domain.repositories.assessment_repository import SqlAlchemyAssessmentRepository
+            from regulaforge.domain.repositories.assessment_repository import (
+                SqlAlchemyAssessmentRepository,
+            )
+
             repo = SqlAlchemyAssessmentRepository(session)
             assessment = await repo.get_by_id(UUIDType(request.assessment_id))  # noqa: F821
 
@@ -219,8 +221,8 @@ async def calculate_assessment_risk(
 @router.get("/entities/{entity_id}/profile", response_model=RiskProfileResponse)
 async def get_entity_risk_profile(
     entity_id: UUID,
-    as_of: Optional[str] = Query(default=None, description="ISO 8601 point-in-time"),
-    calculator: RiskCalculator = Depends(get_risk_calculator),  # noqa: B008
+    as_of: str | None = Query(default=None, description="ISO 8601 point-in-time"),
+    calculator: RiskCalculator = Depends(get_risk_calculator),
 ) -> Any:
     """Get full risk profile for an entity."""
     try:
@@ -237,7 +239,7 @@ async def get_entity_risk_profile(
 async def get_entity_risk_trend(
     entity_id: UUID,
     lookback_days: int = Query(default=90, ge=1, le=365, description="Days of history"),
-    predictor: RiskPredictor = Depends(get_risk_predictor),  # noqa: B008
+    predictor: RiskPredictor = Depends(get_risk_predictor),
 ) -> Any:
     """Get risk trend with forecast for an entity."""
     try:
@@ -253,15 +255,17 @@ async def get_entity_risk_trend(
 async def get_entity_alerts(
     entity_id: UUID,
     page: int = Query(default=DEFAULT_PAGE, ge=1, description="Page number"),
-    page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE, description="Items per page"),
-    monitor: RiskMonitor = Depends(get_risk_monitor),  # noqa: B008
+    page_size: int = Query(
+        default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE, description="Items per page"
+    ),
+    monitor: RiskMonitor = Depends(get_risk_monitor),
 ) -> Any:
     """Get active alerts for an entity."""
     try:
         alerts = await monitor.get_active_alerts(entity_id=entity_id)
         total = len(alerts)
         offset = (page - 1) * page_size
-        page_items = alerts[offset:offset + page_size]
+        page_items = alerts[offset : offset + page_size]
         total_pages = max(1, -(-total // page_size))
 
         return RiskAlertListResponse(
@@ -279,9 +283,9 @@ async def get_entity_alerts(
 
 @router.get("/portfolio", response_model=PortfolioRiskResponse)
 async def get_portfolio_risk(
-    tenant_id: Optional[str] = Query(default=None, description="Tenant UUID"),
-    entity_type: Optional[str] = Query(default=None, description="Filter by entity type"),
-    calculator: RiskCalculator = Depends(get_risk_calculator),  # noqa: B008
+    tenant_id: str | None = Query(default=None, description="Tenant UUID"),
+    entity_type: str | None = Query(default=None, description="Filter by entity type"),
+    calculator: RiskCalculator = Depends(get_risk_calculator),
 ) -> Any:
     """Get portfolio-level risk summary."""
     try:
@@ -300,7 +304,7 @@ async def get_portfolio_risk(
 @router.post("/predict", response_model=RiskScoreResponse)
 async def predict_entity_risk(
     request: RiskPredictRequest,
-    predictor: RiskPredictor = Depends(get_risk_predictor),  # noqa: B008
+    predictor: RiskPredictor = Depends(get_risk_predictor),
 ) -> Any:
     """Predict future risk score for an entity using ML."""
     try:
@@ -317,7 +321,7 @@ async def predict_entity_risk(
 async def acknowledge_alert(
     alert_id: UUID,
     request: AcknowledgeAlertRequest,
-    monitor: RiskMonitor = Depends(get_risk_monitor),  # noqa: B008
+    monitor: RiskMonitor = Depends(get_risk_monitor),
 ) -> Any:
     """Acknowledge a risk alert."""
     try:
@@ -333,7 +337,7 @@ async def acknowledge_alert(
 async def resolve_alert(
     alert_id: UUID,
     request: ResolveAlertRequest,
-    monitor: RiskMonitor = Depends(get_risk_monitor),  # noqa: B008
+    monitor: RiskMonitor = Depends(get_risk_monitor),
 ) -> Any:
     """Resolve a risk alert."""
     try:
@@ -348,7 +352,7 @@ async def resolve_alert(
 @router.get("/regulatory-impact/{regulation_id}", response_model=RegulatoryImpactResponse)
 async def get_regulatory_impact(
     regulation_id: UUID,
-    calculator: RiskCalculator = Depends(get_risk_calculator),  # noqa: B008
+    calculator: RiskCalculator = Depends(get_risk_calculator),
 ) -> Any:
     """Get risk impact of a regulatory change."""
     try:
@@ -362,8 +366,8 @@ async def get_regulatory_impact(
 
 @router.get("/emerging-risks", response_model=EmergingRisksResponse)
 async def get_emerging_risks(
-    tenant_id: Optional[str] = Query(default=None, description="Tenant UUID"),
-    predictor: RiskPredictor = Depends(get_risk_predictor),  # noqa: B008
+    tenant_id: str | None = Query(default=None, description="Tenant UUID"),
+    predictor: RiskPredictor = Depends(get_risk_predictor),
 ) -> Any:
     """Identify emerging risk patterns and early warnings."""
     try:

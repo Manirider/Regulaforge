@@ -1,6 +1,6 @@
 """Base API router and standardized response schemas."""
 
-from typing import Any, Generic, Optional, TypeVar
+from typing import Any, Generic, TypeVar
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
@@ -12,8 +12,8 @@ class ApiResponse(BaseModel, Generic[T]):
     """Standardized top-level API response envelope."""
 
     status: str = Field(default="success", description="Response status (success or error)")
-    data: Optional[T] = Field(default=None, description="Response payload")
-    message: Optional[str] = Field(default=None, description="Optional developer/user message")
+    data: T | None = Field(default=None, description="Response payload")
+    message: str | None = Field(default=None, description="Optional developer/user message")
     meta: dict[str, Any] = Field(default_factory=dict, description="Metadata dictionary")
 
 
@@ -38,7 +38,7 @@ class ErrorDetails(BaseModel):
 
     code: str = Field(..., description="Classification error code")
     message: str = Field(..., description="Human-readable error description")
-    details: Optional[Any] = Field(default=None, description="Optional context-specific error details")
+    details: Any | None = Field(default=None, description="Optional context-specific error details")
 
 
 class ErrorResponse(BaseModel):

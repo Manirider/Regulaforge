@@ -6,8 +6,8 @@ organizations regulated by RBI, SEBI, and IRDAI.
 """
 
 __all__ = [
-    "domain",
     "application",
+    "domain",
     "infrastructure",
     "interfaces",
 ]

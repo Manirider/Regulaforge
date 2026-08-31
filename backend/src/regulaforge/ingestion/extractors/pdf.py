@@ -20,12 +20,14 @@ class PdfExtractor(ExtractorBase):
 
     def _import_libraries(self) -> None:
         try:
-            import pypdf  # noqa: F401
+            import pypdf
+
             self._pypdf_available = True
         except ImportError:
             self._pypdf_available = False
         try:
-            import fitz  # noqa: F401
+            import fitz
+
             self._pymupdf_available = True
         except ImportError:
             self._pymupdf_available = False

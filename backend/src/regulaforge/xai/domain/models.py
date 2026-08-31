@@ -8,9 +8,9 @@ for explaining predictions made by AI models in the compliance platform.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Optional, Union
+from typing import Any
 from uuid import UUID, uuid4
 
 
@@ -36,11 +36,11 @@ class FeatureContribution:
     """
 
     feature_name: str = ""
-    feature_value: Union[float, str] = 0.0
+    feature_value: float | str = 0.0
     contribution: float = 0.0
     direction: str = "neutral"
     interaction_effects: list[dict[str, Any]] = field(default_factory=list)
-    expected_range: Optional[tuple[float, float]] = None
+    expected_range: tuple[float, float] | None = None
     description: str = ""
 
     def __post_init__(self) -> None:
@@ -52,7 +52,7 @@ class FeatureContribution:
             raise ValueError("direction must be one of: positive, negative, neutral")
         if not isinstance(self.interaction_effects, list):
             raise ValueError("interaction_effects must be a list")
-        if self.expected_range is not None:  # noqa: SIM102
+        if self.expected_range is not None:
             if not isinstance(self.expected_range, list | tuple) or len(self.expected_range) != 2:
                 raise ValueError("expected_range must be a tuple of (float, float) or None")
 
@@ -157,7 +157,7 @@ class NaturalLanguageExplanation:
     risk_level_statement: str = ""
     recommended_actions: list[str] = field(default_factory=list)
     citations: list[str] = field(default_factory=list)
-    uncertainty_statement: Optional[str] = None
+    uncertainty_statement: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.explanation_text, str):
@@ -210,7 +210,7 @@ class Explanation:
     summary: str = ""
     confidence: float = 1.0
     visualization_data: dict[str, Any] = field(default_factory=dict)
-    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -258,14 +258,18 @@ class Explanation:
         ]
         return cls(
             id=UUID(data["id"]) if isinstance(data["id"], str) else data["id"],
-            prediction_id=UUID(data["prediction_id"]) if isinstance(data["prediction_id"], str) else data["prediction_id"],  # noqa: E501
+            prediction_id=UUID(data["prediction_id"])
+            if isinstance(data["prediction_id"], str)
+            else data["prediction_id"],
             model_name=data.get("model_name", ""),
             explanation_type=ExplanationType(data.get("explanation_type", "shap")),
             features=features,
             summary=data.get("summary", ""),
             confidence=data.get("confidence", 1.0),
             visualization_data=data.get("visualization_data", {}),
-            timestamp=datetime.fromisoformat(data["timestamp"]) if isinstance(data.get("timestamp"), str) else data.get("timestamp", datetime.now(timezone.utc)),  # noqa: E501
+            timestamp=datetime.fromisoformat(data["timestamp"])
+            if isinstance(data.get("timestamp"), str)
+            else data.get("timestamp", datetime.now(UTC)),
             metadata=data.get("metadata", {}),
         )
 

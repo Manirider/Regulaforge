@@ -1,6 +1,6 @@
 """SQLAlchemy-based entity repository implementation."""
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -36,7 +36,9 @@ class SqlAlchemyEntityRepository(EntityRepository):
                 model = AssessableEntityModel(
                     id=entity.id,
                     name=entity.name,
-                    entity_type=entity.entity_type.value if hasattr(entity.entity_type, 'value') else entity.entity_type,  # noqa: E501
+                    entity_type=entity.entity_type.value
+                    if hasattr(entity.entity_type, "value")
+                    else entity.entity_type,
                     tenant_id=entity.tenant_id,
                     description=entity.description,
                     parent_entity_id=entity.parent_entity_id,
@@ -54,7 +56,7 @@ class SqlAlchemyEntityRepository(EntityRepository):
             logger.error("Failed to save entity %s: %s", entity.id, e)
             raise RepositoryError(f"Failed to save entity: {e}", e)
 
-    async def get_by_id(self, entity_id: UUID) -> Optional[AssessableEntity]:
+    async def get_by_id(self, entity_id: UUID) -> AssessableEntity | None:
         try:
             model = await self._session.get(AssessableEntityModel, entity_id)
             return self._to_domain(model) if model else None
@@ -83,8 +85,8 @@ class SqlAlchemyEntityRepository(EntityRepository):
 
     async def search(
         self,
-        filters: Optional[dict[str, Any]] = None,
-        sort_by: Optional[str] = None,
+        filters: dict[str, Any] | None = None,
+        sort_by: str | None = None,
         sort_order: str = "asc",
         page: int = 1,
         page_size: int = 20,
@@ -113,7 +115,7 @@ class SqlAlchemyEntityRepository(EntityRepository):
         domains = [self._to_domain(m) for m in models if m]
         return domains, total
 
-    async def count(self, filters: Optional[dict[str, Any]] = None) -> int:
+    async def count(self, filters: dict[str, Any] | None = None) -> int:
         query = select(func.count(AssessableEntityModel.id))
         if filters:
             query = self._apply_filters(query, filters)
@@ -123,9 +125,7 @@ class SqlAlchemyEntityRepository(EntityRepository):
     async def get_by_tenant(
         self, tenant_id: UUID, page: int = 1, page_size: int = 20
     ) -> tuple[list[AssessableEntity], int]:
-        query = select(AssessableEntityModel).where(
-            AssessableEntityModel.tenant_id == tenant_id
-        )
+        query = select(AssessableEntityModel).where(AssessableEntityModel.tenant_id == tenant_id)
         return await self._paginate(query, page, page_size)
 
     async def get_by_type(
@@ -137,7 +137,7 @@ class SqlAlchemyEntityRepository(EntityRepository):
         )
         return await self._paginate(query, page, page_size)
 
-    async def get_by_name(self, name: str, tenant_id: UUID) -> Optional[AssessableEntity]:
+    async def get_by_name(self, name: str, tenant_id: UUID) -> AssessableEntity | None:
         result = await self._session.execute(
             select(AssessableEntityModel).where(
                 AssessableEntityModel.name == name,
@@ -154,9 +154,7 @@ class SqlAlchemyEntityRepository(EntityRepository):
 
         while current_id:
             result = await self._session.execute(
-                select(AssessableEntityModel).where(
-                    AssessableEntityModel.id == current_id
-                )
+                select(AssessableEntityModel).where(AssessableEntityModel.id == current_id)
             )
             model = result.scalar_one_or_none()
             if model:
@@ -206,7 +204,9 @@ class SqlAlchemyEntityRepository(EntityRepository):
     def _to_domain(self, model: AssessableEntityModel) -> AssessableEntity:
         from regulaforge.config.constants import EntityType
 
-        EntityType(model.entity_type) if hasattr(EntityType, '_value2member_map_') and model.entity_type in EntityType._value2member_map_ else model.entity_type  # noqa: E501
+        EntityType(model.entity_type) if hasattr(
+            EntityType, "_value2member_map_"
+        ) and model.entity_type in EntityType._value2member_map_ else model.entity_type
 
         return AssessableEntity(
             id=model.id,

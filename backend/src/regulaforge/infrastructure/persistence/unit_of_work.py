@@ -1,7 +1,6 @@
 """SQLAlchemy implementation of the Unit of Work port."""
 
 from types import TracebackType
-from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -37,11 +36,11 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
     def __init__(
         self,
         session_factory: async_sessionmaker[AsyncSession],
-        event_publisher: Optional[EventPublisher] = None,
+        event_publisher: EventPublisher | None = None,
     ) -> None:
         self._session_factory = session_factory
         self._event_publisher = event_publisher
-        self._session: Optional[AsyncSession] = None
+        self._session: AsyncSession | None = None
         self._tracked_entities: list[DomainEntity] = []
 
     async def __aenter__(self) -> "SqlAlchemyUnitOfWork":
@@ -59,10 +58,10 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
 
     async def __aexit__(
         self,
-        exc_type: Optional[type[BaseException]],
-        exc_val: Optional[BaseException],
-        exc_tb: Optional[TracebackType],
-    ) -> Optional[bool]:
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> bool | None:
         try:
             if exc_type is not None:
                 await self.rollback()
@@ -116,7 +115,7 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
     async def commit(self) -> None:
         if not self._session:
             raise RuntimeError("UnitOfWork not initialized. Use 'async with uow:'")
-        
+
         await self._session.commit()
         await self._dispatch_events()
 
@@ -134,7 +133,7 @@ class SqlAlchemyUnitOfWork(UnitOfWork):
         events = []
         for entity in self._tracked_entities:
             events.extend(entity.clear_events())
-        
+
         self._tracked_entities.clear()
 
         if events:

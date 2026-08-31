@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import JSON, BigInteger, DateTime, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
@@ -25,10 +25,10 @@ class CrawlJobModel(Base, TimestampMixin):
     source_type: Mapped[str] = mapped_column(
         String(20), nullable=False, comment="Regulatory source (rbi, sebi, irdai)"
     )
-    started_at: Mapped[Optional[datetime]] = mapped_column(
+    started_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, comment="Crawl start timestamp"
     )
-    completed_at: Mapped[Optional[datetime]] = mapped_column(
+    completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, comment="Crawl end timestamp"
     )
     status: Mapped[str] = mapped_column(
@@ -46,7 +46,7 @@ class CrawlJobModel(Base, TimestampMixin):
     documents_duplicate: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, comment="Duplicate documents skipped"
     )
-    error_message: Mapped[Optional[str]] = mapped_column(
+    error_message: Mapped[str | None] = mapped_column(
         Text, nullable=True, comment="Error details if failed"
     )
 
@@ -73,31 +73,27 @@ class RegulatoryDocumentModel(Base, TimestampMixin):
     external_id: Mapped[str] = mapped_column(
         String(200), nullable=False, comment="Source-specific identifier"
     )
-    title: Mapped[str] = mapped_column(
-        String(1000), nullable=False, comment="Document title"
-    )
+    title: Mapped[str] = mapped_column(String(1000), nullable=False, comment="Document title")
     category: Mapped[str] = mapped_column(
         String(50), nullable=False, default="other", comment="Document category"
     )
-    url: Mapped[str] = mapped_column(
-        String(2000), nullable=False, comment="Source URL"
-    )
+    url: Mapped[str] = mapped_column(String(2000), nullable=False, comment="Source URL")
     published_date: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, comment="Publication date"
     )
-    effective_date: Mapped[Optional[datetime]] = mapped_column(
+    effective_date: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, comment="Effective/implementation date"
     )
-    download_path: Mapped[Optional[str]] = mapped_column(
+    download_path: Mapped[str | None] = mapped_column(
         String(2000), nullable=True, comment="Local storage path"
     )
-    file_size_bytes: Mapped[Optional[int]] = mapped_column(
+    file_size_bytes: Mapped[int | None] = mapped_column(
         BigInteger, nullable=True, comment="File size in bytes"
     )
-    file_hash_sha256: Mapped[Optional[str]] = mapped_column(
+    file_hash_sha256: Mapped[str | None] = mapped_column(
         String(64), nullable=True, comment="SHA-256 of raw file"
     )
-    content_hash: Mapped[Optional[str]] = mapped_column(
+    content_hash: Mapped[str | None] = mapped_column(
         String(64), nullable=True, comment="SHA-256 of normalized text"
     )
     metadata_json: Mapped[dict[str, Any]] = mapped_column(
@@ -109,7 +105,7 @@ class RegulatoryDocumentModel(Base, TimestampMixin):
     version: Mapped[int] = mapped_column(
         Integer, nullable=False, default=1, comment="Document version number"
     )
-    previous_version_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    previous_version_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, nullable=True, comment="Previous version document ID"
     )
 
@@ -136,7 +132,7 @@ class DocumentFingerprintModel(Base, TimestampMixin):
     content_hash: Mapped[str] = mapped_column(
         String(64), nullable=False, comment="SHA-256 of normalized text"
     )
-    simhash: Mapped[Optional[int]] = mapped_column(
+    simhash: Mapped[int | None] = mapped_column(
         BigInteger, nullable=True, comment="SimHash fingerprint (64-bit)"
     )
     num_tokens: Mapped[int] = mapped_column(

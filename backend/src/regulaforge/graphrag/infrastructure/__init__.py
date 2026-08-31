@@ -5,9 +5,9 @@ from regulaforge.graphrag.infrastructure.neo4j_client import Neo4jClient
 from regulaforge.graphrag.infrastructure.qdrant_client import QdrantClient
 
 __all__ = [
-    "Neo4jClient",
-    "QdrantClient",
-    "EmbeddingModel",
     "BM25Index",
     "CrossEncoder",
+    "EmbeddingModel",
+    "Neo4jClient",
+    "QdrantClient",
 ]

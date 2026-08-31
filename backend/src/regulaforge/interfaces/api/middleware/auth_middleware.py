@@ -7,7 +7,7 @@ and tenant context extraction.
 
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -34,7 +34,7 @@ bearer_scheme = HTTPBearer(
 )
 
 # Singleton token service adapter
-_token_service: Optional[IAuthTokenService] = None
+_token_service: IAuthTokenService | None = None
 
 
 def get_token_service() -> IAuthTokenService:
@@ -54,8 +54,8 @@ async def _get_read_session() -> AsyncIterator[AsyncSession]:
 
 
 async def get_token_from_header(
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
-) -> Optional[str]:
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> str | None:
     """Extract the Bearer token from the Authorization header."""
     if credentials is None:
         return None
@@ -123,7 +123,7 @@ async def get_current_user(
 
 async def get_current_user_optional(
     token: str = Depends(get_token_from_header),
-) -> Optional[User]:
+) -> User | None:
     """Get the current user if authenticated, None otherwise."""
     if token is None:
         return None
@@ -138,6 +138,7 @@ def require_permission(
     permission: str,
 ) -> Callable[[User], User]:
     """Create a dependency that requires a specific permission."""
+
     async def _require_permission(current_user: User = Depends(get_current_user)) -> User:
         if current_user.is_superuser:
             return current_user
@@ -147,10 +148,9 @@ def require_permission(
             from regulaforge.infrastructure.persistence.adapters.role_repository_adapter import (
                 SqlAlchemyRoleRepository,
             )
+
             role_repo: RoleRepository = SqlAlchemyRoleRepository(session)
-            has_permission = await role_repo.user_has_permission(
-                current_user.id, permission
-            )
+            has_permission = await role_repo.user_has_permission(current_user.id, permission)
 
         if not has_permission:
             raise HTTPException(
@@ -167,6 +167,7 @@ def require_role(
     role_name: str,
 ) -> Callable[[User], User]:
     """Create a dependency that requires a specific role."""
+
     async def _require_role(current_user: User = Depends(get_current_user)) -> User:
         if current_user.is_superuser:
             return current_user
@@ -176,10 +177,9 @@ def require_role(
             from regulaforge.infrastructure.persistence.adapters.role_repository_adapter import (
                 SqlAlchemyRoleRepository,
             )
+
             role_repo: RoleRepository = SqlAlchemyRoleRepository(session)
-            has_role = await role_repo.user_has_role(
-                current_user.id, role_name
-            )
+            has_role = await role_repo.user_has_role(current_user.id, role_name)
 
         if not has_role:
             raise HTTPException(
@@ -194,7 +194,7 @@ def require_role(
 
 async def get_current_tenant(
     current_user: User = Depends(get_current_user),
-) -> Optional[dict[str, Any]]:
+) -> dict[str, Any] | None:
     """Get the current tenant context from the authenticated user."""
     if current_user.tenant_id is None:
         return None

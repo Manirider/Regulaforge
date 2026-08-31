@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import time
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, Form, HTTPException
 
@@ -15,8 +15,8 @@ from regulaforge.agents.langgraph import LangGraphOrchestrator
 logger = logging.getLogger(__name__)
 
 
-_orchestrator: Optional[AgentOrchestrator] = None
-_langgraph_orchestrator: Optional[LangGraphOrchestrator] = None
+_orchestrator: AgentOrchestrator | None = None
+_langgraph_orchestrator: LangGraphOrchestrator | None = None
 
 
 def get_orchestrator() -> AgentOrchestrator:
@@ -187,7 +187,9 @@ def create_agents_router() -> APIRouter:
                 "passed": agent_state.evaluation.passed if agent_state.evaluation else False,
                 "confidence": {
                     "overall": agent_state.confidence.overall,
-                } if agent_state.confidence else {},
+                }
+                if agent_state.confidence
+                else {},
                 "feedback": agent_state.evaluation.feedback if agent_state.evaluation else [],
             },
             "reasoning_trace": [
@@ -205,7 +207,7 @@ def create_agents_router() -> APIRouter:
     async def approve(
         request_id: str = Form(...),
         decision: str = Form(...),
-        notes: Optional[str] = Form(None),
+        notes: str | None = Form(None),
     ) -> dict[str, Any]:
         if not request_id or not request_id.strip():
             raise HTTPException(status_code=422, detail="request_id is required")

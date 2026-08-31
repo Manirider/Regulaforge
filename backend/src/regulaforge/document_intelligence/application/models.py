@@ -14,7 +14,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Any
-from uuid import UUID, uuid4
 
 from regulaforge.document_intelligence.application.enums import (
     ClassificationLabel,
@@ -47,7 +46,6 @@ class ConfidenceScore:
         return "very_low"
 
 
-
 @dataclass
 class BoundingBox:
     page: int = 0
@@ -56,7 +54,6 @@ class BoundingBox:
     width: float = 0.0
     height: float = 0.0
     confidence: float = 1.0
-
 
 
 @dataclass
@@ -69,7 +66,6 @@ class DocumentElement:
     confidence: ConfidenceScore | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
     children: list[DocumentElement] = field(default_factory=list)
-
 
 
 @dataclass
@@ -101,16 +97,15 @@ class TableElement(DocumentElement):
         if self.caption:
             lines.append(f"### {self.caption}")
             lines.append("")
-        headers = self.headers or [f"Col {i+1}" for i in range(self.num_cols())]
+        headers = self.headers or [f"Col {i + 1}" for i in range(self.num_cols())]
         lines.append("| " + " | ".join(headers) + " |")
         lines.append("| " + " | ".join(["---"] * len(headers)) + " |")
         for row in self.rows:
             row_text = [cell.text for cell in row]
             while len(row_text) < len(headers):
                 row_text.append("")
-            lines.append("| " + " | ".join(row_text[:len(headers)]) + " |")
+            lines.append("| " + " | ".join(row_text[: len(headers)]) + " |")
         return "\n".join(lines)
-
 
 
 @dataclass
@@ -247,7 +242,9 @@ class PipelineResult:
             "document_id": self.document_id,
             "source_path": self.source_path,
             "status": self.status.value if hasattr(self.status, "value") else self.status,
-            "document_type": self.document_type.value if hasattr(self.document_type, "value") else self.document_type,
+            "document_type": self.document_type.value
+            if hasattr(self.document_type, "value")
+            else self.document_type,
             "elements": [e.to_dict() if hasattr(e, "to_dict") else e for e in self.elements],
             "tables": len(self.tables),
             "entities": len(self.entities),
@@ -275,11 +272,9 @@ class PipelineResult:
         self.processing_time_ms += other.processing_time_ms
 
 
-
 @dataclass
 class FormField:
     label: str
     field_type: str = "text"
     value: Any = None
     confidence: float = 1.0
-

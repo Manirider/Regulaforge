@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import date, datetime
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import (
     JSON,
@@ -40,46 +40,40 @@ class ComplianceAssessmentModel(Base, TimestampMixin, VersionMixin):
     id: Mapped[uuid.UUID] = mapped_column(
         GUID, primary_key=True, default=uuid.uuid4, comment="Assessment identifier"
     )
-    title: Mapped[str] = mapped_column(
-        String(500), nullable=False, comment="Assessment title"
-    )
+    title: Mapped[str] = mapped_column(String(500), nullable=False, comment="Assessment title")
     entity_id: Mapped[uuid.UUID] = mapped_column(
         GUID, nullable=False, index=True, comment="Assessed entity ID"
     )
     entity_type: Mapped[str] = mapped_column(
         String(50), nullable=False, comment="Type of assessed entity"
     )
-    assessor_id: Mapped[uuid.UUID] = mapped_column(
-        GUID, nullable=False, comment="Assessor user ID"
-    )
-    due_date: Mapped[date] = mapped_column(
-        Date, nullable=False, comment="Assessment due date"
-    )
+    assessor_id: Mapped[uuid.UUID] = mapped_column(GUID, nullable=False, comment="Assessor user ID")
+    due_date: Mapped[date] = mapped_column(Date, nullable=False, comment="Assessment due date")
     status: Mapped[str] = mapped_column(
         String(50), nullable=False, default="scheduled", comment="Assessment status"
     )
-    scope_description: Mapped[Optional[str]] = mapped_column(
+    scope_description: Mapped[str | None] = mapped_column(
         Text, nullable=True, comment="Assessment scope"
     )
-    overall_score: Mapped[Optional[float]] = mapped_column(
+    overall_score: Mapped[float | None] = mapped_column(
         Float, nullable=True, comment="Final compliance score (0-100)"
     )
-    approved_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+    approved_by: Mapped[uuid.UUID | None] = mapped_column(
         GUID, nullable=True, comment="Reviewer who approved"
     )
-    approved_at: Mapped[Optional[datetime]] = mapped_column(
+    approved_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, comment="Approval timestamp"
     )
-    completed_at: Mapped[Optional[datetime]] = mapped_column(
+    completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, comment="Completion timestamp"
     )
     extra_metadata: Mapped[dict[str, Any]] = mapped_column(
         JSON, nullable=False, default=dict, comment="Flexible metadata"
     )
-    created_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
         GUID, nullable=True, comment="Creator user ID"
     )
-    updated_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(
         GUID, nullable=True, comment="Last modifier user ID"
     )
 
@@ -127,9 +121,7 @@ class ComplianceFindingModel(Base, TimestampMixin):
     requirement_code: Mapped[str] = mapped_column(
         String(100), nullable=False, comment="Related requirement code"
     )
-    title: Mapped[str] = mapped_column(
-        String(500), nullable=False, comment="Finding title"
-    )
+    title: Mapped[str] = mapped_column(String(500), nullable=False, comment="Finding title")
     description: Mapped[str] = mapped_column(
         Text, nullable=False, comment="Detailed finding description"
     )
@@ -139,28 +131,28 @@ class ComplianceFindingModel(Base, TimestampMixin):
     status: Mapped[str] = mapped_column(
         String(50), nullable=False, default="open", comment="Finding status"
     )
-    impact_score: Mapped[Optional[float]] = mapped_column(
+    impact_score: Mapped[float | None] = mapped_column(
         Float, nullable=True, comment="Impact score (0-10)"
     )
-    likelihood_score: Mapped[Optional[float]] = mapped_column(
+    likelihood_score: Mapped[float | None] = mapped_column(
         Float, nullable=True, comment="Likelihood score (0-10)"
     )
-    remediation_recommendation: Mapped[Optional[str]] = mapped_column(
+    remediation_recommendation: Mapped[str | None] = mapped_column(
         Text, nullable=True, comment="Suggested remediation"
     )
-    remediation_due_date: Mapped[Optional[date]] = mapped_column(
+    remediation_due_date: Mapped[date | None] = mapped_column(
         Date, nullable=True, comment="Remediation deadline"
     )
-    assigned_to: Mapped[Optional[uuid.UUID]] = mapped_column(
+    assigned_to: Mapped[uuid.UUID | None] = mapped_column(
         GUID, nullable=True, comment="Remediation assignee"
     )
-    category: Mapped[Optional[str]] = mapped_column(
+    category: Mapped[str | None] = mapped_column(
         String(100), nullable=True, comment="Finding category"
     )
     evidence: Mapped[list[dict[str, Any]]] = mapped_column(
         JSON, nullable=False, default=list, comment="Evidence artifacts"
     )
-    resolved_at: Mapped[Optional[datetime]] = mapped_column(
+    resolved_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, comment="Resolution timestamp"
     )
 
@@ -186,9 +178,7 @@ class AssessmentRegulationModel(Base, TimestampMixin):
         },
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        GUID, primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(GUID, primary_key=True, default=uuid.uuid4)
     assessment_id: Mapped[uuid.UUID] = mapped_column(
         GUID,
         ForeignKey("compliance_assessments.id", ondelete="CASCADE"),
@@ -203,4 +193,3 @@ class AssessmentRegulationModel(Base, TimestampMixin):
     assessment: Mapped["ComplianceAssessmentModel"] = relationship(
         "ComplianceAssessmentModel", back_populates="regulation_links"
     )
-

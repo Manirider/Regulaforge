@@ -4,7 +4,7 @@ Defines the role-based access control model with system and
 custom roles, each composed of a set of permissions.
 """
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.domain.entities.base import DomainEntity
@@ -58,9 +58,7 @@ class Permission:
         """
         parts = permission_str.strip().split(":", 1)
         if len(parts) != 2:
-            raise ValueError(
-                "Permission string must be in 'resource:action' format"
-            )
+            raise ValueError("Permission string must be in 'resource:action' format")
         return cls(resource=parts[0], action=parts[1])
 
     def to_dict(self) -> dict[str, str]:
@@ -93,8 +91,8 @@ class Role(DomainEntity):
     def __init__(
         self,
         name: str,
-        description: Optional[str] = None,
-        permissions: Optional[list[str]] = None,
+        description: str | None = None,
+        permissions: list[str] | None = None,
         is_system_role: bool = False,
         **kwargs: Any,
     ) -> None:
@@ -102,7 +100,7 @@ class Role(DomainEntity):
         self._validate_name(name)
 
         self._name: str = name.strip().lower()
-        self._description: Optional[str] = description.strip() if description else None
+        self._description: str | None = description.strip() if description else None
         self._permissions: list[str] = sorted(set(permissions or []))
         self._is_system_role: bool = is_system_role
 
@@ -124,7 +122,7 @@ class Role(DomainEntity):
         return self._name
 
     @property
-    def description(self) -> Optional[str]:
+    def description(self) -> str | None:
         return self._description
 
     @property
@@ -151,7 +149,7 @@ class Role(DomainEntity):
         """Check if this role has all specified permissions."""
         return all(self.has_permission(p) for p in permission_keys)
 
-    def add_permission(self, permission_key: str, by: Optional[UUID] = None) -> None:
+    def add_permission(self, permission_key: str, by: UUID | None = None) -> None:
         """Add a permission to this role.
 
         Args:
@@ -169,7 +167,7 @@ class Role(DomainEntity):
             self._permissions.sort()
             self.mark_updated(by)
 
-    def remove_permission(self, permission_key: str, by: Optional[UUID] = None) -> None:
+    def remove_permission(self, permission_key: str, by: UUID | None = None) -> None:
         """Remove a permission from this role.
 
         Args:
@@ -186,7 +184,7 @@ class Role(DomainEntity):
             self._permissions.remove(permission_key)
             self.mark_updated(by)
 
-    def set_permissions(self, permission_keys: list[str], by: Optional[UUID] = None) -> None:
+    def set_permissions(self, permission_keys: list[str], by: UUID | None = None) -> None:
         """Replace all permissions on this role.
 
         Args:
@@ -203,7 +201,7 @@ class Role(DomainEntity):
         self._permissions = sorted(set(permission_keys))
         self.mark_updated(by)
 
-    def update_description(self, description: Optional[str], by: Optional[UUID] = None) -> None:
+    def update_description(self, description: str | None, by: UUID | None = None) -> None:
         """Update the role description.
 
         Raises:
@@ -216,12 +214,14 @@ class Role(DomainEntity):
 
     def to_dict(self) -> dict[str, Any]:
         base = super().to_dict()
-        base.update({
-            "name": self._name,
-            "description": self._description,
-            "permissions": list(self._permissions),
-            "is_system_role": self._is_system_role,
-        })
+        base.update(
+            {
+                "name": self._name,
+                "description": self._description,
+                "permissions": list(self._permissions),
+                "is_system_role": self._is_system_role,
+            }
+        )
         return base
 
     def __repr__(self) -> str:
@@ -239,14 +239,14 @@ class UserRole(DomainEntity):
         self,
         user_id: UUID,
         role_id: UUID,
-        tenant_id: Optional[UUID] = None,
+        tenant_id: UUID | None = None,
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
 
         self._user_id: UUID = user_id
         self._role_id: UUID = role_id
-        self._tenant_id: Optional[UUID] = tenant_id
+        self._tenant_id: UUID | None = tenant_id
 
     @property
     def user_id(self) -> UUID:
@@ -257,16 +257,18 @@ class UserRole(DomainEntity):
         return self._role_id
 
     @property
-    def tenant_id(self) -> Optional[UUID]:
+    def tenant_id(self) -> UUID | None:
         return self._tenant_id
 
     def to_dict(self) -> dict[str, Any]:
         base = super().to_dict()
-        base.update({
-            "user_id": str(self._user_id),
-            "role_id": str(self._role_id),
-            "tenant_id": str(self._tenant_id) if self._tenant_id else None,
-        })
+        base.update(
+            {
+                "user_id": str(self._user_id),
+                "role_id": str(self._role_id),
+                "tenant_id": str(self._tenant_id) if self._tenant_id else None,
+            }
+        )
         return base
 
     def __repr__(self) -> str:

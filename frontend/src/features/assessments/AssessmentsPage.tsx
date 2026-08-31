@@ -14,23 +14,47 @@ import type { Assessment } from "@/types/assessment";
 import type { PaginatedResponse } from "@/types/api";
 
 const columns: Column<Assessment>[] = [
-  { key: "title", header: "Title", render: (a) => (
-    <span className="font-medium text-surface-900 dark:text-surface-100">{a.title}</span>
-  )},
-  { key: "status", header: "Status", render: (a) => <StatusBadge status={a.status} /> },
-  { key: "score", header: "Score", render: (a) => (
-    <span className={a.score !== null ? "font-medium" : "text-surface-400"}>
-      {a.score !== null ? `${a.score}%` : "-"}
-    </span>
-  )},
-  { key: "due_date", header: "Due Date", render: (a) => (
-    <span className="text-sm text-surface-500">{formatDate(a.due_date)}</span>
-  ), className: "hidden md:table-cell" },
-  { key: "findings", header: "Findings", render: (a) => (
-    <Badge variant={a.findings.length > 0 ? "warning" : "default"} size="sm">
-      {a.findings.length}
-    </Badge>
-  ), className: "hidden lg:table-cell" },
+  {
+    key: "title",
+    header: "Title",
+    render: (a) => (
+      <span className="font-medium text-surface-900 dark:text-surface-100">
+        {a.title}
+      </span>
+    ),
+  },
+  {
+    key: "status",
+    header: "Status",
+    render: (a) => <StatusBadge status={a.status} />,
+  },
+  {
+    key: "score",
+    header: "Score",
+    render: (a) => (
+      <span className={a.score !== null ? "font-medium" : "text-surface-400"}>
+        {a.score !== null ? `${a.score}%` : "-"}
+      </span>
+    ),
+  },
+  {
+    key: "due_date",
+    header: "Due Date",
+    render: (a) => (
+      <span className="text-sm text-surface-500">{formatDate(a.due_date)}</span>
+    ),
+    className: "hidden md:table-cell",
+  },
+  {
+    key: "findings",
+    header: "Findings",
+    render: (a) => (
+      <Badge variant={a.findings.length > 0 ? "warning" : "default"} size="sm">
+        {a.findings.length}
+      </Badge>
+    ),
+    className: "hidden lg:table-cell",
+  },
 ];
 
 export function AssessmentsPage() {
@@ -45,7 +69,10 @@ export function AssessmentsPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["assessments", page, activeTab],
     queryFn: async () => {
-      const { data } = await apiClient.get<PaginatedResponse<Assessment>>("/assessments", { params });
+      const { data } = await apiClient.get<PaginatedResponse<Assessment>>(
+        "/assessments",
+        { params },
+      );
       return data;
     },
   });
@@ -61,7 +88,10 @@ export function AssessmentsPage() {
             Manage compliance assessments and findings
           </p>
         </div>
-        <Button onClick={() => navigate("/assessments/new")} leftIcon={<Plus className="h-4 w-4" />}>
+        <Button
+          onClick={() => navigate("/assessments/new")}
+          leftIcon={<Plus className="h-4 w-4" />}
+        >
           New Assessment
         </Button>
       </div>
@@ -77,7 +107,10 @@ export function AssessmentsPage() {
               { id: "approved", label: "Approved" },
             ]}
             activeTab={activeTab}
-            onTabChange={(tab) => { setActiveTab(tab); setPage(1); }}
+            onTabChange={(tab) => {
+              setActiveTab(tab);
+              setPage(1);
+            }}
           />
         </div>
 

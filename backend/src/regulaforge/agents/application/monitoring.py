@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.agents.application.base_agent import BaseAgent
 from regulaforge.agents.domain.enums import AgentRole, AgentStatus
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 class MonitoringAgent(BaseAgent):
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
+        llm_client: Any | None = None,
     ) -> None:
         super().__init__(
             role=AgentRole.MONITORING,
@@ -47,7 +47,10 @@ class MonitoringAgent(BaseAgent):
             name="alert",
             description="Send an alert about a system issue",
             parameters={
-                "severity": {"type": "string", "description": "Alert severity: low, medium, high, critical"},
+                "severity": {
+                    "type": "string",
+                    "description": "Alert severity: low, medium, high, critical",
+                },
                 "message": {"type": "string", "description": "Alert message"},
                 "source": {"type": "string", "description": "Source of the alert"},
             },
@@ -83,11 +86,14 @@ class MonitoringAgent(BaseAgent):
         alerts = []
         for agent_id, health in health_results.items():
             if health.get("status") in (AgentStatus.FAILED.value, "degraded"):
-                alert = await self.call_tool("alert", {
-                    "severity": "high",
-                    "message": f"Agent {agent_id} is {health.get('status')}",
-                    "source": "monitoring",
-                })
+                alert = await self.call_tool(
+                    "alert",
+                    {
+                        "severity": "high",
+                        "message": f"Agent {agent_id} is {health.get('status')}",
+                        "source": "monitoring",
+                    },
+                )
                 alerts.append(alert)
 
         duration = (time.monotonic() - start) * 1000

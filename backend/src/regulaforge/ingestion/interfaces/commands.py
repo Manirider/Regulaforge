@@ -81,15 +81,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 async def run_crawl(args: argparse.Namespace) -> None:
     from regulaforge.ingestion.application.crawler_service import CrawlerService
-    from regulaforge.ingestion.infrastructure.crawlers.irdai_crawler import IRDAICrawler
-    from regulaforge.ingestion.infrastructure.crawlers.rbi_crawler import RBICrawler
-    from regulaforge.ingestion.infrastructure.crawlers.sebi_crawler import SEBICrawler
-    from regulaforge.ingestion.infrastructure.storage.document_store import DocumentStore
+    from regulaforge.ingestion.application.etl_service import ETLService
     from regulaforge.ingestion.application.fingerprint_service import (
         DeduplicationService,
         FingerprintCalculator,
     )
-    from regulaforge.ingestion.application.etl_service import ETLService
+    from regulaforge.ingestion.infrastructure.crawlers.irdai_crawler import IRDAICrawler
+    from regulaforge.ingestion.infrastructure.crawlers.rbi_crawler import RBICrawler
+    from regulaforge.ingestion.infrastructure.crawlers.sebi_crawler import SEBICrawler
+    from regulaforge.ingestion.infrastructure.storage.document_store import DocumentStore
 
     data_dir = Path(args.data_dir)
     store = DocumentStore(data_dir)
@@ -207,17 +207,25 @@ def create_ingestion_cli(subparsers: Any) -> None:
         choices=[s.value for s in CrawlSourceType] + ["all"],
         help="Source to crawl",
     )
-    crawl_parser.add_argument("--incremental", action="store_true", default=True, help="Incremental crawl")
+    crawl_parser.add_argument(
+        "--incremental", action="store_true", default=True, help="Incremental crawl"
+    )
     crawl_parser.add_argument("--full", action="store_true", help="Full crawl")
-    crawl_parser.add_argument("--data-dir", type=str, default=DATA_DIR_DEFAULT, help="Data directory")
+    crawl_parser.add_argument(
+        "--data-dir", type=str, default=DATA_DIR_DEFAULT, help="Data directory"
+    )
 
     list_parser = sub.add_parser("list", help="List documents")
-    list_parser.add_argument("--source", type=str, choices=[s.value for s in CrawlSourceType], help="Filter by source")
+    list_parser.add_argument(
+        "--source", type=str, choices=[s.value for s in CrawlSourceType], help="Filter by source"
+    )
     list_parser.add_argument("--limit", type=int, default=20, help="Limit results")
     list_parser.add_argument("--offset", type=int, default=0, help="Offset results")
 
     stats_parser = sub.add_parser("stats", help="Show ingestion statistics")
-    stats_parser.add_argument("--data-dir", type=str, default=DATA_DIR_DEFAULT, help="Data directory")
+    stats_parser.add_argument(
+        "--data-dir", type=str, default=DATA_DIR_DEFAULT, help="Data directory"
+    )
 
 
 INGEST_COMMAND_MAP = {

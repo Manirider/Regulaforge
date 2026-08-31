@@ -27,10 +27,7 @@ class RerankerService:
         if not results:
             return []
 
-        candidates = [
-            {"id": r.chunk_id, "text": r.text}
-            for r in results
-        ]
+        candidates = [{"id": r.chunk_id, "text": r.text} for r in results]
 
         scored = self.cross_encoder.rerank(query, candidates, top_k=None)
 
@@ -55,7 +52,7 @@ class RerankerService:
         for rank, rr in enumerate(reranked):
             rr.rank = rank + 1
 
-        final = reranked[:self.top_k]
+        final = reranked[: self.top_k]
         logger.info(
             "Reranked %d candidates -> %d results (min_score=%.2f)",
             len(results),

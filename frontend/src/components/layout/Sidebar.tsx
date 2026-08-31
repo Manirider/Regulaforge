@@ -15,10 +15,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
-import {
-  toggleSidebarCollapsed,
-  setSidebarOpen,
-} from "@/stores/uiSlice";
+import { toggleSidebarCollapsed, setSidebarOpen } from "@/stores/uiSlice";
 import { Button } from "@/components/ui/Button";
 
 interface NavItem {
@@ -29,15 +26,52 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { label: "Dashboard", path: "/dashboard", icon: <LayoutDashboard className="h-5 w-5" /> },
-  { label: "Regulations", path: "/regulations", icon: <Shield className="h-5 w-5" /> },
-  { label: "Assessments", path: "/assessments", icon: <ClipboardCheck className="h-5 w-5" /> },
-  { label: "Entities", path: "/entities", icon: <Building2 className="h-5 w-5" /> },
-  { label: "Documents", path: "/documents", icon: <FileText className="h-5 w-5" /> },
-  { label: "Analytics", path: "/analytics", icon: <BarChart3 className="h-5 w-5" /> },
-  { label: "Knowledge Graph", path: "/knowledge-graph", icon: <Network className="h-5 w-5" /> },
-  { label: "Admin", path: "/admin/users", icon: <Users className="h-5 w-5" />, roles: ["admin"] },
-  { label: "Settings", path: "/settings", icon: <Settings className="h-5 w-5" /> },
+  {
+    label: "Dashboard",
+    path: "/dashboard",
+    icon: <LayoutDashboard className="h-5 w-5" />,
+  },
+  {
+    label: "Regulations",
+    path: "/regulations",
+    icon: <Shield className="h-5 w-5" />,
+  },
+  {
+    label: "Assessments",
+    path: "/assessments",
+    icon: <ClipboardCheck className="h-5 w-5" />,
+  },
+  {
+    label: "Entities",
+    path: "/entities",
+    icon: <Building2 className="h-5 w-5" />,
+  },
+  {
+    label: "Documents",
+    path: "/documents",
+    icon: <FileText className="h-5 w-5" />,
+  },
+  {
+    label: "Analytics",
+    path: "/analytics",
+    icon: <BarChart3 className="h-5 w-5" />,
+  },
+  {
+    label: "Knowledge Graph",
+    path: "/knowledge-graph",
+    icon: <Network className="h-5 w-5" />,
+  },
+  {
+    label: "Admin",
+    path: "/admin/users",
+    icon: <Users className="h-5 w-5" />,
+    roles: ["admin"],
+  },
+  {
+    label: "Settings",
+    path: "/settings",
+    icon: <Settings className="h-5 w-5" />,
+  },
 ];
 
 export function Sidebar() {
@@ -64,9 +98,7 @@ export function Sidebar() {
         className={cn(
           "fixed left-0 top-0 z-50 flex h-full flex-col border-r border-surface-200 bg-white transition-all duration-300 dark:border-surface-700 dark:bg-surface-900 lg:static lg:z-auto",
           sidebarCollapsed ? "w-[68px]" : "w-64",
-          sidebarOpen
-            ? "translate-x-0"
-            : "-translate-x-full lg:translate-x-0",
+          sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         )}
         aria-label="Sidebar navigation"
       >
@@ -91,7 +123,9 @@ export function Sidebar() {
             size="sm"
             onClick={() => dispatch(toggleSidebarCollapsed())}
             className="hidden lg:flex"
-            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={
+              sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
+            }
           >
             {sidebarCollapsed ? (
               <ChevronRight className="h-4 w-4" />

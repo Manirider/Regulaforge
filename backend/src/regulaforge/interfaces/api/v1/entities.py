@@ -4,7 +4,7 @@ Handles CRUD, lifecycle, and hierarchy operations for
 assessable entities within a tenant context.
 """
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -58,8 +58,8 @@ router = APIRouter(prefix="/entities", tags=["Entities"])
 @router.post("", response_model=EntityResponse, status_code=HTTP_201_CREATED)
 async def create_entity(
     request: EntityCreateRequest,
-    use_case: CreateEntityUseCase = Depends(get_create_entity_uc),  # noqa: B008
-    current_user: User = Depends(get_current_user),  # noqa: B008
+    use_case: CreateEntityUseCase = Depends(get_create_entity_uc),
+    current_user: User = Depends(get_current_user),
 ) -> Any:
     """Create a new assessable entity.
 
@@ -93,14 +93,16 @@ async def create_entity(
 @router.get("", response_model=EntityListResponse)
 async def list_entities(
     page: int = Query(default=DEFAULT_PAGE, ge=1, description="Page number"),
-    page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE, description="Items per page"),
-    tenant_id: Optional[UUID] = Query(default=None, description="Filter by tenant ID"),  # noqa: B008
-    entity_type: Optional[str] = Query(default=None, description="Filter by entity type"),
-    is_active: Optional[bool] = Query(default=None, description="Filter by active status"),
-    _search: Optional[str] = Query(default=None, description="Full-text _search"),
-    sort_by: Optional[str] = Query(default=None, description="Sort field"),
+    page_size: int = Query(
+        default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE, description="Items per page"
+    ),
+    tenant_id: UUID | None = Query(default=None, description="Filter by tenant ID"),
+    entity_type: str | None = Query(default=None, description="Filter by entity type"),
+    is_active: bool | None = Query(default=None, description="Filter by active status"),
+    _search: str | None = Query(default=None, description="Full-text _search"),
+    sort_by: str | None = Query(default=None, description="Sort field"),
     sort_order: str = Query(default="asc", pattern="^(asc|desc)$", description="Sort order"),
-    use_case: SearchEntitiesUseCase = Depends(get_search_entities_uc),  # noqa: B008
+    use_case: SearchEntitiesUseCase = Depends(get_search_entities_uc),
 ) -> Any:
     """List entities with filtering, search, and pagination."""
     filters = {}
@@ -133,7 +135,7 @@ async def list_entities(
 @router.get("/{entity_id}", response_model=EntityResponse)
 async def get_entity(
     entity_id: UUID,
-    use_case: GetEntityUseCase = Depends(get_get_entity_uc),  # noqa: B008
+    use_case: GetEntityUseCase = Depends(get_get_entity_uc),
 ) -> Any:
     """Get an entity by its ID."""
     try:
@@ -150,8 +152,8 @@ async def get_entity(
 async def update_entity(
     entity_id: UUID,
     request: EntityUpdateRequest,
-    use_case: UpdateEntityUseCase = Depends(get_update_entity_uc),  # noqa: B008
-    current_user: User = Depends(get_current_user),  # noqa: B008
+    use_case: UpdateEntityUseCase = Depends(get_update_entity_uc),
+    current_user: User = Depends(get_current_user),
 ) -> Any:
     """Update an existing entity's fields."""
     try:
@@ -177,8 +179,8 @@ async def update_entity(
 @router.post("/{entity_id}/deactivate", response_model=EntityResponse)
 async def deactivate_entity(
     entity_id: UUID,
-    use_case: DeactivateEntityUseCase = Depends(get_deactivate_entity_uc),  # noqa: B008
-    current_user: User = Depends(get_current_user),  # noqa: B008
+    use_case: DeactivateEntityUseCase = Depends(get_deactivate_entity_uc),
+    current_user: User = Depends(get_current_user),
 ) -> Any:
     """Deactivate an entity, marking it inactive for assessments."""
     try:
@@ -198,8 +200,8 @@ async def deactivate_entity(
 @router.post("/{entity_id}/activate", response_model=EntityResponse)
 async def activate_entity(
     entity_id: UUID,
-    use_case: DeactivateEntityUseCase = Depends(get_deactivate_entity_uc),  # noqa: B008
-    current_user: User = Depends(get_current_user),  # noqa: B008
+    use_case: DeactivateEntityUseCase = Depends(get_deactivate_entity_uc),
+    current_user: User = Depends(get_current_user),
 ) -> Any:
     """Reactivate a previously deactivated entity."""
     try:
@@ -219,7 +221,7 @@ async def activate_entity(
 @router.get("/{entity_id}/hierarchy", response_model=EntityHierarchyResponse)
 async def get_entity_hierarchy(
     entity_id: UUID,
-    use_case: GetEntityHierarchyUseCase = Depends(get_entity_hierarchy_uc),  # noqa: B008
+    use_case: GetEntityHierarchyUseCase = Depends(get_entity_hierarchy_uc),
 ) -> Any:
     """Get the parent hierarchy chain for an entity.
 
@@ -241,8 +243,10 @@ async def get_entity_hierarchy(
 async def get_entity_children(
     entity_id: UUID,
     page: int = Query(default=DEFAULT_PAGE, ge=1, description="Page number"),
-    page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE, description="Items per page"),
-    use_case: GetEntityChildrenUseCase = Depends(get_entity_children_uc),  # noqa: B008
+    page_size: int = Query(
+        default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE, description="Items per page"
+    ),
+    use_case: GetEntityChildrenUseCase = Depends(get_entity_children_uc),
 ) -> Any:
     """Get direct child entities of a parent entity."""
     try:

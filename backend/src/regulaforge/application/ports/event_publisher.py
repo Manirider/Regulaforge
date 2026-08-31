@@ -55,4 +55,6 @@ class EventPublisher(ABC):
         ...
 
 
-from regulaforge.common.exceptions import EventPublishError  # noqa: F401 - re-exported for backward compatibility
+from regulaforge.common.exceptions import (
+    EventPublishError,
+)

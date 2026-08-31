@@ -4,8 +4,8 @@ Provides functionality to capture, retrieve, compare, and analyze
 compliance snapshots for trend analysis and anomaly detection.
 """
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 
 from regulaforge.config.logging import get_logger
 from regulaforge.dashboard.domain.models import ComplianceSnapshot
@@ -26,8 +26,8 @@ class SnapshotService:
 
     def __init__(
         self,
-        repository: Optional[ComplianceSnapshotRepository] = None,
-        dashboard_cache: Optional[DashboardCache] = None,
+        repository: ComplianceSnapshotRepository | None = None,
+        dashboard_cache: DashboardCache | None = None,
     ) -> None:
         """Initialize SnapshotService with dependencies.
 
@@ -51,7 +51,7 @@ class SnapshotService:
             The captured ComplianceSnapshot.
         """
         logger.info("Capturing compliance snapshot for tenant %s", tenant_id)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         snapshot = ComplianceSnapshot(
             timestamp=now,
@@ -92,11 +92,13 @@ class SnapshotService:
 
         logger.info(
             "Snapshot %s captured for tenant %s at %s",
-            snapshot_id, tenant_id, now.isoformat(),
+            snapshot_id,
+            tenant_id,
+            now.isoformat(),
         )
         return snapshot
 
-    async def get_latest_snapshot(self, tenant_id: str) -> Optional[ComplianceSnapshot]:
+    async def get_latest_snapshot(self, tenant_id: str) -> ComplianceSnapshot | None:
         """Get the most recent compliance snapshot for a tenant.
 
         Args:
@@ -107,13 +109,11 @@ class SnapshotService:
         """
         cache_key = f"latest_snapshot:{tenant_id}"
 
-        async def _compute() -> Optional[ComplianceSnapshot]:
+        async def _compute() -> ComplianceSnapshot | None:
             logger.info("Fetching latest snapshot for tenant %s", tenant_id)
             return await self._repo.get_latest(tenant_id)
 
-        return await self._cache.get_cached_or_compute(
-            cache_key, _compute, ttl=120
-        )
+        return await self._cache.get_cached_or_compute(cache_key, _compute, ttl=120)
 
     async def get_snapshot_history(
         self,
@@ -134,13 +134,12 @@ class SnapshotService:
         async def _compute() -> list[ComplianceSnapshot]:
             logger.info(
                 "Fetching snapshot history for tenant %s (%dd)",
-                tenant_id, days,
+                tenant_id,
+                days,
             )
             return await self._repo.get_history(tenant_id, days)
 
-        return await self._cache.get_cached_or_compute(
-            cache_key, _compute, ttl=300
-        )
+        return await self._cache.get_cached_or_compute(cache_key, _compute, ttl=300)
 
     async def compare_snapshots(
         self,
@@ -203,16 +202,10 @@ class SnapshotService:
             "findings_delta": _compute_severity_delta(
                 s1.findings_by_severity, s2.findings_by_severity
             ),
-            "risk_delta": _compute_severity_delta(
-                s1.risk_distribution, s2.risk_distribution
-            ),
-            "overdue_assessments_change": (
-                s2.overdue_assessments - s1.overdue_assessments
-            ),
+            "risk_delta": _compute_severity_delta(s1.risk_distribution, s2.risk_distribution),
+            "overdue_assessments_change": (s2.overdue_assessments - s1.overdue_assessments),
             "active_alerts_change": s2.active_alerts - s1.active_alerts,
-            "new_risk_factors": [
-                rf for rf in s2.top_risk_factors if rf not in s1.top_risk_factors
-            ],
+            "new_risk_factors": [rf for rf in s2.top_risk_factors if rf not in s1.top_risk_factors],
             "resolved_risk_factors": [
                 rf for rf in s1.top_risk_factors if rf not in s2.top_risk_factors
             ],
@@ -242,49 +235,49 @@ class SnapshotService:
 
         compliance_rates = [s.overall_compliance_rate for s in snapshots]
         mean_rate = sum(compliance_rates) / len(compliance_rates)
-        variance = (
-            sum((r - mean_rate) ** 2 for r in compliance_rates) / len(compliance_rates)
-        )
-        std_dev = variance ** 0.5
+        variance = sum((r - mean_rate) ** 2 for r in compliance_rates) / len(compliance_rates)
+        std_dev = variance**0.5
 
         for i, rate in enumerate(compliance_rates):
             if abs(rate - mean_rate) > 2 * std_dev:
                 direction = "drop" if rate < mean_rate else "spike"
-                anomalies.append({
-                    "type": f"compliance_{direction}",
-                    "severity": "high" if abs(rate - mean_rate) > 3 * std_dev else "medium",
-                    "timestamp": snapshots[i].timestamp.isoformat(),
-                    "description": (
-                        f"Compliance rate {direction} detected: {rate:.1f}% "
-                        f"(mean: {mean_rate:.1f}%, std: {std_dev:.1f})"
-                    ),
-                    "affected_metric": "overall_compliance_rate",
-                    "value": rate,
-                    "expected_range": {
-                        "lower": mean_rate - 2 * std_dev,
-                        "upper": mean_rate + 2 * std_dev,
-                    },
-                })
+                anomalies.append(
+                    {
+                        "type": f"compliance_{direction}",
+                        "severity": "high" if abs(rate - mean_rate) > 3 * std_dev else "medium",
+                        "timestamp": snapshots[i].timestamp.isoformat(),
+                        "description": (
+                            f"Compliance rate {direction} detected: {rate:.1f}% "
+                            f"(mean: {mean_rate:.1f}%, std: {std_dev:.1f})"
+                        ),
+                        "affected_metric": "overall_compliance_rate",
+                        "value": rate,
+                        "expected_range": {
+                            "lower": mean_rate - 2 * std_dev,
+                            "upper": mean_rate + 2 * std_dev,
+                        },
+                    }
+                )
 
-        total_findings = [
-            sum(s.findings_by_severity.values()) for s in snapshots
-        ]
+        total_findings = [sum(s.findings_by_severity.values()) for s in snapshots]
         for i in range(1, len(total_findings)):
             change = abs(total_findings[i] - total_findings[i - 1])
             if change > 20:
-                anomalies.append({
-                    "type": "findings_volume_change",
-                    "severity": "medium",
-                    "timestamp": snapshots[i].timestamp.isoformat(),
-                    "description": (
-                        f"Significant finding volume change: "
-                        f"{total_findings[i - 1]} -> {total_findings[i]} "
-                        f"({change} difference)"
-                    ),
-                    "affected_metric": "total_findings",
-                    "previous_value": total_findings[i - 1],
-                    "current_value": total_findings[i],
-                    "change": change,
-                })
+                anomalies.append(
+                    {
+                        "type": "findings_volume_change",
+                        "severity": "medium",
+                        "timestamp": snapshots[i].timestamp.isoformat(),
+                        "description": (
+                            f"Significant finding volume change: "
+                            f"{total_findings[i - 1]} -> {total_findings[i]} "
+                            f"({change} difference)"
+                        ),
+                        "affected_metric": "total_findings",
+                        "previous_value": total_findings[i - 1],
+                        "current_value": total_findings[i],
+                        "change": change,
+                    }
+                )
 
         return anomalies

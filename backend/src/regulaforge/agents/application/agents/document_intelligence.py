@@ -8,7 +8,7 @@ nodes, and providing confidence scoring for all extractions.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from regulaforge.agents.application.agent_base import BaseAgent
@@ -29,14 +29,14 @@ class DocumentIntelligenceAgent(BaseAgent):
     search, and knowledge graph population with confidence scoring.
     """
 
-    SUPPORTED_DOC_TYPES = ["policy", "evidence", "report", "certificate"]  # noqa: RUF012
+    SUPPORTED_DOC_TYPES = ["policy", "evidence", "report", "certificate"]
 
     def __init__(
         self,
         task_repository: AgentTaskRepository,
         event_publisher: EventPublisher,
-        llm_provider: Optional[LLMProvider] = None,
-        config: Optional[dict[str, Any]] = None,
+        llm_provider: LLMProvider | None = None,
+        config: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(
             agent_type=AgentType.DOCUMENT_INTELLIGENCE,
@@ -96,7 +96,9 @@ class DocumentIntelligenceAgent(BaseAgent):
 
         extracted_text = content
 
-        doc_type_result = await self._classify_document({"text": extracted_text, "file_type": file_type})
+        doc_type_result = await self._classify_document(
+            {"text": extracted_text, "file_type": file_type}
+        )
         doc_type = doc_type_result.get("document_type", "unknown")
 
         entities_result = await self._extract_entities({"text": extracted_text})
@@ -169,13 +171,22 @@ class DocumentIntelligenceAgent(BaseAgent):
             try:
                 classification = await self._llm_provider.generate_structured(
                     messages=[
-                        {"role": "system", "content": "You are a document classification expert. Classify documents into types: policy, evidence, report, certificate, or unknown."},  # noqa: E501
-                        {"role": "user", "content": f"Classify the following document text into one of these types: {[*self.SUPPORTED_DOC_TYPES, 'unknown']}. File type: {file_type}\n\nDocument text:\n{text[:3000]}"},  # noqa: E501
+                        {
+                            "role": "system",
+                            "content": "You are a document classification expert. Classify documents into types: policy, evidence, report, certificate, or unknown.",
+                        },
+                        {
+                            "role": "user",
+                            "content": f"Classify the following document text into one of these types: {[*self.SUPPORTED_DOC_TYPES, 'unknown']}. File type: {file_type}\n\nDocument text:\n{text[:3000]}",
+                        },
                     ],
                     output_schema={
                         "type": "object",
                         "properties": {
-                            "document_type": {"type": "string", "enum": [*self.SUPPORTED_DOC_TYPES, "unknown"]},
+                            "document_type": {
+                                "type": "string",
+                                "enum": [*self.SUPPORTED_DOC_TYPES, "unknown"],
+                            },
                             "confidence": {"type": "number"},
                             "reasoning": {"type": "string"},
                         },
@@ -201,8 +212,14 @@ class DocumentIntelligenceAgent(BaseAgent):
             try:
                 extraction = await self._llm_provider.generate_structured(
                     messages=[
-                        {"role": "system", "content": "You are an entity extraction expert. Extract named entities from compliance documents including names, types, values, and confidence scores."},  # noqa: E501
-                        {"role": "user", "content": f"Extract all entities from the following document text:\n\n{text[:3000]}"},  # noqa: E501
+                        {
+                            "role": "system",
+                            "content": "You are an entity extraction expert. Extract named entities from compliance documents including names, types, values, and confidence scores.",
+                        },
+                        {
+                            "role": "user",
+                            "content": f"Extract all entities from the following document text:\n\n{text[:3000]}",
+                        },
                     ],
                     output_schema={
                         "type": "object",
@@ -257,8 +274,14 @@ class DocumentIntelligenceAgent(BaseAgent):
             try:
                 extraction = await self._llm_provider.generate_structured(
                     messages=[
-                        {"role": "system", "content": "You are an obligation extraction expert. Identify regulatory obligations, compliance requirements, and deadlines from document text."},  # noqa: E501
-                        {"role": "user", "content": f"Extract all obligations from the following document text:\n\n{text[:3000]}"},  # noqa: E501
+                        {
+                            "role": "system",
+                            "content": "You are an obligation extraction expert. Identify regulatory obligations, compliance requirements, and deadlines from document text.",
+                        },
+                        {
+                            "role": "user",
+                            "content": f"Extract all obligations from the following document text:\n\n{text[:3000]}",
+                        },
                     ],
                     output_schema={
                         "type": "object",

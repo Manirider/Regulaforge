@@ -5,7 +5,6 @@ operations. All implementations must satisfy this interface.
 """
 
 from abc import abstractmethod
-from typing import Optional
 from uuid import UUID
 
 from regulaforge.domain.entities.user import User
@@ -20,7 +19,7 @@ class UserRepository(SearchableRepository[User]):
     """
 
     @abstractmethod
-    async def get_by_email(self, email: str) -> Optional[User]:
+    async def get_by_email(self, email: str) -> User | None:
         """Retrieve a user by their email address.
 
         Args:
@@ -56,7 +55,7 @@ class UserRepository(SearchableRepository[User]):
         ...
 
     @abstractmethod
-    async def authenticate(self, email: str, password: str) -> Optional[User]:
+    async def authenticate(self, email: str, password: str) -> User | None:
         """Authenticate a user by email and password.
 
         Args:

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import math
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.graphrag.domain.models import (
     GroundednessReport,
@@ -114,7 +114,7 @@ class EvaluationService:
     def evaluate_retrieval(
         self,
         query_results: list[tuple[str, list[RankedResult], set[str]]],
-        ks: Optional[list[int]] = None,
+        ks: list[int] | None = None,
     ) -> dict[str, Any]:
         if ks is None:
             ks = [5, 10, 20]
@@ -131,8 +131,7 @@ class EvaluationService:
             metrics[f"precision@{k}"] = sum(precisions) / len(precisions) if precisions else 0.0
 
         ap_scores = [
-            self.average_precision(retrieved, relevant)
-            for _, retrieved, relevant in query_results
+            self.average_precision(retrieved, relevant) for _, retrieved, relevant in query_results
         ]
         metrics["map"] = sum(ap_scores) / len(ap_scores) if ap_scores else 0.0
 
@@ -140,8 +139,7 @@ class EvaluationService:
         metrics["mrr"] = self.mean_reciprocal_rank(mrr_input)
 
         ndcg_scores = [
-            self.ndcg_at_k(retrieved, relevant, k=10)
-            for _, retrieved, relevant in query_results
+            self.ndcg_at_k(retrieved, relevant, k=10) for _, retrieved, relevant in query_results
         ]
         metrics["ndcg@10"] = sum(ndcg_scores) / len(ndcg_scores) if ndcg_scores else 0.0
 
@@ -174,17 +172,15 @@ class EvaluationService:
             "avg_recall": sum(r.score.recall for r in reports) / n,
             "avg_faithfulness": sum(r.score.faithfulness for r in reports) / n,
             "avg_citation_accuracy": sum(r.score.citation_accuracy for r in reports) / n,
-            "avg_citation_coverage": sum(
-                self.citation_coverage(r) for r in reports
-            ) / n,
+            "avg_citation_coverage": sum(self.citation_coverage(r) for r in reports) / n,
         }
         logger.info("Groundedness evaluation: %s", avg)
         return avg
 
     def full_evaluation(
         self,
-        retrieval_data: Optional[list[tuple[str, list[RankedResult], set[str]]]] = None,
-        groundedness_reports: Optional[list[GroundednessReport]] = None,
+        retrieval_data: list[tuple[str, list[RankedResult], set[str]]] | None = None,
+        groundedness_reports: list[GroundednessReport] | None = None,
     ) -> dict[str, Any]:
         results: dict[str, Any] = {}
         if retrieval_data:

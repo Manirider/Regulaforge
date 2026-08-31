@@ -23,26 +23,50 @@ const entityTypeLabels: Record<string, string> = {
 };
 
 const columns: Column<Entity>[] = [
-  { key: "name", header: "Name", render: (e) => (
-    <div className="flex items-center gap-3">
-      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-950/30 dark:text-brand-400">
-        <Building2 className="h-4 w-4" />
+  {
+    key: "name",
+    header: "Name",
+    render: (e) => (
+      <div className="flex items-center gap-3">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-950/30 dark:text-brand-400">
+          <Building2 className="h-4 w-4" />
+        </div>
+        <div>
+          <p className="font-medium text-surface-900 dark:text-surface-100">
+            {e.name}
+          </p>
+          <p className="text-xs text-surface-500">
+            {entityTypeLabels[e.entity_type]}
+          </p>
+        </div>
       </div>
-      <div>
-        <p className="font-medium text-surface-900 dark:text-surface-100">{e.name}</p>
-        <p className="text-xs text-surface-500">{entityTypeLabels[e.entity_type]}</p>
-      </div>
-    </div>
-  )},
-  { key: "entity_type", header: "Type", render: (e) => (
-    <Badge variant="default" size="sm">{entityTypeLabels[e.entity_type]}</Badge>
-  ), className: "hidden md:table-cell" },
-  { key: "is_active", header: "Status", render: (e) => (
-    <StatusBadge status={e.is_active ? "active" : "inactive"} />
-  )},
-  { key: "created_at", header: "Created", render: (e) => (
-    <span className="text-sm text-surface-500">{formatDate(e.created_at)}</span>
-  ), className: "hidden lg:table-cell" },
+    ),
+  },
+  {
+    key: "entity_type",
+    header: "Type",
+    render: (e) => (
+      <Badge variant="default" size="sm">
+        {entityTypeLabels[e.entity_type]}
+      </Badge>
+    ),
+    className: "hidden md:table-cell",
+  },
+  {
+    key: "is_active",
+    header: "Status",
+    render: (e) => <StatusBadge status={e.is_active ? "active" : "inactive"} />,
+  },
+  {
+    key: "created_at",
+    header: "Created",
+    render: (e) => (
+      <span className="text-sm text-surface-500">
+        {formatDate(e.created_at)}
+      </span>
+    ),
+    className: "hidden lg:table-cell",
+  },
 ];
 
 export function EntitiesPage() {
@@ -53,9 +77,12 @@ export function EntitiesPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["entities", page],
     queryFn: async () => {
-      const { data } = await apiClient.get<PaginatedResponse<Entity>>("/entities", {
-        params: { page, page_size: pageSize },
-      });
+      const { data } = await apiClient.get<PaginatedResponse<Entity>>(
+        "/entities",
+        {
+          params: { page, page_size: pageSize },
+        },
+      );
       return data;
     },
   });
@@ -71,7 +98,10 @@ export function EntitiesPage() {
             Manage monitored entities and organizational units
           </p>
         </div>
-        <Button onClick={() => navigate("/entities/new")} leftIcon={<Plus className="h-4 w-4" />}>
+        <Button
+          onClick={() => navigate("/entities/new")}
+          leftIcon={<Plus className="h-4 w-4" />}
+        >
           Add Entity
         </Button>
       </div>

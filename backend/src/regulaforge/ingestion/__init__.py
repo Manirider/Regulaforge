@@ -35,14 +35,14 @@ from regulaforge.ingestion.domain.repository import (
 
 __all__ = [
     "CrawlJob",
+    "CrawlJobRepository",
     "CrawlJobStatus",
     "CrawlSourceConfig",
     "CrawlSourceType",
     "DocumentCategory",
     "DocumentFingerprint",
-    "DocumentStatus",
-    "RegulatoryDocument",
-    "CrawlJobRepository",
     "DocumentRepository",
+    "DocumentStatus",
     "FingerprintRepository",
+    "RegulatoryDocument",
 ]

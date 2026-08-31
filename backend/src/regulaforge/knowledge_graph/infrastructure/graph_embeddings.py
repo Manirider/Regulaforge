@@ -6,7 +6,7 @@ enabling semantic search and similarity matching in the knowledge graph.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.application.ports.llm_provider import LLMProvider, LLMProviderError
 from regulaforge.config.logging import get_logger
@@ -22,7 +22,7 @@ class GraphEmbeddingService:
     semantic search, similarity matching, and GraphRAG capabilities.
     """
 
-    def __init__(self, llm_provider: Optional[LLMProvider] = None) -> None:
+    def __init__(self, llm_provider: LLMProvider | None = None) -> None:
         self._llm_provider = llm_provider
 
     async def generate_node_embedding(self, node: TemporalNode) -> list[float]:
@@ -60,13 +60,15 @@ class GraphEmbeddingService:
         except LLMProviderError as e:
             logger.error(
                 "Failed to generate embedding for node %s: %s",
-                str(node.id), str(e),
+                str(node.id),
+                str(e),
             )
             raise
         except Exception as e:
             logger.error(
                 "Unexpected error generating embedding for node %s: %s",
-                str(node.id), str(e),
+                str(node.id),
+                str(e),
             )
             return []
 
@@ -139,7 +141,8 @@ class GraphEmbeddingService:
             except Exception as e:
                 logger.error(
                     "Failed to update embedding for node %s: %s",
-                    str(node.id), str(e),
+                    str(node.id),
+                    str(e),
                 )
                 failed += 1
 
@@ -213,12 +216,28 @@ class GraphEmbeddingService:
         if obligation_summary:
             parts.append(f"Obligation: {obligation_summary[:300]}")
 
-        additional = {k: v for k, v in props.items() if k not in (
-            "title", "name", "code", "description", "text",
-            "issuing_body", "jurisdiction", "category", "tags",
-            "clause_id", "section", "obligation_summary",
-            "status", "effective_date", "version_str",
-        )}
+        additional = {
+            k: v
+            for k, v in props.items()
+            if k
+            not in (
+                "title",
+                "name",
+                "code",
+                "description",
+                "text",
+                "issuing_body",
+                "jurisdiction",
+                "category",
+                "tags",
+                "clause_id",
+                "section",
+                "obligation_summary",
+                "status",
+                "effective_date",
+                "version_str",
+            )
+        }
         if additional:
             extras = ", ".join(f"{k}: {v}" for k, v in list(additional.items())[:5])
             if extras:

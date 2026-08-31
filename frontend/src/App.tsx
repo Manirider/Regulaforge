@@ -23,7 +23,11 @@ import { PageSpinner } from "@/components/ui/Spinner";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { setStoreRef } from "@/lib/api-client";
 
-const KnowledgeGraphPage = lazy(() => import("@/features/regulations/KnowledgeGraphPage").then(m => ({ default: m.KnowledgeGraphPage })));
+const KnowledgeGraphPage = lazy(() =>
+  import("@/features/regulations/KnowledgeGraphPage").then((m) => ({
+    default: m.KnowledgeGraphPage,
+  })),
+);
 
 setStoreRef(store);
 
@@ -56,17 +60,41 @@ function AppContent() {
         >
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/regulations" element={<RegulationsPage />} />
-          <Route path="/knowledge-graph" element={
-            <Suspense fallback={<PageSpinner />}>
-              <KnowledgeGraphPage />
-            </Suspense>
-          } />
+          <Route
+            path="/knowledge-graph"
+            element={
+              <Suspense fallback={<PageSpinner />}>
+                <KnowledgeGraphPage />
+              </Suspense>
+            }
+          />
           <Route path="/assessments" element={<AssessmentsPage />} />
           <Route path="/entities" element={<EntitiesPage />} />
           <Route path="/documents" element={<DocumentsPage />} />
-          <Route path="/admin/users" element={<AuthGuard requireAdmin><UsersPage /></AuthGuard>} />
-          <Route path="/admin/users/:userId" element={<AuthGuard requireAdmin><UserDetailPage /></AuthGuard>} />
-          <Route path="/admin/roles" element={<AuthGuard requireAdmin><RolesPage /></AuthGuard>} />
+          <Route
+            path="/admin/users"
+            element={
+              <AuthGuard requireAdmin>
+                <UsersPage />
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/admin/users/:userId"
+            element={
+              <AuthGuard requireAdmin>
+                <UserDetailPage />
+              </AuthGuard>
+            }
+          />
+          <Route
+            path="/admin/roles"
+            element={
+              <AuthGuard requireAdmin>
+                <RolesPage />
+              </AuthGuard>
+            }
+          />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="*" element={<NotFoundPage />} />

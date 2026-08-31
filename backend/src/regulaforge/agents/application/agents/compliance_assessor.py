@@ -8,7 +8,7 @@ recommendations, and detecting hallucinations in AI-generated outputs.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from regulaforge.agents.application.agent_base import BaseAgent
@@ -36,8 +36,8 @@ class ComplianceAssessorAgent(BaseAgent):
         self,
         task_repository: AgentTaskRepository,
         event_publisher: EventPublisher,
-        llm_provider: Optional[LLMProvider] = None,
-        config: Optional[dict[str, Any]] = None,
+        llm_provider: LLMProvider | None = None,
+        config: dict[str, Any] | None = None,
     ) -> None:
         super().__init__(
             agent_type=AgentType.COMPLIANCE_ASSESSOR,
@@ -47,7 +47,9 @@ class ComplianceAssessorAgent(BaseAgent):
             config=config,
         )
         self._knowledge_graph_client = config.get("knowledge_graph_client") if config else None
-        self._hallucination_detection_enabled = config.get("hallucination_detection", True) if config else True
+        self._hallucination_detection_enabled = (
+            config.get("hallucination_detection", True) if config else True
+        )
 
     def _get_supported_task_types(self) -> list[str]:
         return [
@@ -102,14 +104,18 @@ class ComplianceAssessorAgent(BaseAgent):
 
         for obligation in obligations:
             evidence = self._find_relevant_evidence(obligation, evidence_documents)
-            evidence_result = await self._compare_evidence({
-                "obligation": obligation,
-                "evidence": evidence,
-            })
-            findings = await self._generate_findings({
-                "obligation": obligation,
-                "comparison": evidence_result,
-            })
+            evidence_result = await self._compare_evidence(
+                {
+                    "obligation": obligation,
+                    "evidence": evidence,
+                }
+            )
+            findings = await self._generate_findings(
+                {
+                    "obligation": obligation,
+                    "comparison": evidence_result,
+                }
+            )
 
             for finding in findings.get("findings", []):
                 all_findings.append(finding)
@@ -119,10 +125,12 @@ class ComplianceAssessorAgent(BaseAgent):
 
         compliance_score = round(total_score / total_weight, 2) if total_weight > 0 else 0.0
 
-        remediation_result = await self._recommend_remediation({
-            "findings": all_findings,
-            "entity_name": entity_name,
-        })
+        remediation_result = await self._recommend_remediation(
+            {
+                "findings": all_findings,
+                "entity_name": entity_name,
+            }
+        )
         remediation_actions = remediation_result.get("recommendations", [])
 
         template = PromptTemplateRegistry.get(PromptTemplateType.COMPLIANCE_ASSESSMENT)
@@ -131,7 +139,9 @@ class ComplianceAssessorAgent(BaseAgent):
                 template_data = {
                     "entity_name": entity_name,
                     "entity_type": entity_type,
-                    "requirement_code": input_data.get("regulation_ids", [""])[0] if input_data.get("regulation_ids") else "",  # noqa: E501
+                    "requirement_code": input_data.get("regulation_ids", [""])[0]
+                    if input_data.get("regulation_ids")
+                    else "",
                     "requirement_title": input_data.get("requirement_title", ""),
                     "requirement_text": input_data.get("requirement_text", ""),
                     "evidence": str(evidence_documents)[:2000],
@@ -140,8 +150,14 @@ class ComplianceAssessorAgent(BaseAgent):
                 }
                 await self._llm_provider.generate(
                     messages=[
-                        {"role": "system", "content": f"You are a compliance assessment expert. Evaluate regulatory compliance for entities. Output format: {template.get_output_format_instruction()}"},  # noqa: E501
-                        {"role": "user", "content": f"Assess compliance for entity '{entity_name}' (type: {entity_type}). Requirement code: {template_data['requirement_code']}. Requirement title: {template_data['requirement_title']}. Requirement text: {template_data['requirement_text']}. Evidence: {template_data['evidence']}. Previous findings: {template_data['previous_findings']}"},  # noqa: E501
+                        {
+                            "role": "system",
+                            "content": f"You are a compliance assessment expert. Evaluate regulatory compliance for entities. Output format: {template.get_output_format_instruction()}",
+                        },
+                        {
+                            "role": "user",
+                            "content": f"Assess compliance for entity '{entity_name}' (type: {entity_type}). Requirement code: {template_data['requirement_code']}. Requirement title: {template_data['requirement_title']}. Requirement text: {template_data['requirement_text']}. Evidence: {template_data['evidence']}. Previous findings: {template_data['previous_findings']}",
+                        },
                     ],
                     temperature=template.temperature,
                     max_tokens=template.max_tokens,
@@ -176,13 +192,15 @@ class ComplianceAssessorAgent(BaseAgent):
         obligations: list[dict[str, Any]] = []
 
         for reg_id in regulation_ids:
-            obligations.append({
-                "regulation_id": reg_id,
-                "obligation_code": f"OBL-{reg_id[:8]}" if isinstance(reg_id, str) else "",
-                "description": "Comply with applicable regulatory requirements",
-                "obligation_type": "compliance",
-                "risk_level": "medium",
-            })
+            obligations.append(
+                {
+                    "regulation_id": reg_id,
+                    "obligation_code": f"OBL-{reg_id[:8]}" if isinstance(reg_id, str) else "",
+                    "description": "Comply with applicable regulatory requirements",
+                    "obligation_type": "compliance",
+                    "risk_level": "medium",
+                }
+            )
 
         return {
             "obligations": obligations,
@@ -196,12 +214,14 @@ class ComplianceAssessorAgent(BaseAgent):
 
         comparisons: list[dict[str, Any]] = []
         for ev in evidence:
-            comparisons.append({
-                "obligation_code": obligation.get("obligation_code", ""),
-                "evidence_id": ev.get("id", ""),
-                "status": "under_review",
-                "confidence": 0.5,
-            })
+            comparisons.append(
+                {
+                    "obligation_code": obligation.get("obligation_code", ""),
+                    "evidence_id": ev.get("id", ""),
+                    "status": "under_review",
+                    "confidence": 0.5,
+                }
+            )
 
         return {
             "comparisons": comparisons,
@@ -244,7 +264,13 @@ class ComplianceAssessorAgent(BaseAgent):
             count += 1
 
         score = round(total / count, 2) if count > 0 else 0.0
-        level = "fully_compliant" if score >= 80 else "partially_compliant" if score >= 50 else "non_compliant"
+        level = (
+            "fully_compliant"
+            if score >= 80
+            else "partially_compliant"
+            if score >= 50
+            else "non_compliant"
+        )
 
         return {
             "compliance_score": score,
@@ -259,13 +285,15 @@ class ComplianceAssessorAgent(BaseAgent):
         recommendations: list[dict[str, Any]] = []
 
         for finding in findings:
-            recommendations.append({
-                "finding_id": finding.get("id", ""),
-                "action": f"Address gap in {finding.get('obligation_code', 'unknown')}",
-                "priority": finding.get("risk_level", "medium"),
-                "estimated_effort": "medium",
-                "category": "remediation",
-            })
+            recommendations.append(
+                {
+                    "finding_id": finding.get("id", ""),
+                    "action": f"Address gap in {finding.get('obligation_code', 'unknown')}",
+                    "priority": finding.get("risk_level", "medium"),
+                    "estimated_effort": "medium",
+                    "category": "remediation",
+                }
+            )
 
         return {
             "recommendations": recommendations,

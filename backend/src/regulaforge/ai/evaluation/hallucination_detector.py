@@ -5,7 +5,7 @@ in regulatory compliance contexts where accuracy is critical.
 """
 
 import re
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.config.logging import get_logger
 from regulaforge.config.settings import settings
@@ -37,14 +37,20 @@ class HallucinationDetector:
     )
 
     # Phrases that indicate low confidence or uncertainty
-    LOW_CONFIDENCE_PHRASES = {  # noqa: RUF012
-        "may", "might", "could", "possibly", "perhaps",
-        "it is unclear", "it is uncertain",
-        "we cannot determine", "insufficient information",
+    LOW_CONFIDENCE_PHRASES = {
+        "may",
+        "might",
+        "could",
+        "possibly",
+        "perhaps",
+        "it is unclear",
+        "it is uncertain",
+        "we cannot determine",
+        "insufficient information",
     }
 
     # Phrases that might indicate hallucination
-    HALLUCINATION_INDICATORS = {  # noqa: RUF012
+    HALLUCINATION_INDICATORS = {
         "according to our knowledge",
         "it is well known that",
         "as we all know",
@@ -54,7 +60,7 @@ class HallucinationDetector:
         "research indicates",
     }
 
-    def __init__(self, source_text: Optional[str] = None) -> None:
+    def __init__(self, source_text: str | None = None) -> None:
         self._source_text = source_text
         self._source_citations: set[str] = set()
         self._source_numbers: list[tuple[str, str]] = []
@@ -82,7 +88,7 @@ class HallucinationDetector:
         )
 
     async def analyze_response(
-        self, response_text: str, ai_confidence: Optional[float] = None
+        self, response_text: str, ai_confidence: float | None = None
     ) -> dict[str, Any]:
         """Analyze an AI response for potential hallucinations.
 
@@ -118,11 +124,13 @@ class HallucinationDetector:
 
         # Check 5: Confidence assessment
         if ai_confidence is not None and ai_confidence < settings.ai.confidence_threshold:
-            issues.append({
-                "type": "low_confidence",
-                "severity": "warning",
-                "detail": f"AI confidence ({ai_confidence:.2f}) below threshold ({settings.ai.confidence_threshold})",
-            })
+            issues.append(
+                {
+                    "type": "low_confidence",
+                    "severity": "warning",
+                    "detail": f"AI confidence ({ai_confidence:.2f}) below threshold ({settings.ai.confidence_threshold})",
+                }
+            )
             risk_score += 0.15
 
         # Determine overall verdict
@@ -140,7 +148,9 @@ class HallucinationDetector:
         if issues:
             logger.warning(
                 "Hallucination detection found %d issues (risk=%.2f, verdict=%s)",
-                len(issues), risk_score, verdict,
+                len(issues),
+                risk_score,
+                verdict,
             )
 
         return result
@@ -151,9 +161,7 @@ class HallucinationDetector:
         if not self._source_citations:
             return issues
 
-        response_citations = {
-            m.group(0).strip() for m in self.CITATION_PATTERN.finditer(text)
-        }
+        response_citations = {m.group(0).strip() for m in self.CITATION_PATTERN.finditer(text)}
 
         for citation in response_citations:
             # Check if the citation number appears in source
@@ -161,12 +169,14 @@ class HallucinationDetector:
             if citation_num:
                 num = citation_num.group()
                 if not any(num in src_cit for src_cit in self._source_citations):
-                    issues.append({
-                        "type": "ungrounded_citation",
-                        "severity": "high",
-                        "detail": f"Citation '{citation}' not found in source text",
-                        "citation": citation,
-                    })
+                    issues.append(
+                        {
+                            "type": "ungrounded_citation",
+                            "severity": "high",
+                            "detail": f"Citation '{citation}' not found in source text",
+                            "citation": citation,
+                        }
+                    )
 
         return issues
 
@@ -185,12 +195,14 @@ class HallucinationDetector:
                 for src_num, src_unit in self._source_numbers
             )
             if not matched:
-                issues.append({
-                    "type": "unverified_number",
-                    "severity": "medium",
-                    "detail": f"Numerical claim '{num} {unit}' not verified in source",
-                    "value": f"{num} {unit}",
-                })
+                issues.append(
+                    {
+                        "type": "unverified_number",
+                        "severity": "medium",
+                        "detail": f"Numerical claim '{num} {unit}' not verified in source",
+                        "value": f"{num} {unit}",
+                    }
+                )
 
         return issues
 
@@ -201,12 +213,14 @@ class HallucinationDetector:
 
         for phrase in self.HALLUCINATION_INDICATORS:
             if phrase in text_lower:
-                issues.append({
-                    "type": "hallucination_indicator",
-                    "severity": "medium",
-                    "detail": f"Phrase '{phrase}' may indicate unsupported claims",
-                    "phrase": phrase,
-                })
+                issues.append(
+                    {
+                        "type": "hallucination_indicator",
+                        "severity": "medium",
+                        "detail": f"Phrase '{phrase}' may indicate unsupported claims",
+                        "phrase": phrase,
+                    }
+                )
 
         return issues
 
@@ -226,11 +240,13 @@ class HallucinationDetector:
             has_neg = bool(re.search(neg_pattern, text, re.IGNORECASE))
 
             if has_pos and has_neg:
-                issues.append({
-                    "type": "contradiction",
-                    "severity": "high",
-                    "detail": f"Contradictory statements: '{pos_pattern}' vs '{neg_pattern}'",
-                })
+                issues.append(
+                    {
+                        "type": "contradiction",
+                        "severity": "high",
+                        "detail": f"Contradictory statements: '{pos_pattern}' vs '{neg_pattern}'",
+                    }
+                )
 
         return issues
 
@@ -238,10 +254,10 @@ class HallucinationDetector:
         """Determine overall hallucination risk verdict."""
         if risk_score >= 0.8 or issue_count >= 5:
             return "critical"
-        elif risk_score >= 0.5 or issue_count >= 3:
+        if risk_score >= 0.5 or issue_count >= 3:
             return "high"
-        elif risk_score >= 0.3 or issue_count >= 2:
+        if risk_score >= 0.3 or issue_count >= 2:
             return "medium"
-        elif risk_score >= 0.1:
+        if risk_score >= 0.1:
             return "low"
         return "negligible"

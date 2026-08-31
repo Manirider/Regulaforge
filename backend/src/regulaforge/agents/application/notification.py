@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.agents.application.base_agent import BaseAgent
 from regulaforge.agents.domain.enums import AgentRole
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 class NotificationAgent(BaseAgent):
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
+        llm_client: Any | None = None,
     ) -> None:
         super().__init__(
             role=AgentRole.NOTIFICATION,
@@ -35,7 +35,10 @@ class NotificationAgent(BaseAgent):
                 "recipients": {"type": "array", "description": "List of recipient identifiers"},
                 "subject": {"type": "string", "description": "Notification subject"},
                 "message": {"type": "string", "description": "Notification message body"},
-                "priority": {"type": "string", "description": "Priority: low, medium, high, critical"},
+                "priority": {
+                    "type": "string",
+                    "description": "Priority: low, medium, high, critical",
+                },
                 "channel": {"type": "string", "description": "Channel: email, slack, sms, in_app"},
             },
             function=self._send_notification_logic,
@@ -75,13 +78,16 @@ class NotificationAgent(BaseAgent):
             input_text=message,
         )
 
-        result = await self.call_tool("send_notification", {
-            "recipients": recipients,
-            "subject": subject,
-            "message": message,
-            "priority": priority,
-            "channel": channel,
-        })
+        result = await self.call_tool(
+            "send_notification",
+            {
+                "recipients": recipients,
+                "subject": subject,
+                "message": message,
+                "priority": priority,
+                "channel": channel,
+            },
+        )
 
         self.add_reasoning_step(
             description="Notification sent",
@@ -148,7 +154,7 @@ class NotificationAgent(BaseAgent):
 
     def _get_history_logic(
         self,
-        recipient: Optional[str] = None,
+        recipient: str | None = None,
         limit: int = 10,
     ) -> list[dict[str, Any]]:
         return [

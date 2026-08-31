@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
 from regulaforge.document_intelligence.domain.models import (
     ClassificationLabel,
@@ -16,7 +15,7 @@ class TransformersClassifierAdapter:
     def __init__(
         self,
         model_name: str = "nlpaueb/legal-bert-base-uncased",
-        labels: Optional[list[str]] = None,
+        labels: list[str] | None = None,
         device: str = "cpu",
     ) -> None:
         self._model_name = model_name
@@ -27,6 +26,7 @@ class TransformersClassifierAdapter:
     async def load(self) -> None:
         try:
             from transformers import pipeline
+
             self._pipeline = pipeline(
                 "text-classification",
                 model=self._model_name,
@@ -39,7 +39,7 @@ class TransformersClassifierAdapter:
         except Exception as exc:
             logger.warning("Failed to load classifier: %s", exc)
 
-    async def classify(self, text: str) -> Optional[ClassificationResult]:
+    async def classify(self, text: str) -> ClassificationResult | None:
         if self._pipeline is None:
             await self.load()
         if self._pipeline is None:

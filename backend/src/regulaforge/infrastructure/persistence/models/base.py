@@ -1,7 +1,7 @@
 """Base SQLAlchemy model with common columns."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import DateTime, Integer, TypeDecorator, func, types
 from sqlalchemy.orm import Mapped, mapped_column
@@ -12,6 +12,7 @@ class GUID(TypeDecorator):
 
     Uses PostgreSQL UUID type natively, falls back to CHAR(32) for others.
     """
+
     impl = types.String
     cache_ok = True
 
@@ -40,15 +41,15 @@ class TimestampMixin:
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         server_default=func.now(),
         nullable=False,
         comment="Record creation timestamp (UTC)",
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
         server_default=func.now(),
         nullable=False,
         comment="Record last update timestamp (UTC)",

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.graphrag.domain.models import (
     Citation,
@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 class ResponseGenerator:
     def __init__(
         self,
-        llm_client: Optional[Any] = None,
+        llm_client: Any | None = None,
         model_name: str = "gpt-4o",
         max_tokens: int = 2048,
         temperature: float = 0.3,
@@ -30,7 +30,7 @@ class ResponseGenerator:
         self,
         query: str,
         context: RetrievedContext,
-        system_prompt: Optional[str] = None,
+        system_prompt: str | None = None,
     ) -> str:
         if self.llm_client:
             return await self._generate_with_llm(query, context, system_prompt)
@@ -40,7 +40,7 @@ class ResponseGenerator:
         self,
         query: str,
         context: RetrievedContext,
-        system_prompt: Optional[str] = None,
+        system_prompt: str | None = None,
     ) -> str:
         context_text = self._format_context(context)
         citations_text = self._format_citations(context.citations)
@@ -119,9 +119,7 @@ class ResponseGenerator:
         lines = []
         for i, c in enumerate(citations, 1):
             pages = f", pp. {', '.join(str(p) for p in c.page_numbers)}" if c.page_numbers else ""
-            lines.append(
-                f"[{i}] {c.document_title}{pages}"
-            )
+            lines.append(f"[{i}] {c.document_title}{pages}")
             if c.url:
                 lines.append(f"    URL: {c.url}")
             if c.excerpt:

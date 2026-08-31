@@ -44,7 +44,8 @@ class DoclingAnalyzer(LayoutAnalyzer):
         if self._available is not None:
             return self._available
         try:
-            import docling  # noqa: F401
+            import docling
+
             self._available = True
         except ImportError:
             self._available = False
@@ -57,7 +58,9 @@ class DoclingAnalyzer(LayoutAnalyzer):
             self._doc_converter = DocumentConverter()
         return self._doc_converter
 
-    async def analyze_page(self, image_path: Path, page_number: int = 1, **kwargs: object) -> PageLayout:
+    async def analyze_page(
+        self, image_path: Path, page_number: int = 1, **kwargs: object
+    ) -> PageLayout:
         raise NotImplementedError(
             "DoclingAnalyzer operates on full PDFs, not per-page. Use analyze() instead."
         )
@@ -73,7 +76,9 @@ class DoclingAnalyzer(LayoutAnalyzer):
         converter = self._get_converter()
         loop = asyncio.get_running_loop()
         result = await loop.run_in_executor(
-            None, converter.convert, str(pdf_path),
+            None,
+            converter.convert,
+            str(pdf_path),
         )
 
         docling_doc = result.document
@@ -87,7 +92,10 @@ class DoclingAnalyzer(LayoutAnalyzer):
             for idx, item in enumerate(page.items):
                 category = self._map_label(item.label)
                 bbox = BoundingBox(
-                    x0=item.bbox.l, y0=item.bbox.t, x1=item.bbox.r, y1=item.bbox.b,
+                    x0=item.bbox.l,
+                    y0=item.bbox.t,
+                    x1=item.bbox.r,
+                    y1=item.bbox.b,
                 )
                 text = item.text if hasattr(item, "text") else ""
                 elements.append(

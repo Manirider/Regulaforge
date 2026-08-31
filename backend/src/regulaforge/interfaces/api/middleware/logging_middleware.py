@@ -54,7 +54,9 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             duration_ms = (time.monotonic() - start_time) * 1000
             logger.error(
                 "Request failed: %s %s (%.1fms)",
-                request.method, request.url.path, duration_ms,
+                request.method,
+                request.url.path,
+                duration_ms,
                 extra={"duration_ms": round(duration_ms, 1)},
                 exc_info=True,
             )

@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.graphrag.domain.enums import (
     GraphRelationshipType,
@@ -45,9 +45,7 @@ class Neo4jClient:
             try:
                 from neo4j import AsyncGraphDatabase
 
-                self._driver = AsyncGraphDatabase.driver(
-                    self.uri, auth=(self.user, self.password)
-                )
+                self._driver = AsyncGraphDatabase.driver(self.uri, auth=(self.user, self.password))
                 await self._driver.verify_connectivity()
                 logger.info("Connected to Neo4j at %s", self.uri)
                 return
@@ -277,7 +275,7 @@ class Neo4jClient:
     async def get_related_entities(
         self,
         entity_name: str,
-        relationship_types: Optional[list[GraphRelationshipType]] = None,
+        relationship_types: list[GraphRelationshipType] | None = None,
         max_depth: int = 2,
     ) -> list[dict[str, Any]]:
         rel_filter = ""
@@ -311,9 +309,7 @@ class Neo4jClient:
                     )
             return entities
 
-    async def get_chunks_for_entities(
-        self, entity_ids: list[str]
-    ) -> list[dict[str, Any]]:
+    async def get_chunks_for_entities(self, entity_ids: list[str]) -> list[dict[str, Any]]:
         async with self._session() as session:
             result = await session.run(
                 """
@@ -327,9 +323,7 @@ class Neo4jClient:
             )
             return [dict(record) async for record in result]
 
-    async def temporal_graph_query(
-        self, query: TemporalQuery
-    ) -> list[dict[str, Any]]:
+    async def temporal_graph_query(self, query: TemporalQuery) -> list[dict[str, Any]]:
         async with self._session() as session:
             if query.entity_names and query.start_date:
                 result = await session.run(
@@ -375,12 +369,6 @@ class Neo4jClient:
                 await session.run(
                     f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:{label}) REQUIRE n.id IS UNIQUE"
                 )
-            await session.run(
-                "CREATE INDEX IF NOT EXISTS FOR (n:Entity) ON (n.name)"
-            )
-            await session.run(
-                "CREATE INDEX IF NOT EXISTS FOR (n:Entity) ON (n.category)"
-            )
-            await session.run(
-                "CREATE INDEX IF NOT EXISTS FOR (n:TemporalEvent) ON (n.date)"
-            )
+            await session.run("CREATE INDEX IF NOT EXISTS FOR (n:Entity) ON (n.name)")
+            await session.run("CREATE INDEX IF NOT EXISTS FOR (n:Entity) ON (n.category)")
+            await session.run("CREATE INDEX IF NOT EXISTS FOR (n:TemporalEvent) ON (n.date)")

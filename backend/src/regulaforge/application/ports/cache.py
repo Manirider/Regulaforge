@@ -5,14 +5,13 @@ adapters (e.g. RedisCache) must implement.
 """
 
 from abc import ABC, abstractmethod
-from typing import Optional
 
 
 class CachePort(ABC):
     """Abstract port interface for caching operations."""
 
     @abstractmethod
-    async def get(self, key: str) -> Optional[str]:
+    async def get(self, key: str) -> str | None:
         """Retrieve a value by key.
 
         Args:
@@ -24,7 +23,7 @@ class CachePort(ABC):
         ...
 
     @abstractmethod
-    async def set(self, key: str, value: str, ttl: Optional[int] = None) -> None:
+    async def set(self, key: str, value: str, ttl: int | None = None) -> None:
         """Store a value with an optional time-to-live.
 
         Args:

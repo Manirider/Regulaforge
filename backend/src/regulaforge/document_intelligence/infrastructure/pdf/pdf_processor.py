@@ -28,6 +28,7 @@ class PDFProcessor:
     async def _extract_with_pymupdf(self, path: str) -> str:
         try:
             import fitz
+
             doc = fitz.open(path)
             texts: list[str] = []
             for page in doc:
@@ -49,6 +50,7 @@ class PDFProcessor:
     async def _extract_with_pdfplumber(self, path: str) -> str:
         try:
             import pdfplumber
+
             texts: list[str] = []
             with pdfplumber.open(path) as pdf:
                 for page in pdf.pages:
@@ -70,6 +72,7 @@ class PDFProcessor:
         images: list[str] = []
         try:
             import fitz
+
             doc = fitz.open(path)
             output_dir = os.path.join(os.path.dirname(path), f"_pages_{os.path.basename(path)}")
             os.makedirs(output_dir, exist_ok=True)
@@ -92,6 +95,7 @@ class PDFProcessor:
     async def get_page_count(self, path: str) -> int:
         try:
             import fitz
+
             doc = fitz.open(path)
             count = len(doc)
             doc.close()

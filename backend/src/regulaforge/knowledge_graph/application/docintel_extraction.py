@@ -7,8 +7,8 @@ into the temporal knowledge graph.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from regulaforge.config.logging import get_logger
@@ -62,7 +62,7 @@ class DocIntelGraphExtractor:
     def extract_nodes(
         document_id: str,
         extractions: list[dict[str, Any]],
-        source_timestamp: Optional[datetime] = None,
+        source_timestamp: datetime | None = None,
     ) -> list[TemporalNode]:
         """Convert doc-intel extractions into temporal graph nodes.
 
@@ -76,7 +76,7 @@ class DocIntelGraphExtractor:
         Returns:
             List of TemporalNode objects ready for graph persistence.
         """
-        now = source_timestamp or datetime.now(timezone.utc)
+        now = source_timestamp or datetime.now(UTC)
         nodes: list[TemporalNode] = []
 
         for extraction in extractions:
@@ -127,7 +127,7 @@ class DocIntelGraphExtractor:
         document_id: str,
         extractions: list[dict[str, Any]],
         nodes: list[TemporalNode],
-        source_timestamp: Optional[datetime] = None,
+        source_timestamp: datetime | None = None,
     ) -> list[TemporalRelationship]:
         """Convert doc-intel relations into temporal graph relationships.
 
@@ -142,7 +142,7 @@ class DocIntelGraphExtractor:
         Returns:
             List of TemporalRelationship objects ready for graph persistence.
         """
-        now = source_timestamp or datetime.now(timezone.utc)
+        now = source_timestamp or datetime.now(UTC)
         node_map: dict[str, UUID] = {}
         for node in nodes:
             props = node.properties
@@ -162,8 +162,8 @@ class DocIntelGraphExtractor:
             target_ref = extraction.get("target_id", extraction.get("target_text", ""))
             confidence = extraction.get("confidence", 1.0)
 
-            source_uuid: Optional[UUID] = None
-            target_uuid: Optional[UUID] = None
+            source_uuid: UUID | None = None
+            target_uuid: UUID | None = None
 
             if isinstance(source_ref, str):
                 for key, uid in node_map.items():
@@ -211,7 +211,7 @@ class DocIntelGraphExtractor:
     def extract_pipeline_result(
         document_id: str,
         pipeline_result: dict[str, Any],
-        source_timestamp: Optional[datetime] = None,
+        source_timestamp: datetime | None = None,
     ) -> dict[str, Any]:
         """Transform a full doc-intel pipeline result into graph-ready data.
 

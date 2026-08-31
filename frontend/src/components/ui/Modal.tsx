@@ -42,7 +42,7 @@ export function Modal({
 
         if (e.key === "Tab" && contentRef.current) {
           const focusable = contentRef.current.querySelectorAll<HTMLElement>(
-            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
           );
           if (focusable.length === 0) return;
 
@@ -68,7 +68,7 @@ export function Modal({
       const timer = setTimeout(() => {
         if (contentRef.current) {
           const first = contentRef.current.querySelector<HTMLElement>(
-            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
           );
           first?.focus();
         }

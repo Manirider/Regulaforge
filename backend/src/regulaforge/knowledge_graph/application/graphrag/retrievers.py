@@ -6,10 +6,9 @@ error handling, and configurable fusion strategies (RRF, weighted).
 
 from __future__ import annotations
 
-import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 from regulaforge.config.logging import get_logger
 from regulaforge.knowledge_graph.infrastructure.qdrant_adapter import (
@@ -47,9 +46,8 @@ class BaseRetriever(ABC):
         query: str,
         *,
         top_k: int = 20,
-        filter_conditions: Optional[dict[str, Any]] = None,
-    ) -> list[RetrievedDocument]:
-        ...
+        filter_conditions: dict[str, Any] | None = None,
+    ) -> list[RetrievedDocument]: ...
 
 
 class DenseRetriever(BaseRetriever):
@@ -68,7 +66,7 @@ class DenseRetriever(BaseRetriever):
         query: str,
         *,
         top_k: int = 20,
-        filter_conditions: Optional[dict[str, Any]] = None,
+        filter_conditions: dict[str, Any] | None = None,
     ) -> list[RetrievedDocument]:
         logger.debug("Dense retrieve: query='%s' top_k=%d", query[:80], top_k)
         try:
@@ -154,7 +152,7 @@ class SparseRetriever(BaseRetriever):
         query: str,
         *,
         top_k: int = 20,
-        filter_conditions: Optional[dict[str, Any]] = None,
+        filter_conditions: dict[str, Any] | None = None,
     ) -> list[RetrievedDocument]:
         if not self._initialized or self._bm25 is None:
             logger.warning("BM25 not initialized, returning empty")
@@ -229,24 +227,32 @@ class HybridRetriever(BaseRetriever):
         query: str,
         *,
         top_k: int = 20,
-        filter_conditions: Optional[dict[str, Any]] = None,
+        filter_conditions: dict[str, Any] | None = None,
     ) -> list[RetrievedDocument]:
         logger.info(
             "Hybrid retrieve: query='%s' fusion=%s top_k=%d",
-            query[:80], self._fusion, top_k,
+            query[:80],
+            self._fusion,
+            top_k,
         )
 
         dense_task = self._dense.retrieve(
-            query, top_k=top_k * 2, filter_conditions=filter_conditions,
+            query,
+            top_k=top_k * 2,
+            filter_conditions=filter_conditions,
         )
         sparse_task = self._sparse.retrieve(
-            query, top_k=top_k * 2, filter_conditions=filter_conditions,
+            query,
+            top_k=top_k * 2,
+            filter_conditions=filter_conditions,
         )
 
         import asyncio
 
         (dense_results, sparse_results) = await asyncio.gather(
-            dense_task, sparse_task, return_exceptions=True,
+            dense_task,
+            sparse_task,
+            return_exceptions=True,
         )
 
         if isinstance(dense_results, Exception):
@@ -262,7 +268,9 @@ class HybridRetriever(BaseRetriever):
         fused = self._fuse(dense_results, sparse_results, top_k)
         logger.info(
             "Hybrid retrieve: dense=%d sparse=%d fused=%d",
-            len(dense_results), len(sparse_results), len(fused),
+            len(dense_results),
+            len(sparse_results),
+            len(fused),
         )
         return fused
 
@@ -274,11 +282,10 @@ class HybridRetriever(BaseRetriever):
     ) -> list[RetrievedDocument]:
         if self._fusion == "rrf":
             return self._rrf_fusion(dense, sparse, top_k)
-        elif self._fusion == "weighted":
+        if self._fusion == "weighted":
             return self._weighted_fusion(dense, sparse, top_k)
-        else:
-            logger.warning("Unknown fusion '%s', falling back to RRF", self._fusion)
-            return self._rrf_fusion(dense, sparse, top_k)
+        logger.warning("Unknown fusion '%s', falling back to RRF", self._fusion)
+        return self._rrf_fusion(dense, sparse, top_k)
 
     def _rrf_fusion(
         self,
@@ -338,17 +345,31 @@ class HybridRetriever(BaseRetriever):
         scores = [d.score for d in docs]
         min_s, max_s = min(scores), max(scores)
         if max_s == min_s:
-            return [RetrievedDocument(id=doc.id, text=doc.text, score=doc.score, source=doc.source,
-                                      metadata=dict(doc.metadata), node_type=doc.node_type,
-                                      node_id=doc.node_id, title=doc.title) for doc in docs]
+            return [
+                RetrievedDocument(
+                    id=doc.id,
+                    text=doc.text,
+                    score=doc.score,
+                    source=doc.source,
+                    metadata=dict(doc.metadata),
+                    node_type=doc.node_type,
+                    node_id=doc.node_id,
+                    title=doc.title,
+                )
+                for doc in docs
+            ]
         normalized = []
         for d in docs:
             normalized.append(
                 RetrievedDocument(
-                    id=d.id, text=d.text,
+                    id=d.id,
+                    text=d.text,
                     score=(d.score - min_s) / (max_s - min_s),
-                    source=d.source, metadata=dict(d.metadata),
-                    node_type=d.node_type, node_id=d.node_id, title=d.title,
+                    source=d.source,
+                    metadata=dict(d.metadata),
+                    node_type=d.node_type,
+                    node_id=d.node_id,
+                    title=d.title,
                 )
             )
         return normalized

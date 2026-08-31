@@ -3,7 +3,7 @@ from __future__ import annotations
 import contextlib
 import logging
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 
@@ -40,8 +40,11 @@ class GraphRAGEngine:
         self.graph_traversal = GraphTraversalService(self.neo4j)
         self.temporal_graph = TemporalGraphService(self.neo4j)
         self.hybrid_retriever = HybridRetriever(
-            self.qdrant, self.bm25, self.neo4j,
-            self.embedding_pipeline, self.reranker,
+            self.qdrant,
+            self.bm25,
+            self.neo4j,
+            self.embedding_pipeline,
+            self.reranker,
         )
         self.response_generator = ResponseGenerator()
         self.groundedness_checker = GroundednessChecker()
@@ -61,7 +64,7 @@ class GraphRAGEngine:
         await self.qdrant.close()
 
 
-_engine: Optional[GraphRAGEngine] = None
+_engine: GraphRAGEngine | None = None
 
 
 async def get_engine() -> GraphRAGEngine:
@@ -82,10 +85,10 @@ def create_graphrag_router() -> APIRouter:
         title: str = Form(...),
         source: str = Form(...),
         doc_type: str = Form(...),
-        jurisdiction: Optional[str] = Form(None),
-        regulatory_body: Optional[str] = Form(None),
-        published_date: Optional[str] = Form(None),
-        engine: GraphRAGEngine = Depends(get_engine),  # noqa: B008
+        jurisdiction: str | None = Form(None),
+        regulatory_body: str | None = Form(None),
+        published_date: str | None = Form(None),
+        engine: GraphRAGEngine = Depends(get_engine),
     ) -> dict[str, Any]:
         parsed_date = None
         if published_date:
@@ -105,11 +108,11 @@ def create_graphrag_router() -> APIRouter:
 
     @router.post("/build/file")
     async def build_from_file(
-        file: UploadFile = File(...),  # noqa: B008
+        file: UploadFile = File(...),
         document_id: str = Form(...),
         title: str = Form(...),
         doc_type: str = Form(...),
-        engine: GraphRAGEngine = Depends(get_engine),  # noqa: B008
+        engine: GraphRAGEngine = Depends(get_engine),
     ) -> dict[str, Any]:
         content = await file.read()
         text = content.decode("utf-8", errors="replace")
@@ -127,7 +130,7 @@ def create_graphrag_router() -> APIRouter:
         query_text: str = Form(...),
         strategy: str = Form("hybrid_full"),
         top_k: int = Form(15),
-        engine: GraphRAGEngine = Depends(get_engine),  # noqa: B008
+        engine: GraphRAGEngine = Depends(get_engine),
     ) -> dict[str, Any]:
         strat = RetrievalStrategy(strategy)
         context = await engine.hybrid_retriever.retrieve(
@@ -163,7 +166,7 @@ def create_graphrag_router() -> APIRouter:
     async def query_vector(
         query_text: str = Form(...),
         top_k: int = Form(15),
-        engine: GraphRAGEngine = Depends(get_engine),  # noqa: B008
+        engine: GraphRAGEngine = Depends(get_engine),
     ) -> dict[str, Any]:
         context = await engine.hybrid_retriever.retrieve(
             query=query_text,
@@ -176,7 +179,7 @@ def create_graphrag_router() -> APIRouter:
     async def query_bm25(
         query_text: str = Form(...),
         top_k: int = Form(15),
-        engine: GraphRAGEngine = Depends(get_engine),  # noqa: B008
+        engine: GraphRAGEngine = Depends(get_engine),
     ) -> dict[str, Any]:
         context = await engine.hybrid_retriever.retrieve(
             query=query_text,
@@ -189,7 +192,7 @@ def create_graphrag_router() -> APIRouter:
     async def query_graph(
         query_text: str = Form(...),
         top_k: int = Form(15),
-        engine: GraphRAGEngine = Depends(get_engine),  # noqa: B008
+        engine: GraphRAGEngine = Depends(get_engine),
     ) -> dict[str, Any]:
         context = await engine.hybrid_retriever.retrieve(
             query=query_text,
@@ -203,7 +206,7 @@ def create_graphrag_router() -> APIRouter:
         entity_name: str = Form(...),
         max_depth: int = Form(3),
         max_branches: int = Form(10),
-        engine: GraphRAGEngine = Depends(get_engine),  # noqa: B008
+        engine: GraphRAGEngine = Depends(get_engine),
     ) -> dict[str, Any]:
         config = TraversalConfig(
             max_depth=max_depth,
@@ -220,10 +223,7 @@ def create_graphrag_router() -> APIRouter:
                 {
                     "length": p.length,
                     "score": p.score,
-                    "nodes": [
-                        {"id": n["id"], "labels": n["labels"]}
-                        for n in p.nodes
-                    ],
+                    "nodes": [{"id": n["id"], "labels": n["labels"]} for n in p.nodes],
                     "edges": [
                         {"source": e["source"], "target": e["target"], "type": e["type"]}
                         for e in p.edges
@@ -238,7 +238,7 @@ def create_graphrag_router() -> APIRouter:
         source_entity: str = Form(...),
         target_entity: str = Form(...),
         max_depth: int = Form(4),
-        engine: GraphRAGEngine = Depends(get_engine),  # noqa: B008
+        engine: GraphRAGEngine = Depends(get_engine),
     ) -> dict[str, Any]:
         path = await engine.graph_traversal.traverse_between(
             source_entity=source_entity,
@@ -263,9 +263,9 @@ def create_graphrag_router() -> APIRouter:
     @router.post("/temporal/query")
     async def temporal_query(
         entity_name: str = Form(...),
-        start_date: Optional[str] = Form(None),
-        end_date: Optional[str] = Form(None),
-        engine: GraphRAGEngine = Depends(get_engine),  # noqa: B008
+        start_date: str | None = Form(None),
+        end_date: str | None = Form(None),
+        engine: GraphRAGEngine = Depends(get_engine),
     ) -> dict[str, Any]:
         parsed_start = datetime.fromisoformat(start_date) if start_date else None
         parsed_end = datetime.fromisoformat(end_date) if end_date else None
@@ -279,14 +279,14 @@ def create_graphrag_router() -> APIRouter:
     @router.post("/temporal/timeline")
     async def temporal_timeline(
         entity_name: str = Form(...),
-        engine: GraphRAGEngine = Depends(get_engine),  # noqa: B008
+        engine: GraphRAGEngine = Depends(get_engine),
     ) -> dict[str, Any]:
         events = await engine.temporal_graph.get_timeline(entity_name=entity_name)
         return {"status": "success", "entity": entity_name, "events": events}
 
     @router.get("/status")
     async def status(
-        engine: GraphRAGEngine = Depends(get_engine),  # noqa: B008
+        engine: GraphRAGEngine = Depends(get_engine),
     ) -> dict[str, Any]:
         neo4j_status = "connected" if engine.neo4j._driver else "disconnected"
         qdrant_info = {"status": "unknown"}
@@ -305,7 +305,7 @@ def create_graphrag_router() -> APIRouter:
 
     @router.delete("/graph")
     async def clear_graph(
-        engine: GraphRAGEngine = Depends(get_engine),  # noqa: B008
+        engine: GraphRAGEngine = Depends(get_engine),
     ) -> dict[str, Any]:
         await engine.neo4j.delete_all()
         return {"status": "success", "message": "Graph cleared"}

@@ -98,8 +98,16 @@ def evaluate_entities(
     false_positives = len(pred_set - gt_set)
     false_negatives = len(gt_set - pred_set)
 
-    precision = true_positives / (true_positives + false_positives) if (true_positives + false_positives) > 0 else 0.0
-    recall = true_positives / (true_positives + false_negatives) if (true_positives + false_negatives) > 0 else 0.0
+    precision = (
+        true_positives / (true_positives + false_positives)
+        if (true_positives + false_positives) > 0
+        else 0.0
+    )
+    recall = (
+        true_positives / (true_positives + false_negatives)
+        if (true_positives + false_negatives) > 0
+        else 0.0
+    )
     f1 = 2 * precision * recall / (precision + recall) if (precision + recall) > 0 else 0.0
 
     return EntityMetrics(
@@ -120,21 +128,23 @@ def evaluate_clauses(
 
     Uses normalised text overlap for matching.
     """
-    pred_set = {
-        (_normalize(c.text), c.clause_type.value)
-        for c in predictions
-    }
-    gt_set = {
-        (_normalize(a.text), a.type)
-        for a in ground_truth
-    }
+    pred_set = {(_normalize(c.text), c.clause_type.value) for c in predictions}
+    gt_set = {(_normalize(a.text), a.type) for a in ground_truth}
 
     true_positives = len(pred_set & gt_set)
     false_positives = len(pred_set - gt_set)
     false_negatives = len(gt_set - pred_set)
 
-    precision = true_positives / (true_positives + false_positives) if (true_positives + false_positives) > 0 else 0.0
-    recall = true_positives / (true_positives + false_negatives) if (true_positives + false_negatives) > 0 else 0.0
+    precision = (
+        true_positives / (true_positives + false_positives)
+        if (true_positives + false_positives) > 0
+        else 0.0
+    )
+    recall = (
+        true_positives / (true_positives + false_negatives)
+        if (true_positives + false_negatives) > 0
+        else 0.0
+    )
     f1 = 2 * precision * recall / (precision + recall) if (precision + recall) > 0 else 0.0
 
     return ClauseMetrics(
@@ -191,8 +201,16 @@ def evaluate_chunking(
     false_positives = len(pred_spans) - true_positives
     false_negatives = len(gt_spans) - true_positives
 
-    precision = true_positives / (true_positives + false_positives) if (true_positives + false_positives) > 0 else 0.0
-    recall = true_positives / (true_positives + false_negatives) if (true_positives + false_negatives) > 0 else 0.0
+    precision = (
+        true_positives / (true_positives + false_positives)
+        if (true_positives + false_positives) > 0
+        else 0.0
+    )
+    recall = (
+        true_positives / (true_positives + false_negatives)
+        if (true_positives + false_negatives) > 0
+        else 0.0
+    )
     f1 = 2 * precision * recall / (precision + recall) if (precision + recall) > 0 else 0.0
 
     return ChunkingMetrics(
@@ -265,18 +283,12 @@ async def run_benchmark(
                 if result.ner_result:
                     all_entity_preds.append(result.ner_result.entities)
                     entity_types = {e.type.value for e in result.ner_result.entities}
-                    all_entity_gts.append([
-                        a for a in gt_annotations
-                        if a.type in entity_types
-                    ])
+                    all_entity_gts.append([a for a in gt_annotations if a.type in entity_types])
 
                 if result.clause_result:
                     all_clause_preds.append(result.clause_result.clauses)
                     clause_types = {c.clause_type.value for c in result.clause_result.clauses}
-                    all_clause_gts.append([
-                        a for a in gt_annotations
-                        if a.type in clause_types
-                    ])
+                    all_clause_gts.append([a for a in gt_annotations if a.type in clause_types])
 
                 if result.errors:
                     errors.extend(result.errors.values())

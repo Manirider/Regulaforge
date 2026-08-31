@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -21,7 +21,7 @@ class Evaluator:
         model: Any,
         x_test: pd.DataFrame,
         y_test: pd.Series,
-        _model_type: Optional[ModelType] = None,
+        _model_type: ModelType | None = None,
         _task_type: TaskType = TaskType.RISK_CLASSIFICATION,
     ) -> EvaluationResult:
         from sklearn.metrics import (
@@ -42,7 +42,9 @@ class Evaluator:
             recall=float(recall_score(y_test, y_pred, average="weighted", zero_division=0)),
             f1_score=float(f1_score(y_test, y_pred, average="weighted", zero_division=0)),
             confusion_matrix=confusion_matrix(y_test, y_pred).tolist(),
-            classification_report=classification_report(y_test, y_pred, output_dict=True, zero_division=0),
+            classification_report=classification_report(
+                y_test, y_pred, output_dict=True, zero_division=0
+            ),
         )
 
         try:
@@ -57,13 +59,15 @@ class Evaluator:
         except Exception as exc:
             logger.debug("Could not compute proba-based metrics: %s", exc)
 
-        self._history.append({
-            "accuracy": result.accuracy,
-            "precision": result.precision,
-            "recall": result.recall,
-            "f1_score": result.f1_score,
-            "auc_roc": result.auc_roc,
-        })
+        self._history.append(
+            {
+                "accuracy": result.accuracy,
+                "precision": result.precision,
+                "recall": result.recall,
+                "f1_score": result.f1_score,
+                "auc_roc": result.auc_roc,
+            }
+        )
         return result
 
     def compare_models(

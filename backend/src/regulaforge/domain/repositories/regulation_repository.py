@@ -1,7 +1,6 @@
 """Regulation repository interface."""
 
 from abc import ABC, abstractmethod
-from typing import Optional
 from uuid import UUID
 
 from regulaforge.domain.entities.regulation import Regulation
@@ -16,7 +15,7 @@ class RegulationRepository(SearchableRepository[Regulation], ABC):
     """
 
     @abstractmethod
-    async def get_by_code(self, code: str) -> Optional[Regulation]:
+    async def get_by_code(self, code: str) -> Regulation | None:
         """Find a regulation by its unique code.
 
         Args:
@@ -60,7 +59,9 @@ class RegulationRepository(SearchableRepository[Regulation], ABC):
         ...
 
     @abstractmethod
-    async def get_all_active(self, page: int = 1, page_size: int = 20) -> tuple[list[Regulation], int]:
+    async def get_all_active(
+        self, page: int = 1, page_size: int = 20
+    ) -> tuple[list[Regulation], int]:
         """Get all currently active regulations.
 
         Args:

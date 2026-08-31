@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -18,8 +18,8 @@ class RegisterRequest(BaseModel):
     email: str = Field(..., examples=["user@example.com"])
     username: str = Field(..., min_length=3, max_length=150, examples=["johndoe"])
     password: str = Field(..., min_length=12, max_length=128)
-    full_name: Optional[str] = Field(None, examples=["John Doe"])
-    tenant_id: Optional[UUID] = Field(None)
+    full_name: str | None = Field(None, examples=["John Doe"])
+    tenant_id: UUID | None = Field(None)
 
 
 class LoginRequest(BaseModel):
@@ -47,13 +47,13 @@ class UserResponse(BaseModel):
     id: str
     email: str
     username: str
-    full_name: Optional[str] = None
-    tenant_id: Optional[str] = None
+    full_name: str | None = None
+    tenant_id: str | None = None
     is_active: bool = True
     is_superuser: bool = False
-    last_login_at: Optional[datetime] = None
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
+    last_login_at: datetime | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
 
     @classmethod
     def from_domain(cls, user) -> UserResponse:
@@ -75,7 +75,7 @@ class UserResponse(BaseModel):
 class RoleResponse(BaseModel):
     id: str
     name: str
-    description: Optional[str] = None
+    description: str | None = None
     permissions: list[str] = []
     is_system_role: bool = False
 
@@ -116,9 +116,9 @@ class RegulationCreateRequest(BaseModel):
     jurisdiction: RegulationJurisdiction = Field(..., description="Applicable jurisdiction")
     issuing_body: str = Field(..., min_length=1, max_length=200, description="Regulatory body")
     effective_date: date = Field(..., description="Effective date")
-    tags: Optional[list[str]] = Field(default=None, description="Searchable tags")
-    parent_regulation_id: Optional[UUID] = Field(default=None, description="Parent regulation ID")
-    metadata: Optional[dict[str, Any]] = Field(default=None, description="Flexible metadata")
+    tags: list[str] | None = Field(default=None, description="Searchable tags")
+    parent_regulation_id: UUID | None = Field(default=None, description="Parent regulation ID")
+    metadata: dict[str, Any] | None = Field(default=None, description="Flexible metadata")
 
     @field_validator("code")
     @classmethod
@@ -140,8 +140,8 @@ class RegulationResponse(BaseModel):
     status: str
     version: str
     tags: list[str]
-    parent_regulation_id: Optional[UUID] = None
-    superseded_by_id: Optional[UUID] = None
+    parent_regulation_id: UUID | None = None
+    superseded_by_id: UUID | None = None
     requirements: list[dict[str, Any]] = []
     created_at: str
     updated_at: str
@@ -158,14 +158,14 @@ class RegulationListResponse(BaseModel):
 
 
 class RegulationUpdateRequest(BaseModel):
-    title: Optional[str] = Field(default=None, min_length=3, max_length=500)
-    description: Optional[str] = None
-    category: Optional[RegulationCategory] = None
-    jurisdiction: Optional[RegulationJurisdiction] = None
-    issuing_body: Optional[str] = None
-    effective_date: Optional[date] = None
-    tags: Optional[list[str]] = None
-    metadata: Optional[dict[str, Any]] = None
+    title: str | None = Field(default=None, min_length=3, max_length=500)
+    description: str | None = None
+    category: RegulationCategory | None = None
+    jurisdiction: RegulationJurisdiction | None = None
+    issuing_body: str | None = None
+    effective_date: date | None = None
+    tags: list[str] | None = None
+    metadata: dict[str, Any] | None = None
 
 
 class RequirementCreateRequest(BaseModel):
@@ -174,9 +174,9 @@ class RequirementCreateRequest(BaseModel):
     description: str = Field(..., description="Requirement description")
     is_mandatory: bool = Field(default=True, description="Whether requirement is mandatory")
     risk_weight: float = Field(default=1.0, ge=0.0, le=1.0, description="Risk weight")
-    guidance: Optional[str] = Field(default=None, description="Implementation guidance")
-    references: Optional[list[str]] = Field(default=None, description="Reference links")
-    parent_requirement_code: Optional[str] = Field(default=None, description="Parent requirement code")
+    guidance: str | None = Field(default=None, description="Implementation guidance")
+    references: list[str] | None = Field(default=None, description="Reference links")
+    parent_requirement_code: str | None = Field(default=None, description="Parent requirement code")
 
 
 # ---------------------------------------------------------------------------
@@ -187,11 +187,13 @@ class RequirementCreateRequest(BaseModel):
 class AssessmentCreateRequest(BaseModel):
     title: str = Field(..., min_length=3, max_length=500, description="Assessment title")
     entity_id: UUID = Field(..., description="ID of entity to assess")
-    regulation_ids: list[UUID] = Field(..., min_length=1, description="Regulations to assess against")
+    regulation_ids: list[UUID] = Field(
+        ..., min_length=1, description="Regulations to assess against"
+    )
     assessor_id: UUID = Field(..., description="Assessor user ID")
     due_date: date = Field(..., description="Assessment due date")
-    scope_description: Optional[str] = Field(default=None, description="Assessment scope")
-    metadata: Optional[dict[str, Any]] = Field(default=None, description="Flexible metadata")
+    scope_description: str | None = Field(default=None, description="Assessment scope")
+    metadata: dict[str, Any] | None = Field(default=None, description="Flexible metadata")
 
 
 class FindingCreateRequest(BaseModel):
@@ -199,10 +201,12 @@ class FindingCreateRequest(BaseModel):
     title: str = Field(..., min_length=3, max_length=500, description="Finding title")
     description: str = Field(..., description="Detailed description")
     risk_level: RiskLevel = Field(..., description="Risk severity")
-    impact_score: Optional[float] = Field(default=None, ge=0.0, le=10.0, description="Impact score")
-    likelihood_score: Optional[float] = Field(default=None, ge=0.0, le=10.0, description="Likelihood score")
-    remediation_recommendation: Optional[str] = Field(default=None, description="Suggested fix")
-    assigned_to: Optional[UUID] = Field(default=None, description="Assignee for remediation")
+    impact_score: float | None = Field(default=None, ge=0.0, le=10.0, description="Impact score")
+    likelihood_score: float | None = Field(
+        default=None, ge=0.0, le=10.0, description="Likelihood score"
+    )
+    remediation_recommendation: str | None = Field(default=None, description="Suggested fix")
+    assigned_to: UUID | None = Field(default=None, description="Assignee for remediation")
 
 
 class AssessmentCompleteRequest(BaseModel):
@@ -218,13 +222,13 @@ class AssessmentResponse(BaseModel):
     assessor_id: UUID
     due_date: str
     status: str
-    scope_description: Optional[str] = None
+    scope_description: str | None = None
     findings: list[dict[str, Any]] = []
-    overall_score: Optional[float] = None
-    compliance_level: Optional[str] = None
-    approved_by: Optional[UUID] = None
-    approved_at: Optional[str] = None
-    completed_at: Optional[str] = None
+    overall_score: float | None = None
+    compliance_level: str | None = None
+    approved_by: UUID | None = None
+    approved_at: str | None = None
+    completed_at: str | None = None
     created_at: str
     updated_at: str
 
@@ -248,10 +252,10 @@ class EntityCreateRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=200, description="Entity name")
     entity_type: EntityType = Field(..., description="Type of entity")
     tenant_id: UUID = Field(..., description="Tenant this entity belongs to")
-    description: Optional[str] = Field(default=None, description="Detailed description")
-    parent_entity_id: Optional[UUID] = Field(default=None, description="Parent entity ID")
-    tags: Optional[list[str]] = Field(default=None, description="Searchable tags")
-    attributes: Optional[dict[str, Any]] = Field(default=None, description="Flexible attributes")
+    description: str | None = Field(default=None, description="Detailed description")
+    parent_entity_id: UUID | None = Field(default=None, description="Parent entity ID")
+    tags: list[str] | None = Field(default=None, description="Searchable tags")
+    attributes: dict[str, Any] | None = Field(default=None, description="Flexible attributes")
 
 
 class EntityResponse(BaseModel):
@@ -259,8 +263,8 @@ class EntityResponse(BaseModel):
     name: str
     entity_type: str
     tenant_id: str
-    description: Optional[str] = None
-    parent_entity_id: Optional[UUID] = None
+    description: str | None = None
+    parent_entity_id: UUID | None = None
     tags: list[str] = []
     attributes: dict[str, Any] = {}
     is_active: bool = True
@@ -279,11 +283,11 @@ class EntityListResponse(BaseModel):
 
 
 class EntityUpdateRequest(BaseModel):
-    name: Optional[str] = Field(default=None, min_length=2, max_length=200)
-    description: Optional[str] = None
-    tags: Optional[list[str]] = None
-    attributes: Optional[dict[str, Any]] = None
-    parent_entity_id: Optional[UUID] = None
+    name: str | None = Field(default=None, min_length=2, max_length=200)
+    description: str | None = None
+    tags: list[str] | None = None
+    attributes: dict[str, Any] | None = None
+    parent_entity_id: UUID | None = None
 
 
 class EntityHierarchyResponse(BaseModel):
@@ -305,12 +309,12 @@ class DocumentResponse(BaseModel):
     artifact_type: str
     tenant_id: str
     uploaded_by: str
-    description: Optional[str] = None
+    description: str | None = None
     tags: list[str] = []
-    checksum: Optional[str] = None
+    checksum: str | None = None
     is_verified: bool = False
-    verified_by: Optional[str] = None
-    verified_at: Optional[str] = None
+    verified_by: str | None = None
+    verified_at: str | None = None
     processing_status: str = "pending"
     created_at: str
     updated_at: str

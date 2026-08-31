@@ -4,8 +4,8 @@ Provides logging, retrieval, filtering, and pagination of
 dashboard activity entries across all subsystems.
 """
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
 from regulaforge.config.logging import get_logger
@@ -27,8 +27,8 @@ class ActivityService:
 
     def __init__(
         self,
-        repository: Optional[DashboardActivityRepository] = None,
-        dashboard_cache: Optional[DashboardCache] = None,
+        repository: DashboardActivityRepository | None = None,
+        dashboard_cache: DashboardCache | None = None,
     ) -> None:
         """Initialize ActivityService with dependencies.
 
@@ -43,10 +43,10 @@ class ActivityService:
         self,
         activity_type: str,
         description: str,
-        user_id: Optional[str] = None,
-        entity_id: Optional[str] = None,
+        user_id: str | None = None,
+        entity_id: str | None = None,
         severity: str = "info",
-        metadata: Optional[dict[str, Any]] = None,
+        metadata: dict[str, Any] | None = None,
     ) -> DashboardActivity:
         """Log a new activity entry.
 
@@ -64,7 +64,7 @@ class ActivityService:
         Returns:
             The created DashboardActivity.
         """
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         activity = DashboardActivity(
             id=str(uuid4()),
             timestamp=now,
@@ -79,7 +79,9 @@ class ActivityService:
         await self._repo.save(activity)
         logger.info(
             "Activity logged: %s (%s) by user %s",
-            activity_type, severity, user_id,
+            activity_type,
+            severity,
+            user_id,
         )
 
         return activity
@@ -103,18 +105,17 @@ class ActivityService:
         async def _compute() -> list[DashboardActivity]:
             logger.info(
                 "Fetching recent activity for tenant %s (limit=%d)",
-                tenant_id, limit,
+                tenant_id,
+                limit,
             )
             return await self._repo.get_recent(tenant_id, limit)
 
-        return await self._cache.get_cached_or_compute(
-            cache_key, _compute, ttl=60
-        )
+        return await self._cache.get_cached_or_compute(cache_key, _compute, ttl=60)
 
     async def get_activity_feed(
         self,
         tenant_id: str,
-        filters: Optional[dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
         page: int = 1,
         page_size: int = 20,
     ) -> dict[str, Any]:
@@ -135,11 +136,16 @@ class ActivityService:
         filters = filters or {}
         logger.info(
             "Fetching activity feed for tenant %s (page=%d, page_size=%d)",
-            tenant_id, page, page_size,
+            tenant_id,
+            page,
+            page_size,
         )
 
         items, total = await self._repo.get_filtered(
-            tenant_id, filters, page, page_size,
+            tenant_id,
+            filters,
+            page,
+            page_size,
         )
         total_pages = max(1, -(-total // page_size))
 
@@ -167,6 +173,7 @@ class ActivityService:
         """
         logger.info(
             "Fetching activity for user %s (%dd)",
-            user_id, days,
+            user_id,
+            days,
         )
         return await self._repo.get_by_user(user_id, days)

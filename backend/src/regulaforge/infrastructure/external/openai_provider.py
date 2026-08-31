@@ -5,7 +5,7 @@ Supports GPT-4, GPT-4 Turbo, and text-embedding-3 models.
 """
 
 import time
-from typing import Any, Optional
+from typing import Any
 
 from openai import AsyncOpenAI
 
@@ -30,7 +30,7 @@ class OpenAIProvider(LLMProvider):
     """
 
     def __init__(self) -> None:
-        self._client: Optional[AsyncOpenAI] = None
+        self._client: AsyncOpenAI | None = None
         self._model = settings.ai.llm_model
         self._embedding_model = settings.ai.embedding_model
         self._max_retries = 3
@@ -46,7 +46,8 @@ class OpenAIProvider(LLMProvider):
             self._initialized = True
             logger.info(
                 "OpenAI provider initialized: model=%s, embedding=%s",
-                self._model, self._embedding_model,
+                self._model,
+                self._embedding_model,
             )
         return self._client  # type: ignore
 
@@ -54,9 +55,9 @@ class OpenAIProvider(LLMProvider):
         self,
         messages: list[LLMMessage],
         temperature: float = 0.1,
-        max_tokens: Optional[int] = None,
-        stop_sequences: Optional[list[str]] = None,
-        response_format: Optional[dict[str, Any]] = None,
+        max_tokens: int | None = None,
+        stop_sequences: list[str] | None = None,
+        response_format: dict[str, Any] | None = None,
     ) -> LLMResponse:
         """Generate a response from OpenAI."""
         client = await self._ensure_client()
@@ -131,10 +132,12 @@ class OpenAIProvider(LLMProvider):
         enhanced_messages = []
         for msg in messages:
             if msg.role == "system":
-                enhanced_messages.append(LLMMessage(
-                    role="system",
-                    content=msg.content + schema_instruction,
-                ))
+                enhanced_messages.append(
+                    LLMMessage(
+                        role="system",
+                        content=msg.content + schema_instruction,
+                    )
+                )
             else:
                 enhanced_messages.append(msg)
 

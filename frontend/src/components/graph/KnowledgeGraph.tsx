@@ -72,7 +72,8 @@ export function KnowledgeGraph({
         {
           selector: "node",
           style: {
-            "background-color": (ele) => nodeColors[ele.data("type") as string] || "#6366f1",
+            "background-color": (ele) =>
+              nodeColors[ele.data("type") as string] || "#6366f1",
             label: "data(label)",
             "text-valign": "bottom",
             "text-halign": "center",
@@ -128,7 +129,9 @@ export function KnowledgeGraph({
     <Card className={cn(className)}>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        <span className="text-xs text-surface-400">Drag to pan &middot; Scroll to zoom</span>
+        <span className="text-xs text-surface-400">
+          Drag to pan &middot; Scroll to zoom
+        </span>
       </CardHeader>
       <div
         ref={containerRef}

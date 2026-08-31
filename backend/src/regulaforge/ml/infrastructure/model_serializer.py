@@ -4,7 +4,7 @@ import json
 import logging
 import pickle
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.ml.domain.enums import ModelType
@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 class ModelSerializer:
-    def __init__(self, storage_path: Optional[Path] = None) -> None:
+    def __init__(self, storage_path: Path | None = None) -> None:
         self._storage_path = storage_path or Path("./data/models")
         self._storage_path.mkdir(parents=True, exist_ok=True)
 
@@ -58,16 +58,19 @@ class ModelSerializer:
 
         if artifact.model_type == ModelType.XGBOOST:
             import xgboost as xgb
+
             model_path = model_dir / "model.json"
             model = xgb.XGBClassifier()
             model.load_model(str(model_path))
         elif artifact.model_type == ModelType.CATBOOST:
             from catboost import CatBoostClassifier
+
             model_path = model_dir / "model.cbm"
             model = CatBoostClassifier()
             model.load_model(str(model_path))
         elif artifact.model_type == ModelType.LIGHTGBM:
             import lightgbm as lgb
+
             model_path = model_dir / "model.txt"
             model = lgb.Booster(model_file=str(model_path))
         else:
@@ -77,7 +80,7 @@ class ModelSerializer:
 
         return model
 
-    def load_metadata(self, artifact_id: UUID) -> Optional[dict[str, Any]]:
+    def load_metadata(self, artifact_id: UUID) -> dict[str, Any] | None:
         metadata_path = self._storage_path / str(artifact_id) / "metadata.json"
         if not metadata_path.exists():
             return None
@@ -85,6 +88,7 @@ class ModelSerializer:
 
     def list_saved_models(self) -> list[UUID]:
         return [
-            UUID(p.name) for p in self._storage_path.iterdir()
+            UUID(p.name)
+            for p in self._storage_path.iterdir()
             if p.is_dir() and (p / "metadata.json").exists()
         ]

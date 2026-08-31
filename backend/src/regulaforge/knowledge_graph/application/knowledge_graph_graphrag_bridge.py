@@ -8,8 +8,8 @@ for unified graph-powered retrieval and generation.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from regulaforge.knowledge_graph.application.graph_query_service import GraphQueryService
@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class KnowledgeGraphGraphRAGBridge:
@@ -76,21 +76,25 @@ class KnowledgeGraphGraphRAGBridge:
 
         doc_id = str(uuid4())
         await self._graphrag_neo4j.create_document_node(
-            type("Doc", (), {
-                "id": doc_id,
-                "title": title,
-                "source": f"knowledge_graph:{code}",
-                "doc_type": "REGULATION",
-                "jurisdiction": node.properties.get("jurisdiction", ""),
-                "regulatory_body": node.properties.get("issuing_body", ""),
-                "published_date": node.properties.get("effective_date") or None,
-                "metadata": {
-                    "kg_node_id": str(regulation_id),
-                    "kg_node_type": node.node_type.value,
-                    "kg_version": node.version,
+            type(
+                "Doc",
+                (),
+                {
+                    "id": doc_id,
+                    "title": title,
+                    "source": f"knowledge_graph:{code}",
+                    "doc_type": "REGULATION",
+                    "jurisdiction": node.properties.get("jurisdiction", ""),
+                    "regulatory_body": node.properties.get("issuing_body", ""),
+                    "published_date": node.properties.get("effective_date") or None,
+                    "metadata": {
+                        "kg_node_id": str(regulation_id),
+                        "kg_node_type": node.node_type.value,
+                        "kg_version": node.version,
+                    },
+                    "created_at": _now(),
                 },
-                "created_at": _now(),
-            })(),
+            )(),
         )
 
         chunks = self._chunk_regulation_text(text, doc_id, title)
@@ -109,12 +113,17 @@ class KnowledgeGraphGraphRAGBridge:
         for chunk_id in chunk_ids:
             for ent in entities:
                 await self._graphrag_neo4j.link_entity_to_chunk(
-                    ent["id"], chunk_id, confidence=0.8,
+                    ent["id"],
+                    chunk_id,
+                    confidence=0.8,
                 )
 
         logger.info(
             "Exported regulation %s as GraphRAG document %s: %d chunks, %d entities",
-            code, doc_id, len(chunks), len(entities),
+            code,
+            doc_id,
+            len(chunks),
+            len(entities),
         )
 
         return {
@@ -141,10 +150,12 @@ class KnowledgeGraphGraphRAGBridge:
                 results.append(summary)
             except Exception as e:
                 logger.warning("Failed to export regulation %s: %s", node.id, e)
-                results.append({
-                    "kg_node_id": str(node.id),
-                    "error": str(e),
-                })
+                results.append(
+                    {
+                        "kg_node_id": str(node.id),
+                        "error": str(e),
+                    }
+                )
         logger.info("Synced %d/%d regulations to GraphRAG", len(results), total)
         return results
 
@@ -175,15 +186,19 @@ class KnowledgeGraphGraphRAGBridge:
 
         try:
             context = await self._graphrag_neo4j.query_graph(
-                type("GQ", (), {
-                    "node_labels": None,
-                    "relationship_types": None,
-                    "entity_names": [query_text],
-                    "entity_categories": None,
-                    "max_depth": 2,
-                    "min_confidence": 0.0,
-                    "limit": top_k,
-                })(),
+                type(
+                    "GQ",
+                    (),
+                    {
+                        "node_labels": None,
+                        "relationship_types": None,
+                        "entity_names": [query_text],
+                        "entity_categories": None,
+                        "max_depth": 2,
+                        "min_confidence": 0.0,
+                        "limit": top_k,
+                    },
+                )(),
             )
         except Exception as e:
             logger.warning("GraphRAG query failed for node %s: %s", node_id, e)
@@ -226,22 +241,28 @@ class KnowledgeGraphGraphRAGBridge:
         graphrag_results: list[dict[str, Any]] = []
         try:
             paths = await self._graphrag_neo4j.query_graph(
-                type("GQ", (), {
-                    "node_labels": None,
-                    "relationship_types": None,
-                    "entity_names": [query_text],
-                    "entity_categories": None,
-                    "max_depth": 2,
-                    "min_confidence": 0.0,
-                    "limit": top_k,
-                })(),
+                type(
+                    "GQ",
+                    (),
+                    {
+                        "node_labels": None,
+                        "relationship_types": None,
+                        "entity_names": [query_text],
+                        "entity_categories": None,
+                        "max_depth": 2,
+                        "min_confidence": 0.0,
+                        "limit": top_k,
+                    },
+                )(),
             )
             for path in paths or []:
-                graphrag_results.append({
-                    "length": path.length if hasattr(path, "length") else 0,
-                    "score": path.score if hasattr(path, "score") else 0,
-                    "node_count": len(path.nodes) if hasattr(path, "nodes") else 0,
-                })
+                graphrag_results.append(
+                    {
+                        "length": path.length if hasattr(path, "length") else 0,
+                        "score": path.score if hasattr(path, "score") else 0,
+                        "node_count": len(path.nodes) if hasattr(path, "nodes") else 0,
+                    }
+                )
         except Exception as e:
             logger.warning("GraphRAG search failed: %s", e)
 
@@ -311,16 +332,20 @@ class KnowledgeGraphGraphRAGBridge:
             if current_length + para_len > chunk_size and current_chunk:
                 chunk_text = "\n\n".join(current_chunk)
                 chunks.append(
-                    type("Chunk", (), {
-                        "id": str(uuid4()),
-                        "document_id": document_id,
-                        "text": chunk_text,
-                        "chunk_index": len(chunks),
-                        "embedding": [],
-                        "metadata": {"source": "knowledge_graph"},
-                        "page_number": None,
-                        "heading": title[:200] if len(chunks) == 0 else "",
-                    })(),
+                    type(
+                        "Chunk",
+                        (),
+                        {
+                            "id": str(uuid4()),
+                            "document_id": document_id,
+                            "text": chunk_text,
+                            "chunk_index": len(chunks),
+                            "embedding": [],
+                            "metadata": {"source": "knowledge_graph"},
+                            "page_number": None,
+                            "heading": title[:200] if len(chunks) == 0 else "",
+                        },
+                    )(),
                 )
                 overlap_text = current_chunk[-1] if current_chunk else ""
                 overlap_words = overlap_text.split()
@@ -339,16 +364,20 @@ class KnowledgeGraphGraphRAGBridge:
         if current_chunk:
             chunk_text = "\n\n".join(current_chunk)
             chunks.append(
-                type("Chunk", (), {
-                    "id": str(uuid4()),
-                    "document_id": document_id,
-                    "text": chunk_text,
-                    "chunk_index": len(chunks),
-                    "embedding": [],
-                    "metadata": {"source": "knowledge_graph"},
-                    "page_number": None,
-                    "heading": "",
-                })(),
+                type(
+                    "Chunk",
+                    (),
+                    {
+                        "id": str(uuid4()),
+                        "document_id": document_id,
+                        "text": chunk_text,
+                        "chunk_index": len(chunks),
+                        "embedding": [],
+                        "metadata": {"source": "knowledge_graph"},
+                        "page_number": None,
+                        "heading": "",
+                    },
+                )(),
             )
 
         return chunks
@@ -371,20 +400,24 @@ class KnowledgeGraphGraphRAGBridge:
         for key, (category, value) in entity_catalog.items():
             if value:
                 entities.append(
-                    type("Ent", (), {
-                        "id": str(uuid4()),
-                        "name": str(value),
-                        "category": category,
-                        "aliases": [],
-                        "description": f"Extracted from KG node {node.id} ({key})",
-                        "embedding": [],
-                        "metadata": {
-                            "kg_node_id": str(node.id),
-                            "kg_source": key,
+                    type(
+                        "Ent",
+                        (),
+                        {
+                            "id": str(uuid4()),
+                            "name": str(value),
+                            "category": category,
+                            "aliases": [],
+                            "description": f"Extracted from KG node {node.id} ({key})",
+                            "embedding": [],
+                            "metadata": {
+                                "kg_node_id": str(node.id),
+                                "kg_source": key,
+                            },
+                            "first_seen": _now(),
+                            "last_seen": _now(),
                         },
-                        "first_seen": _now(),
-                        "last_seen": _now(),
-                    })(),
+                    )(),
                 )
 
         return entities

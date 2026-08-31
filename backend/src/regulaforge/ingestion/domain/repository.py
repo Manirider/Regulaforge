@@ -15,7 +15,6 @@ from regulaforge.ingestion.domain.models import (
 
 
 class CrawlJobRepository(ABC):
-
     @abstractmethod
     async def save(self, job: CrawlJob) -> None: ...
 
@@ -33,17 +32,18 @@ class CrawlJobRepository(ABC):
 
     @abstractmethod
     async def get_last_run(
-        self, source_type: CrawlSourceType,
+        self,
+        source_type: CrawlSourceType,
     ) -> CrawlJob | None: ...
 
     @abstractmethod
     async def get_last_successful_run(
-        self, source_type: CrawlSourceType,
+        self,
+        source_type: CrawlSourceType,
     ) -> CrawlJob | None: ...
 
 
 class DocumentRepository(ABC):
-
     @abstractmethod
     async def save(self, doc: RegulatoryDocument) -> None: ...
 
@@ -52,7 +52,9 @@ class DocumentRepository(ABC):
 
     @abstractmethod
     async def get_by_external_id(
-        self, source_type: CrawlSourceType, external_id: str,
+        self,
+        source_type: CrawlSourceType,
+        external_id: str,
     ) -> RegulatoryDocument | None: ...
 
     @abstractmethod
@@ -74,7 +76,9 @@ class DocumentRepository(ABC):
 
     @abstractmethod
     async def get_latest_version(
-        self, source_type: CrawlSourceType, external_id: str,
+        self,
+        source_type: CrawlSourceType,
+        external_id: str,
     ) -> RegulatoryDocument | None: ...
 
     @abstractmethod
@@ -82,7 +86,6 @@ class DocumentRepository(ABC):
 
 
 class FingerprintRepository(ABC):
-
     @abstractmethod
     async def save(self, fp: DocumentFingerprint) -> None: ...
 
@@ -91,7 +94,9 @@ class FingerprintRepository(ABC):
 
     @abstractmethod
     async def find_similar(
-        self, content_hash: str, threshold: float = 0.95,
+        self,
+        content_hash: str,
+        threshold: float = 0.95,
     ) -> list[DocumentFingerprint]: ...
 
     @abstractmethod

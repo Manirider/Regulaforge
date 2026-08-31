@@ -8,7 +8,7 @@ evaluation, and latency benchmarking.
 from __future__ import annotations
 
 import asyncio
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -35,7 +35,7 @@ router = APIRouter(
 # Singleton engine — replace with proper DI in production
 # ---------------------------------------------------------------------------
 
-_engine: Optional[GraphRAGEngine] = None
+_engine: GraphRAGEngine | None = None
 _engine_lock: asyncio.Lock = asyncio.Lock()
 
 
@@ -63,14 +63,14 @@ async def _init_engine(
     async def _embed(text: str) -> list[float]:
         return await embedding_service.generate_query_embedding(text)
 
+    from regulaforge.knowledge_graph.application.graphrag.compressor import ContextCompressor
+    from regulaforge.knowledge_graph.application.graphrag.grounding import GroundingService
+    from regulaforge.knowledge_graph.application.graphrag.reranker import CrossEncoderReranker
     from regulaforge.knowledge_graph.application.graphrag.retrievers import (
         DenseRetriever,
         HybridRetriever,
         SparseRetriever,
     )
-    from regulaforge.knowledge_graph.application.graphrag.reranker import CrossEncoderReranker
-    from regulaforge.knowledge_graph.application.graphrag.compressor import ContextCompressor
-    from regulaforge.knowledge_graph.application.graphrag.grounding import GroundingService
 
     dense = DenseRetriever(vector_store=vector_store, embedding_fn=_embed)
     sparse = SparseRetriever()
@@ -126,8 +126,12 @@ class GraphRAGQueryRequest(BaseModel):
     fusion_strategy: str = Field(default="rrf", description="rrf or weighted")
     include_citations: bool = Field(default=True, description="Include source citations")
     compression_mode: str = Field(default="extractive", description="extractive or abstractive")
-    max_context_tokens: int = Field(default=4096, ge=512, le=16384, description="Max context length")
-    filter_conditions: Optional[dict[str, Any]] = Field(default=None, description="Qdrant payload filters")
+    max_context_tokens: int = Field(
+        default=4096, ge=512, le=16384, description="Max context length"
+    )
+    filter_conditions: dict[str, Any] | None = Field(
+        default=None, description="Qdrant payload filters"
+    )
 
 
 class GraphRAGRetrieveRequest(BaseModel):
@@ -135,7 +139,7 @@ class GraphRAGRetrieveRequest(BaseModel):
 
     query: str = Field(..., min_length=1, max_length=2000)
     top_k: int = Field(default=20, ge=1, le=100)
-    filter_conditions: Optional[dict[str, Any]] = Field(default=None)
+    filter_conditions: dict[str, Any] | None = Field(default=None)
 
 
 class GraphRAGEvaluateRequest(BaseModel):
@@ -163,7 +167,9 @@ async def initialize_engine(
     vector_host: str = Query(default="localhost", description="Qdrant host"),
     vector_port: int = Query(default=6333, description="Qdrant HTTP port"),
     collection: str = Query(default="knowledge_graph", description="Qdrant collection"),
-    cross_encoder: str = Query(default="cross-encoder/ms-marco-MiniLM-L-6-v2", description="Cross-encoder model"),
+    cross_encoder: str = Query(
+        default="cross-encoder/ms-marco-MiniLM-L-6-v2", description="Cross-encoder model"
+    ),
 ) -> dict[str, Any]:
     """Initialize the GraphRAG engine with Qdrant and cross-encoder."""
     global _engine
@@ -416,23 +422,29 @@ async def bridge_preview_export(
     """Preview a KG regulation as GraphRAG document data (no Neo4j write)."""
     adapter: Any = None
     try:
+        from regulaforge.knowledge_graph.application.graph_query_service import GraphQueryService
+        from regulaforge.knowledge_graph.application.graph_service import KnowledgeGraphService
         from regulaforge.knowledge_graph.application.knowledge_graph_graphrag_bridge import (
             KnowledgeGraphGraphRAGBridge,
         )
+        from regulaforge.knowledge_graph.infrastructure.graph_embeddings import (
+            GraphEmbeddingService,
+        )
         from regulaforge.knowledge_graph.infrastructure.neo4j_adapter import Neo4jAdapter
-        from regulaforge.knowledge_graph.application.graph_service import KnowledgeGraphService
-        from regulaforge.knowledge_graph.application.graph_query_service import GraphQueryService
-        from regulaforge.knowledge_graph.infrastructure.graph_embeddings import GraphEmbeddingService
 
         adapter = Neo4jAdapter()
         await adapter.connect()
         embedding = GraphEmbeddingService()
         kg_service = KnowledgeGraphService(
-            node_repo=adapter, rel_repo=adapter, query_repo=adapter,
+            node_repo=adapter,
+            rel_repo=adapter,
+            query_repo=adapter,
             embedding_service=embedding,
         )
         kg_query = GraphQueryService(
-            node_repo=adapter, rel_repo=adapter, query_repo=adapter,
+            node_repo=adapter,
+            rel_repo=adapter,
+            query_repo=adapter,
             embedding_service=embedding,
         )
 
@@ -443,26 +455,36 @@ async def bridge_preview_export(
                 self.operations: list[dict[str, Any]] = []
 
             async def create_document_node(self, doc: Any) -> None:
-                self.operations.append({"op": "create_document", "doc_id": doc.id, "title": doc.title})
+                self.operations.append(
+                    {"op": "create_document", "doc_id": doc.id, "title": doc.title}
+                )
 
             async def create_chunk_node(self, chunk: Any) -> None:
                 self.operations.append({"op": "create_chunk", "chunk_id": chunk.id})
 
             async def link_chunk_to_document(self, chunk_id: str, doc_id: str) -> None:
-                self.operations.append({"op": "link_chunk_to_doc", "chunk_id": chunk_id, "doc_id": doc_id})
+                self.operations.append(
+                    {"op": "link_chunk_to_doc", "chunk_id": chunk_id, "doc_id": doc_id}
+                )
 
             async def create_entity_node(self, entity: dict[str, Any]) -> None:
                 self.operations.append({"op": "create_entity", "entity_id": entity.get("id")})
 
-            async def link_entity_to_chunk(self, entity_id: str, chunk_id: str, confidence: float = 0.8) -> None:
-                self.operations.append({"op": "link_entity_to_chunk", "entity_id": entity_id, "chunk_id": chunk_id})
+            async def link_entity_to_chunk(
+                self, entity_id: str, chunk_id: str, confidence: float = 0.8
+            ) -> None:
+                self.operations.append(
+                    {"op": "link_entity_to_chunk", "entity_id": entity_id, "chunk_id": chunk_id}
+                )
 
             async def query_graph(self, query: Any) -> list[Any]:
                 return []
 
         noop = _NoopGraphRAGClient()
         bridge = KnowledgeGraphGraphRAGBridge(
-            kg_service=kg_service, kg_query_service=kg_query, graphrag_neo4j=noop,
+            kg_service=kg_service,
+            kg_query_service=kg_query,
+            graphrag_neo4j=noop,
         )
 
         result = await bridge.export_regulation_as_document(UUID(regulation_id))

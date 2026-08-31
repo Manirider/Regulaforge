@@ -5,8 +5,7 @@ services (knowledge graph, risk engine, agents, assessments, regulations).
 All data is cached with configurable TTLs for performance.
 """
 
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 from sqlalchemy import func as sa_func
 from sqlalchemy import select
@@ -36,7 +35,7 @@ class MetricService:
 
     def __init__(
         self,
-        dashboard_cache: Optional[DashboardCache] = None,
+        dashboard_cache: DashboardCache | None = None,
     ) -> None:
         self._cache = dashboard_cache or DashboardCache()
 
@@ -125,9 +124,7 @@ class MetricService:
                 ),
             }
 
-        return await self._cache.get_cached_or_compute(
-            cache_key, _compute, ttl=300
-        )
+        return await self._cache.get_cached_or_compute(cache_key, _compute, ttl=300)
 
     async def get_risk_overview(self, tenant_id: str) -> dict[str, MetricCard]:
         cache_key = f"risk_overview:{tenant_id}"
@@ -185,9 +182,7 @@ class MetricService:
                 ),
             }
 
-        return await self._cache.get_cached_or_compute(
-            cache_key, _compute, ttl=180
-        )
+        return await self._cache.get_cached_or_compute(cache_key, _compute, ttl=180)
 
     async def get_agent_metrics(self) -> dict[str, MetricCard]:
         cache_key = "agent_metrics:global"
@@ -244,9 +239,7 @@ class MetricService:
                 ),
             }
 
-        return await self._cache.get_cached_or_compute(
-            cache_key, _compute, ttl=120
-        )
+        return await self._cache.get_cached_or_compute(cache_key, _compute, ttl=120)
 
     async def get_regulatory_coverage(self, tenant_id: str) -> dict[str, MetricCard]:
         cache_key = f"regulatory_coverage:{tenant_id}"
@@ -254,7 +247,9 @@ class MetricService:
         async def _compute() -> dict[str, MetricCard]:
             logger.info("Computing regulatory coverage for tenant %s", tenant_id)
             async with get_session() as session:
-                total_regs, jurisdictions, categories = await self._count_regulation_coverage(session)
+                total_regs, jurisdictions, categories = await self._count_regulation_coverage(
+                    session
+                )
 
             return {
                 "regulations_by_jurisdiction": MetricCard(
@@ -303,30 +298,34 @@ class MetricService:
                 ),
             }
 
-        return await self._cache.get_cached_or_compute(
-            cache_key, _compute, ttl=600
-        )
+        return await self._cache.get_cached_or_compute(cache_key, _compute, ttl=600)
 
     # ------------------------------------------------------------------
     # Internal query helpers
     # ------------------------------------------------------------------
 
     async def _count_entities(
-        self, session: AsyncSession, _tenant_id: str,
+        self,
+        session: AsyncSession,
+        _tenant_id: str,
     ) -> int:
         stmt = select(sa_func.count()).select_from(EntityModel)
         result = await session.execute(stmt)
         return result.scalar() or 0
 
     async def _count_assessed_entities(
-        self, session: AsyncSession, _tenant_id: str,
+        self,
+        session: AsyncSession,
+        _tenant_id: str,
     ) -> int:
         stmt = select(sa_func.count(sa_func.distinct(ComplianceAssessmentModel.entity_id)))
         result = await session.execute(stmt)
         return result.scalar() or 0
 
     async def _count_findings_by_severity(
-        self, session: AsyncSession, _tenant_id: str,
+        self,
+        session: AsyncSession,
+        _tenant_id: str,
     ) -> dict[str, int]:
         stmt = select(
             ComplianceFindingModel.risk_level,
@@ -336,12 +335,18 @@ class MetricService:
         return dict(result)
 
     async def _count_overdue_assessments(
-        self, session: AsyncSession, _tenant_id: str,
+        self,
+        session: AsyncSession,
+        _tenant_id: str,
     ) -> int:
-        now = datetime.now(timezone.utc)
-        stmt = select(sa_func.count()).select_from(ComplianceAssessmentModel).where(
-            ComplianceAssessmentModel.due_date < now,
-            ComplianceAssessmentModel.status.in_(["in_progress", "draft"]),
+        now = datetime.now(UTC)
+        stmt = (
+            select(sa_func.count())
+            .select_from(ComplianceAssessmentModel)
+            .where(
+                ComplianceAssessmentModel.due_date < now,
+                ComplianceAssessmentModel.status.in_(["in_progress", "draft"]),
+            )
         )
         result = await session.execute(stmt)
         return result.scalar() or 0
@@ -352,7 +357,9 @@ class MetricService:
         return result.scalar() or 0
 
     async def _count_high_risk_entities(
-        self, session: AsyncSession, _tenant_id: str,
+        self,
+        session: AsyncSession,
+        _tenant_id: str,
     ) -> int:
         entity_subq = select(EntityModel.id).subquery()
         stmt = select(sa_func.count(sa_func.distinct(ComplianceAssessmentModel.entity_id))).where(
@@ -363,12 +370,19 @@ class MetricService:
         return result.scalar() or 0
 
     async def _count_active_alerts(
-        self, session: AsyncSession, _tenant_id: str,
+        self,
+        session: AsyncSession,
+        _tenant_id: str,
     ) -> int:
         try:
             from regulaforge.risk_engine.infrastructure.models import RiskAlertModel
-            stmt = select(sa_func.count()).select_from(RiskAlertModel).where(
-                RiskAlertModel.active.is_(True),
+
+            stmt = (
+                select(sa_func.count())
+                .select_from(RiskAlertModel)
+                .where(
+                    RiskAlertModel.active.is_(True),
+                )
             )
             result = await session.execute(stmt)
             return result.scalar() or 0
@@ -376,15 +390,25 @@ class MetricService:
             return 0
 
     async def _count_agent_tasks(
-        self, session: AsyncSession,
+        self,
+        session: AsyncSession,
     ) -> tuple:
         try:
             from regulaforge.agents.infrastructure.models import AgentTaskModel
-            completed = select(sa_func.count()).select_from(AgentTaskModel).where(
-                AgentTaskModel.status == "completed",
+
+            completed = (
+                select(sa_func.count())
+                .select_from(AgentTaskModel)
+                .where(
+                    AgentTaskModel.status == "completed",
+                )
             )
-            pending = select(sa_func.count()).select_from(AgentTaskModel).where(
-                AgentTaskModel.status.in_(["pending", "in_progress"]),
+            pending = (
+                select(sa_func.count())
+                .select_from(AgentTaskModel)
+                .where(
+                    AgentTaskModel.status.in_(["pending", "in_progress"]),
+                )
             )
             return (
                 (await session.execute(completed)).scalar() or 0,
@@ -394,7 +418,8 @@ class MetricService:
             return 0, 0
 
     async def _count_regulation_coverage(
-        self, session: AsyncSession,
+        self,
+        session: AsyncSession,
     ) -> tuple:
         jurisdictions = select(sa_func.count(sa_func.distinct(RegulationModel.jurisdiction)))
         categories = select(sa_func.count(sa_func.distinct(RegulationModel.category)))

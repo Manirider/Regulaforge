@@ -6,7 +6,7 @@ through verification, search, and deletion.
 
 import hashlib
 import os
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from regulaforge.application.use_cases.base import UseCase
@@ -34,9 +34,9 @@ class UploadDocumentUseCase(UseCase):
         artifact_type: ArtifactType,
         tenant_id: UUID,
         uploaded_by: UUID,
-        description: Optional[str] = None,
-        tags: Optional[list[str]] = None,
-        metadata: Optional[dict[str, Any]] = None,
+        description: str | None = None,
+        tags: list[str] | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> Document:
         """Upload a new document.
 
@@ -64,7 +64,10 @@ class UploadDocumentUseCase(UseCase):
         """
         self.logger.info(
             "Uploading document: title=%s file=%s type=%s tenant=%s",
-            title, file_name, artifact_type.value, tenant_id,
+            title,
+            file_name,
+            artifact_type.value,
+            tenant_id,
         )
 
         # Validate file extension
@@ -91,7 +94,8 @@ class UploadDocumentUseCase(UseCase):
         if existing:
             self.logger.warning(
                 "Duplicate document detected: checksum=%s existing=%s",
-                checksum, existing.id,
+                checksum,
+                existing.id,
             )
 
         document = Document(
@@ -110,12 +114,14 @@ class UploadDocumentUseCase(UseCase):
         )
 
         saved = await self._document_repo.save(document)
-        await self._publish_event(DocumentUploaded(
-            document_id=saved.id,
-            file_name=saved.file_name,
-            artifact_type=saved.artifact_type.value,
-            tenant_id=saved.tenant_id,
-        ))
+        await self._publish_event(
+            DocumentUploaded(
+                document_id=saved.id,
+                file_name=saved.file_name,
+                artifact_type=saved.artifact_type.value,
+                tenant_id=saved.tenant_id,
+            )
+        )
         self.logger.info("Document uploaded: id=%s file=%s", saved.id, file_name)
         return saved
 
@@ -176,11 +182,13 @@ class VerifyDocumentUseCase(UseCase):
         document.verify(verified_by)
         saved = await self._document_repo.save(document)
 
-        await self._publish_event(DocumentVerified(
-            document_id=saved.id,
-            file_name=saved.file_name,
-            verified_by=verified_by,
-        ))
+        await self._publish_event(
+            DocumentVerified(
+                document_id=saved.id,
+                file_name=saved.file_name,
+                verified_by=verified_by,
+            )
+        )
 
         self.logger.info("Document verified: id=%s", document_id)
         return saved
@@ -195,8 +203,8 @@ class SearchDocumentsUseCase(UseCase):
 
     async def execute(
         self,
-        filters: Optional[dict[str, Any]] = None,
-        sort_by: Optional[str] = None,
+        filters: dict[str, Any] | None = None,
+        sort_by: str | None = None,
         sort_order: str = "asc",
         page: int = 1,
         page_size: int = 20,
@@ -217,9 +225,7 @@ class DeleteDocumentUseCase(UseCase):
         super().__init__(**kwargs)
         self._document_repo = document_repo
 
-    async def execute(
-        self, document_id: UUID, hard_delete: bool = False
-    ) -> None:
+    async def execute(self, document_id: UUID, hard_delete: bool = False) -> None:
         """Delete a document.
 
         Args:
@@ -231,7 +237,9 @@ class DeleteDocumentUseCase(UseCase):
             EntityNotFoundError: If document not found.
         """
         self.logger.info(
-            "Deleting document: id=%s hard=%s", document_id, hard_delete,
+            "Deleting document: id=%s hard=%s",
+            document_id,
+            hard_delete,
         )
 
         document = await self._document_repo.get_by_id(document_id)
@@ -251,9 +259,11 @@ class DeleteDocumentUseCase(UseCase):
 
         await self._document_repo.delete(document_id)
 
-        await self._publish_event(DocumentDeleted(
-            document_id=document_id,
-            file_name=file_name,
-        ))
+        await self._publish_event(
+            DocumentDeleted(
+                document_id=document_id,
+                file_name=file_name,
+            )
+        )
 
         self.logger.info("Document deleted: id=%s hard=%s", document_id, hard_delete)

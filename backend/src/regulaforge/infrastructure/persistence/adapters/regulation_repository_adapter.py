@@ -1,6 +1,6 @@
 """SQLAlchemy-based regulation repository implementation."""
 
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Select, func, or_, select
@@ -36,7 +36,8 @@ class SqlAlchemyRegulationRepository(RegulationRepository):
         """Persist a regulation."""
         try:
             existing = await self._session.get(
-                RegulationModel, entity.id,
+                RegulationModel,
+                entity.id,
                 options=[selectinload(RegulationModel.requirements)],
             )
             if existing:
@@ -51,11 +52,12 @@ class SqlAlchemyRegulationRepository(RegulationRepository):
             logger.error("Failed to save regulation %s: %s", entity.id, e)
             raise RepositoryError(f"Failed to save regulation: {e}", e)
 
-    async def get_by_id(self, entity_id: UUID) -> Optional[Regulation]:
+    async def get_by_id(self, entity_id: UUID) -> Regulation | None:
         """Retrieve a regulation by ID."""
         try:
             model = await self._session.get(
-                RegulationModel, entity_id,
+                RegulationModel,
+                entity_id,
                 options=[selectinload(RegulationModel.requirements)],
             )
             return self._to_domain(model) if model else None
@@ -86,8 +88,8 @@ class SqlAlchemyRegulationRepository(RegulationRepository):
 
     async def search(
         self,
-        filters: Optional[dict[str, Any]] = None,
-        sort_by: Optional[str] = None,
+        filters: dict[str, Any] | None = None,
+        sort_by: str | None = None,
         sort_order: str = "asc",
         page: int = 1,
         page_size: int = 20,
@@ -122,7 +124,7 @@ class SqlAlchemyRegulationRepository(RegulationRepository):
 
         return domains, total
 
-    async def count(self, filters: Optional[dict[str, Any]] = None) -> int:
+    async def count(self, filters: dict[str, Any] | None = None) -> int:
         """Count regulations matching filters."""
         query = select(func.count(RegulationModel.id))
         if filters:
@@ -130,7 +132,7 @@ class SqlAlchemyRegulationRepository(RegulationRepository):
         result = await self._session.execute(query)
         return result.scalar() or 0
 
-    async def get_by_code(self, code: str) -> Optional[Regulation]:
+    async def get_by_code(self, code: str) -> Regulation | None:
         """Find regulation by unique code."""
         result = await self._session.execute(
             select(RegulationModel)
@@ -154,18 +156,14 @@ class SqlAlchemyRegulationRepository(RegulationRepository):
         self, jurisdiction: str, page: int = 1, page_size: int = 20
     ) -> tuple[list[Regulation], int]:
         """Get regulations by jurisdiction."""
-        query = select(RegulationModel).where(
-            RegulationModel.jurisdiction == jurisdiction
-        )
+        query = select(RegulationModel).where(RegulationModel.jurisdiction == jurisdiction)
         return await self._paginate(query, page, page_size)
 
     async def get_all_active(
         self, page: int = 1, page_size: int = 20
     ) -> tuple[list[Regulation], int]:
         """Get all active regulations."""
-        query = select(RegulationModel).where(
-            RegulationModel.status == "active"
-        )
+        query = select(RegulationModel).where(RegulationModel.status == "active")
         return await self._paginate(query, page, page_size)
 
     async def search_by_text(
@@ -194,7 +192,15 @@ class SqlAlchemyRegulationRepository(RegulationRepository):
             .order_by(RegulationModel.created_at)
         )
         models = results.scalars().all()
-        return [{"id": str(m.id), "version": m.version_str, "status": m.status, "created_at": m.created_at.isoformat()} for m in models]  # noqa: E501
+        return [
+            {
+                "id": str(m.id),
+                "version": m.version_str,
+                "status": m.status,
+                "created_at": m.created_at.isoformat(),
+            }
+            for m in models
+        ]
 
     async def bulk_save(self, regulations: list[Regulation]) -> list[Regulation]:
         """Bulk persist regulations."""
@@ -232,7 +238,11 @@ class SqlAlchemyRegulationRepository(RegulationRepository):
         for field, value in filters.items():
             column = filter_map.get(field)
             if column is not None and value is not None:
-                query = query.where(column.in_(value)) if isinstance(value, list) else query.where(column == value)
+                query = (
+                    query.where(column.in_(value))
+                    if isinstance(value, list)
+                    else query.where(column == value)
+                )
         return query
 
     def _to_model(self, entity: Regulation) -> RegulationModel:
@@ -242,11 +252,15 @@ class SqlAlchemyRegulationRepository(RegulationRepository):
             title=entity.title,
             code=entity.code,
             description=entity.description,
-            category=entity.category.value if hasattr(entity.category, 'value') else entity.category,
-            jurisdiction=entity.jurisdiction.value if hasattr(entity.jurisdiction, 'value') else entity.jurisdiction,
+            category=entity.category.value
+            if hasattr(entity.category, "value")
+            else entity.category,
+            jurisdiction=entity.jurisdiction.value
+            if hasattr(entity.jurisdiction, "value")
+            else entity.jurisdiction,
             issuing_body=entity.issuing_body,
             effective_date=entity.effective_date,
-            status=entity.status.value if hasattr(entity.status, 'value') else entity.status,
+            status=entity.status.value if hasattr(entity.status, "value") else entity.status,
             version_str=entity.version_str,
             tags=entity.tags,
             parent_regulation_id=entity.parent_regulation_id,
@@ -278,11 +292,17 @@ class SqlAlchemyRegulationRepository(RegulationRepository):
         model.title = entity.title
         model.code = entity.code
         model.description = entity.description
-        model.category = entity.category.value if hasattr(entity.category, 'value') else entity.category
-        model.jurisdiction = entity.jurisdiction.value if hasattr(entity.jurisdiction, 'value') else entity.jurisdiction
+        model.category = (
+            entity.category.value if hasattr(entity.category, "value") else entity.category
+        )
+        model.jurisdiction = (
+            entity.jurisdiction.value
+            if hasattr(entity.jurisdiction, "value")
+            else entity.jurisdiction
+        )
         model.issuing_body = entity.issuing_body
         model.effective_date = entity.effective_date
-        model.status = entity.status.value if hasattr(entity.status, 'value') else entity.status
+        model.status = entity.status.value if hasattr(entity.status, "value") else entity.status
         model.version_str = entity.version_str
         model.tags = entity.tags
         model.parent_regulation_id = entity.parent_regulation_id
@@ -292,24 +312,30 @@ class SqlAlchemyRegulationRepository(RegulationRepository):
         # Delete existing requirements and recreate
         model.requirements.clear()
         for idx, r in enumerate(entity.requirements):
-            model.requirements.append(RegulationRequirementModel(
-                id=uuid4(),
-                regulation_id=entity.id,
-                code=r.code,
-                title=r.title,
-                description=r.description,
-                parent_requirement_id=None,
-                is_mandatory=r.is_mandatory,
-                risk_weight=r.risk_weight,
-                guidance=r.guidance,
-                references=r.references,
-                order_index=idx,
-            ))
+            model.requirements.append(
+                RegulationRequirementModel(
+                    id=uuid4(),
+                    regulation_id=entity.id,
+                    code=r.code,
+                    title=r.title,
+                    description=r.description,
+                    parent_requirement_id=None,
+                    is_mandatory=r.is_mandatory,
+                    risk_weight=r.risk_weight,
+                    guidance=r.guidance,
+                    references=r.references,
+                    order_index=idx,
+                )
+            )
 
     def _to_domain(self, model: RegulationModel) -> Regulation:
         """Convert ORM model to domain entity."""
         # Import enums from constants
-        from regulaforge.config.constants import RegulationCategory, RegulationJurisdiction, RegulationStatus
+        from regulaforge.config.constants import (
+            RegulationCategory,
+            RegulationJurisdiction,
+            RegulationStatus,
+        )
 
         # Parse category and jurisdiction
         category = self._parse_enum(model.category, RegulationCategory)
@@ -338,18 +364,20 @@ class SqlAlchemyRegulationRepository(RegulationRepository):
         )
 
         # Add requirements
-        if hasattr(model, 'requirements') and model.requirements:
+        if hasattr(model, "requirements") and model.requirements:
             for req_model in model.requirements:
-                regulation.add_requirement(RegulationRequirement(
-                    code=req_model.code,
-                    title=req_model.title,
-                    description=req_model.description,
-                    parent_requirement_code=None,
-                    is_mandatory=req_model.is_mandatory,
-                    risk_weight=req_model.risk_weight,
-                    guidance=req_model.guidance,
-                    references=req_model.references,
-                ))
+                regulation.add_requirement(
+                    RegulationRequirement(
+                        code=req_model.code,
+                        title=req_model.title,
+                        description=req_model.description,
+                        parent_requirement_code=None,
+                        is_mandatory=req_model.is_mandatory,
+                        risk_weight=req_model.risk_weight,
+                        guidance=req_model.guidance,
+                        references=req_model.references,
+                    )
+                )
 
         return regulation
 

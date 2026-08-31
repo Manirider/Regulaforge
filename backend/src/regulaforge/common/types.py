@@ -2,29 +2,23 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator, Sequence
 from enum import Enum
 from typing import (
     Any,
-    AsyncIterator,
-    Callable,
-    Dict,
-    List,
-    Optional,
     Protocol,
-    Sequence,
     TypeVar,
     Union,
 )
 from uuid import UUID
-
 
 T = TypeVar("T")
 T_co = TypeVar("T_co", covariant=True)
 
 
 JSONPrimitive = Union[str, int, float, bool, None]
-JSONArray = List["JSONSerializable"]
-JSONObject = Dict[str, "JSONSerializable"]
+JSONArray = list["JSONSerializable"]
+JSONObject = dict[str, "JSONSerializable"]
 JSONSerializable = Union[JSONPrimitive, JSONArray, JSONObject]
 """Type alias for JSON-serializable values."""
 
@@ -43,7 +37,7 @@ class PaginatedResult(Sequence[T]):
 
     def __init__(
         self,
-        items: List[T],
+        items: list[T],
         total: int,
         page: int = 1,
         size: int = 20,
@@ -54,7 +48,7 @@ class PaginatedResult(Sequence[T]):
         self.size = size
 
     @property
-    def items(self) -> List[T]:
+    def items(self) -> list[T]:
         return self._items
 
     @property
@@ -85,39 +79,30 @@ class PaginatedResult(Sequence[T]):
         )
 
 
-class EntityDict(Dict[str, Any]):
+class EntityDict(dict[str, Any]):
     """A dictionary representation of a domain entity."""
-
-    pass
 
 
 class LoggerProtocol(Protocol):
     """Protocol for logger-compatible objects."""
 
-    def debug(self, msg: str, *args: Any, **kwargs: Any) -> None:
-        ...
+    def debug(self, msg: str, *args: Any, **kwargs: Any) -> None: ...
 
-    def info(self, msg: str, *args: Any, **kwargs: Any) -> None:
-        ...
+    def info(self, msg: str, *args: Any, **kwargs: Any) -> None: ...
 
-    def warning(self, msg: str, *args: Any, **kwargs: Any) -> None:
-        ...
+    def warning(self, msg: str, *args: Any, **kwargs: Any) -> None: ...
 
-    def error(self, msg: str, *args: Any, **kwargs: Any) -> None:
-        ...
+    def error(self, msg: str, *args: Any, **kwargs: Any) -> None: ...
 
-    def critical(self, msg: str, *args: Any, **kwargs: Any) -> None:
-        ...
+    def critical(self, msg: str, *args: Any, **kwargs: Any) -> None: ...
 
-    def exception(self, msg: str, *args: Any, **kwargs: Any) -> None:
-        ...
+    def exception(self, msg: str, *args: Any, **kwargs: Any) -> None: ...
 
 
 class AsyncRepository(Protocol[T_co]):
     """Protocol for async repositories."""
 
-    async def get(self, id: ID) -> Optional[T_co]:
-        ...
+    async def get(self, id: ID) -> T_co | None: ...
 
     async def list(
         self,
@@ -125,60 +110,51 @@ class AsyncRepository(Protocol[T_co]):
         skip: int = 0,
         limit: int = 20,
         **filters: Any,
-    ) -> PaginatedResult[T_co]:
-        ...
+    ) -> PaginatedResult[T_co]: ...
 
-    async def create(self, entity: T_co) -> T_co:
-        ...
+    async def create(self, entity: T_co) -> T_co: ...
 
-    async def update(self, id: ID, data: EntityDict) -> T_co:
-        ...
+    async def update(self, id: ID, data: EntityDict) -> T_co: ...
 
-    async def delete(self, id: ID) -> None:
-        ...
+    async def delete(self, id: ID) -> None: ...
 
 
 class AsyncUnitOfWork(Protocol):
     """Protocol for unit of work pattern."""
 
-    async def __aenter__(self) -> AsyncUnitOfWork:
-        ...
+    async def __aenter__(self) -> AsyncUnitOfWork: ...
 
     async def __aexit__(
         self,
         exc_type: type,
         exc_val: Exception,
         exc_tb: object,
-    ) -> None:
-        ...
+    ) -> None: ...
 
-    async def commit(self) -> None:
-        ...
+    async def commit(self) -> None: ...
 
-    async def rollback(self) -> None:
-        ...
+    async def rollback(self) -> None: ...
 
 
 class AsyncIterableProtocol(Protocol[T_co]):
     """Protocol for async iterables."""
 
-    def __aiter__(self) -> AsyncIterator[T_co]:
-        ...
+    def __aiter__(self) -> AsyncIterator[T_co]: ...
 
 
 __all__ = [
-    "T",
-    "T_co",
-    "JSONPrimitive",
-    "JSONArray",
-    "JSONObject",
-    "JSONSerializable",
     "ID",
-    "SortOrder",
-    "PaginatedResult",
-    "EntityDict",
-    "LoggerProtocol",
+    "AsyncIterableProtocol",
     "AsyncRepository",
     "AsyncUnitOfWork",
-    "AsyncIterableProtocol",
+    "EntityDict",
+    "JSONArray",
+    "JSONObject",
+    "JSONPrimitive",
+    "JSONSerializable",
+    "LoggerProtocol",
+    "PaginatedResult",
+    "SortOrder",
+    "T",
+    "T_co",
 ]

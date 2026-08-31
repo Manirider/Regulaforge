@@ -6,8 +6,8 @@ following the same patterns as the audit infrastructure repository.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Select, and_, func, select
@@ -65,14 +65,16 @@ class SqlAlchemyRiskScoreRepository:
             await self._session.flush()
             logger.debug(
                 "Risk score saved: entity=%s score=%.2f level=%s",
-                risk_score.entity_id, risk_score.overall_score, risk_score.risk_level.value,
+                risk_score.entity_id,
+                risk_score.overall_score,
+                risk_score.risk_level.value,
             )
             return risk_score
         except Exception as exc:
             logger.error("Failed to save risk score: %s", exc, exc_info=True)
             raise RuntimeError(f"Failed to save risk score: {exc}") from exc
 
-    async def get_by_id(self, score_id: UUID) -> Optional[RiskScore]:
+    async def get_by_id(self, score_id: UUID) -> RiskScore | None:
         """Retrieve a risk score by its UUID.
 
         Args:
@@ -117,14 +119,16 @@ class SqlAlchemyRiskScoreRepository:
         except Exception as exc:
             logger.error(
                 "Failed to get risk scores for entity %s: %s",
-                entity_id, exc, exc_info=True,
+                entity_id,
+                exc,
+                exc_info=True,
             )
             raise RuntimeError(f"Failed to get entity risk scores: {exc}") from exc
 
     async def get_recent(
         self,
         entity_id: UUID,
-        since: Optional[datetime] = None,
+        since: datetime | None = None,
     ) -> list[RiskScore]:
         """Get risk scores since a given date for an entity.
 
@@ -136,7 +140,7 @@ class SqlAlchemyRiskScoreRepository:
             List of RiskScore objects.
         """
         if since is None:
-            since = datetime.now(timezone.utc) - __import__("datetime").timedelta(days=30)
+            since = datetime.now(UTC) - __import__("datetime").timedelta(days=30)
         try:
             query = (
                 select(RiskScoreModel)
@@ -154,7 +158,9 @@ class SqlAlchemyRiskScoreRepository:
         except Exception as exc:
             logger.error(
                 "Failed to get recent scores for entity %s: %s",
-                entity_id, exc, exc_info=True,
+                entity_id,
+                exc,
+                exc_info=True,
             )
             raise RuntimeError(f"Failed to get recent scores: {exc}") from exc
 
@@ -172,7 +178,7 @@ class SqlAlchemyRiskScoreRepository:
         Returns:
             List of dicts with date, score, and level keys.
         """
-        since = datetime.now(timezone.utc) - __import__("datetime").timedelta(days=days)
+        since = datetime.now(UTC) - __import__("datetime").timedelta(days=days)
         try:
             query = (
                 select(
@@ -201,13 +207,15 @@ class SqlAlchemyRiskScoreRepository:
         except Exception as exc:
             logger.error(
                 "Failed to get trend data for entity %s: %s",
-                entity_id, exc, exc_info=True,
+                entity_id,
+                exc,
+                exc_info=True,
             )
             raise RuntimeError(f"Failed to get trend data: {exc}") from exc
 
     async def search(
         self,
-        filters: Optional[dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
         page: int = 1,
         page_size: int = 20,
     ) -> tuple[list[RiskScore], int]:
@@ -228,9 +236,11 @@ class SqlAlchemyRiskScoreRepository:
             total_count = total_result.scalar_one()
 
             offset = (page - 1) * page_size
-            paginated_query = query.order_by(
-                RiskScoreModel.prediction_date.desc()
-            ).offset(offset).limit(page_size)
+            paginated_query = (
+                query.order_by(RiskScoreModel.prediction_date.desc())
+                .offset(offset)
+                .limit(page_size)
+            )
             result = await self._session.execute(paginated_query)
             models = result.scalars().all()
 
@@ -268,7 +278,11 @@ class SqlAlchemyRiskScoreRepository:
         model_version = filters.get("model_version")
         if model_version is not None:
             conditions.append(RiskScoreModel.model_version == model_version)
-        return select(RiskScoreModel).where(and_(*conditions)) if conditions else select(RiskScoreModel)
+        return (
+            select(RiskScoreModel).where(and_(*conditions))
+            if conditions
+            else select(RiskScoreModel)
+        )
 
     @staticmethod
     def _model_to_domain(model: RiskScoreModel) -> RiskScore:
@@ -321,14 +335,16 @@ class SqlAlchemyRiskAlertRepository:
             await self._session.flush()
             logger.debug(
                 "Alert saved: entity=%s type=%s severity=%s",
-                alert.entity_id, alert.alert_type, alert.severity.value,
+                alert.entity_id,
+                alert.alert_type,
+                alert.severity.value,
             )
             return alert
         except Exception as exc:
             logger.error("Failed to save alert: %s", exc, exc_info=True)
             raise RuntimeError(f"Failed to save alert: {exc}") from exc
 
-    async def get_by_id(self, alert_id: UUID) -> Optional[RiskAlert]:
+    async def get_by_id(self, alert_id: UUID) -> RiskAlert | None:
         """Retrieve an alert by its UUID."""
         try:
             query = select(RiskAlertModel).where(RiskAlertModel.id == alert_id)
@@ -358,7 +374,9 @@ class SqlAlchemyRiskAlertRepository:
         except Exception as exc:
             logger.error(
                 "Failed to get alerts for entity %s: %s",
-                entity_id, exc, exc_info=True,
+                entity_id,
+                exc,
+                exc_info=True,
             )
             raise RuntimeError(f"Failed to get entity alerts: {exc}") from exc
 
@@ -385,13 +403,15 @@ class SqlAlchemyRiskAlertRepository:
         except Exception as exc:
             logger.error(
                 "Failed to get alert history for %s: %s",
-                entity_id, exc, exc_info=True,
+                entity_id,
+                exc,
+                exc_info=True,
             )
             raise RuntimeError(f"Failed to get alert history: {exc}") from exc
 
     async def get_active(
         self,
-        entity_id: Optional[UUID] = None,
+        entity_id: UUID | None = None,
     ) -> list[RiskAlert]:
         """Get all active (unresolved) alerts, optionally filtered by entity."""
         try:
@@ -412,7 +432,7 @@ class SqlAlchemyRiskAlertRepository:
 
     async def search(
         self,
-        filters: Optional[dict[str, Any]] = None,
+        filters: dict[str, Any] | None = None,
         page: int = 1,
         page_size: int = 20,
     ) -> tuple[list[RiskAlert], int]:
@@ -424,9 +444,9 @@ class SqlAlchemyRiskAlertRepository:
             total_count = total_result.scalar_one()
 
             offset = (page - 1) * page_size
-            paginated_query = query.order_by(
-                RiskAlertModel.triggered_at.desc()
-            ).offset(offset).limit(page_size)
+            paginated_query = (
+                query.order_by(RiskAlertModel.triggered_at.desc()).offset(offset).limit(page_size)
+            )
             result = await self._session.execute(paginated_query)
             models = result.scalars().all()
 
@@ -461,7 +481,11 @@ class SqlAlchemyRiskAlertRepository:
         end_date = filters.get("end_date")
         if end_date is not None:
             conditions.append(RiskAlertModel.triggered_at < end_date)
-        return select(RiskAlertModel).where(and_(*conditions)) if conditions else select(RiskAlertModel)
+        return (
+            select(RiskAlertModel).where(and_(*conditions))
+            if conditions
+            else select(RiskAlertModel)
+        )
 
     @staticmethod
     def _model_to_domain(model: RiskAlertModel) -> RiskAlert:

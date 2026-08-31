@@ -174,17 +174,17 @@ class EventType(str, Enum):
 
 
 __all__ = [
-    "RegulationStatus",
-    "RegulationCategory",
-    "RegulationJurisdiction",
-    "ComplianceLevel",
-    "RiskLevel",
-    "EntityType",
     "ArtifactType",
     "AssessmentStatus",
-    "NotificationPriority",
-    "NotificationChannel",
     "AuditAction",
-    "PromptTemplateType",
+    "ComplianceLevel",
+    "EntityType",
     "EventType",
+    "NotificationChannel",
+    "NotificationPriority",
+    "PromptTemplateType",
+    "RegulationCategory",
+    "RegulationJurisdiction",
+    "RegulationStatus",
+    "RiskLevel",
 ]

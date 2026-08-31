@@ -7,9 +7,9 @@ pausing, and resuming crawl jobs per regulatory source type.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Awaitable, Callable
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
@@ -110,7 +110,7 @@ class PipelineScheduler:
 
         Called by the job callback after successful execution.
         """
-        self._last_run_tracker[job_id] = datetime.now(timezone.utc)
+        self._last_run_tracker[job_id] = datetime.now(UTC)
 
     def start(self) -> None:
         """Start the APScheduler event loop.
@@ -132,7 +132,7 @@ class PipelineScheduler:
 
     def get_jobs(self) -> list[ScheduledJob]:
         """Return a snapshot of all registered jobs with their timings."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         result: list[ScheduledJob] = []
         for job_id, info in self._jobs.items():
             aps_job = self._scheduler.get_job(job_id)

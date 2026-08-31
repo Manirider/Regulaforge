@@ -1,5 +1,4 @@
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from sqlalchemy import and_, func, select
@@ -59,14 +58,14 @@ class SqlAlchemyCrawlJobRepository(CrawlJobRepository):
             self._session.add(model)
         await self._session.flush()
 
-    async def get_by_id(self, job_id: UUID) -> Optional[CrawlJob]:
+    async def get_by_id(self, job_id: UUID) -> CrawlJob | None:
         model = await self._session.get(CrawlJobModel, job_id)
         return self._to_domain(model) if model else None
 
     async def list(
         self,
-        source_type: Optional[CrawlSourceType] = None,
-        status: Optional[str] = None,
+        source_type: CrawlSourceType | None = None,
+        status: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> tuple[list[CrawlJob], int]:
@@ -82,7 +81,7 @@ class SqlAlchemyCrawlJobRepository(CrawlJobRepository):
         models = result.scalars().all()
         return [self._to_domain(m) for m in models], total
 
-    async def get_last_run(self, source_type: CrawlSourceType) -> Optional[CrawlJob]:
+    async def get_last_run(self, source_type: CrawlSourceType) -> CrawlJob | None:
         result = await self._session.execute(
             select(CrawlJobModel)
             .where(CrawlJobModel.source_type == source_type.value)
@@ -92,7 +91,7 @@ class SqlAlchemyCrawlJobRepository(CrawlJobRepository):
         model = result.scalar_one_or_none()
         return self._to_domain(model) if model else None
 
-    async def get_last_successful_run(self, source_type: CrawlSourceType) -> Optional[CrawlJob]:
+    async def get_last_successful_run(self, source_type: CrawlSourceType) -> CrawlJob | None:
         result = await self._session.execute(
             select(CrawlJobModel)
             .where(
@@ -165,13 +164,15 @@ class SqlAlchemyDocumentRepository(DocumentRepository):
             self._session.add(model)
         await self._session.flush()
 
-    async def get_by_id(self, doc_id: UUID) -> Optional[RegulatoryDocument]:
+    async def get_by_id(self, doc_id: UUID) -> RegulatoryDocument | None:
         model = await self._session.get(RegulatoryDocumentModel, doc_id)
         return self._to_domain(model) if model else None
 
     async def get_by_external_id(
-        self, source_type: CrawlSourceType, external_id: str,
-    ) -> Optional[RegulatoryDocument]:
+        self,
+        source_type: CrawlSourceType,
+        external_id: str,
+    ) -> RegulatoryDocument | None:
         result = await self._session.execute(
             select(RegulatoryDocumentModel).where(
                 and_(
@@ -183,7 +184,7 @@ class SqlAlchemyDocumentRepository(DocumentRepository):
         model = result.scalar_one_or_none()
         return self._to_domain(model) if model else None
 
-    async def get_by_file_hash(self, sha256: str) -> Optional[RegulatoryDocument]:
+    async def get_by_file_hash(self, sha256: str) -> RegulatoryDocument | None:
         result = await self._session.execute(
             select(RegulatoryDocumentModel).where(
                 RegulatoryDocumentModel.file_hash_sha256 == sha256,
@@ -202,10 +203,10 @@ class SqlAlchemyDocumentRepository(DocumentRepository):
 
     async def list(
         self,
-        source_type: Optional[CrawlSourceType] = None,
-        category: Optional[str] = None,
-        status: Optional[DocumentStatus] = None,
-        since: Optional[datetime] = None,
+        source_type: CrawlSourceType | None = None,
+        category: str | None = None,
+        status: DocumentStatus | None = None,
+        since: datetime | None = None,
         limit: int = 100,
         offset: int = 0,
     ) -> tuple[list[RegulatoryDocument], int]:
@@ -220,14 +221,20 @@ class SqlAlchemyDocumentRepository(DocumentRepository):
             query = query.where(RegulatoryDocumentModel.published_date >= since)
         count_query = select(func.count()).select_from(query.subquery())
         total = (await self._session.execute(count_query)).scalar() or 0
-        query = query.order_by(RegulatoryDocumentModel.published_date.desc()).offset(offset).limit(limit)
+        query = (
+            query.order_by(RegulatoryDocumentModel.published_date.desc())
+            .offset(offset)
+            .limit(limit)
+        )
         result = await self._session.execute(query)
         models = result.scalars().all()
         return [self._to_domain(m) for m in models], total
 
     async def get_latest_version(
-        self, source_type: CrawlSourceType, external_id: str,
-    ) -> Optional[RegulatoryDocument]:
+        self,
+        source_type: CrawlSourceType,
+        external_id: str,
+    ) -> RegulatoryDocument | None:
         result = await self._session.execute(
             select(RegulatoryDocumentModel)
             .where(
@@ -292,7 +299,7 @@ class SqlAlchemyFingerprintRepository(FingerprintRepository):
         self._session.add(model)
         await self._session.flush()
 
-    async def get_by_document_id(self, doc_id: UUID) -> Optional[DocumentFingerprint]:
+    async def get_by_document_id(self, doc_id: UUID) -> DocumentFingerprint | None:
         result = await self._session.execute(
             select(DocumentFingerprintModel).where(
                 DocumentFingerprintModel.document_id == doc_id,
@@ -302,7 +309,9 @@ class SqlAlchemyFingerprintRepository(FingerprintRepository):
         return self._to_domain(model) if model else None
 
     async def find_similar(
-        self, content_hash: str, _threshold: float = 0.95,
+        self,
+        content_hash: str,
+        _threshold: float = 0.95,
     ) -> list[DocumentFingerprint]:
         result = await self._session.execute(
             select(DocumentFingerprintModel).where(
@@ -313,9 +322,11 @@ class SqlAlchemyFingerprintRepository(FingerprintRepository):
 
     async def exists_by_file_hash(self, sha256: str) -> bool:
         result = await self._session.execute(
-            select(DocumentFingerprintModel.id).where(
+            select(DocumentFingerprintModel.id)
+            .where(
                 DocumentFingerprintModel.file_hash_sha256 == sha256,
-            ).limit(1)
+            )
+            .limit(1)
         )
         return result.scalar() is not None
 

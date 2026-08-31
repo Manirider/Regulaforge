@@ -8,9 +8,9 @@ and paths with temporal versioning support.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 from uuid import UUID
 
 
@@ -59,12 +59,12 @@ class TemporalNode:
     node_type: GraphNodeType
     labels: list[str] = field(default_factory=list)
     properties: dict[str, Any] = field(default_factory=dict)
-    valid_from: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    valid_to: Optional[datetime] = None
+    valid_from: datetime = field(default_factory=lambda: datetime.now(UTC))
+    valid_to: datetime | None = None
     version: int = 1
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    embedding: Optional[list[float]] = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    embedding: list[float] | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, UUID):
@@ -115,11 +115,11 @@ class TemporalRelationship:
     target_id: UUID
     rel_type: GraphRelationshipType
     properties: dict[str, Any] = field(default_factory=dict)
-    valid_from: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    valid_to: Optional[datetime] = None
+    valid_from: datetime = field(default_factory=lambda: datetime.now(UTC))
+    valid_to: datetime | None = None
     version: int = 1
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, UUID):
@@ -167,8 +167,8 @@ class GraphQuery:
 
     query_type: str
     filters: dict[str, Any] = field(default_factory=dict)
-    temporal_as_of: Optional[datetime] = None
-    embedding: Optional[list[float]] = None
+    temporal_as_of: datetime | None = None
+    embedding: list[float] | None = None
     limit: int = 20
     offset: int = 0
 

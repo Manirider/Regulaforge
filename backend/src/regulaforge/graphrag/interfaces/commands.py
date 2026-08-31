@@ -29,12 +29,18 @@ def create_graphrag_cli(subparsers: Any) -> None:
 
     query_parser = sub.add_parser("query", help="Query the GraphRAG system")
     query_parser.add_argument("--query", required=True)
-    query_parser.add_argument("--strategy", default="hybrid_full",
-                              choices=[
-                                  "vector_only", "bm25_only", "graph_only",
-                                  "hybrid_vector_bm25", "hybrid_vector_graph",
-                                  "hybrid_full",
-                              ])
+    query_parser.add_argument(
+        "--strategy",
+        default="hybrid_full",
+        choices=[
+            "vector_only",
+            "bm25_only",
+            "graph_only",
+            "hybrid_vector_bm25",
+            "hybrid_vector_graph",
+            "hybrid_full",
+        ],
+    )
     query_parser.add_argument("--top-k", type=int, default=15)
     query_parser.add_argument("--output", choices=["text", "json"], default="text")
 
@@ -43,7 +49,9 @@ def create_graphrag_cli(subparsers: Any) -> None:
     traverse_parser.add_argument("--max-depth", type=int, default=3)
     traverse_parser.add_argument("--max-branches", type=int, default=10)
 
-    traverse_between_parser = sub.add_parser("traverse-between", help="Find path between two entities")
+    traverse_between_parser = sub.add_parser(
+        "traverse-between", help="Find path between two entities"
+    )
     traverse_between_parser.add_argument("--source", required=True)
     traverse_between_parser.add_argument("--target", required=True)
     traverse_between_parser.add_argument("--max-depth", type=int, default=4)
@@ -113,9 +121,7 @@ async def _run_traverse(args: Any) -> None:
     from regulaforge.graphrag.domain.models import TraversalConfig
 
     config = TraversalConfig(max_depth=args.max_depth, max_branches=args.max_branches)
-    await engine.graph_traversal.traverse_from_entity(
-        entity_name=args.entity, config=config
-    )
+    await engine.graph_traversal.traverse_from_entity(entity_name=args.entity, config=config)
 
 
 async def _run_traverse_between(args: Any) -> None:
@@ -159,11 +165,13 @@ async def _run_evaluate(args: Any) -> None:
                 query=item["query"],
                 top_k=20,
             )
-            retrieval_data.append((
-                item["query"],
-                context.results,
-                set(item["relevant_ids"]),
-            ))
+            retrieval_data.append(
+                (
+                    item["query"],
+                    context.results,
+                    set(item["relevant_ids"]),
+                )
+            )
         engine.evaluation.full_evaluation(
             retrieval_data=retrieval_data,
         )
@@ -179,7 +187,6 @@ async def _run_status(_args: Any) -> None:
     engine = await get_engine()
     with contextlib.suppress(Exception):
         await engine.qdrant.collection_info()
-
 
 
 async def _run_clear(_args: Any) -> None:

@@ -12,8 +12,8 @@ Refactored from a single 206-line class into focused collaborators:
 
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import jwt
 
@@ -40,7 +40,9 @@ class TokenConfig:
         if not self.secret_key or len(self.secret_key) < 32:
             raise ValueError("JWT secret key must be at least 32 characters")
         if self.algorithm not in _SUPPORTED_ALGORITHMS:
-            raise ValueError(f"Unsupported algorithm: {self.algorithm}. Supported: {sorted(_SUPPORTED_ALGORITHMS)}")
+            raise ValueError(
+                f"Unsupported algorithm: {self.algorithm}. Supported: {sorted(_SUPPORTED_ALGORITHMS)}"
+            )
 
     @classmethod
     def from_settings(cls) -> "TokenConfig":
@@ -64,12 +66,12 @@ class TokenCreator:
     def create_access_token(
         self,
         subject: str,
-        tenant_id: Optional[str] = None,
-        roles: Optional[list[str]] = None,
-        additional_claims: Optional[dict[str, Any]] = None,
+        tenant_id: str | None = None,
+        roles: list[str] | None = None,
+        additional_claims: dict[str, Any] | None = None,
     ) -> str:
         """Create a short-lived access token."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         payload: dict[str, Any] = {
             "sub": subject,
             "exp": now + self._access_expire,
@@ -92,10 +94,10 @@ class TokenCreator:
     def create_refresh_token(
         self,
         subject: str,
-        additional_claims: Optional[dict[str, Any]] = None,
+        additional_claims: dict[str, Any] | None = None,
     ) -> str:
         """Create a long-lived refresh token."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         payload: dict[str, Any] = {
             "sub": subject,
             "exp": now + self._refresh_expire,
@@ -135,13 +137,12 @@ class TokenVerifier:
             logger.warning("Invalid token: %s", e)
             raise
 
-    def verify_token(self, token: str, expected_type: Optional[str] = None) -> dict[str, Any]:
+    def verify_token(self, token: str, expected_type: str | None = None) -> dict[str, Any]:
         """Verify a token's signature, expiry, and optional type claim."""
         payload = self.decode_token(token, verify=True)
         if expected_type and payload.get("token_type") != expected_type:
             raise ValueError(
-                f"Invalid token type: expected '{expected_type}', "
-                f"got '{payload.get('token_type')}'"
+                f"Invalid token type: expected '{expected_type}', got '{payload.get('token_type')}'"
             )
         return payload
 
@@ -186,9 +187,9 @@ class JWTService:
     def create_access_token(
         self,
         subject: str,
-        tenant_id: Optional[str] = None,
-        roles: Optional[list[str]] = None,
-        additional_claims: Optional[dict[str, Any]] = None,
+        tenant_id: str | None = None,
+        roles: list[str] | None = None,
+        additional_claims: dict[str, Any] | None = None,
     ) -> str:
         return self._creator.create_access_token(
             subject=subject,
@@ -200,7 +201,7 @@ class JWTService:
     def create_refresh_token(
         self,
         subject: str,
-        additional_claims: Optional[dict[str, Any]] = None,
+        additional_claims: dict[str, Any] | None = None,
     ) -> str:
         return self._creator.create_refresh_token(
             subject=subject,
@@ -210,7 +211,7 @@ class JWTService:
     def decode_token(self, token: str, verify: bool = True) -> dict[str, Any]:
         return self._verifier.decode_token(token, verify=verify)
 
-    def verify_token(self, token: str, expected_type: Optional[str] = None) -> dict[str, Any]:
+    def verify_token(self, token: str, expected_type: str | None = None) -> dict[str, Any]:
         return self._verifier.verify_token(token, expected_type=expected_type)
 
     def get_subject(self, token: str) -> str:
